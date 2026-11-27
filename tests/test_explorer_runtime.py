@@ -8,6 +8,7 @@ Run with TB4_RUN_ROS_TESTS=1 in a ROS Jazzy Python environment.
 import inspect
 import json
 import os
+from contextlib import ExitStack
 from pathlib import Path
 import time
 
@@ -191,9 +192,33 @@ def spin_until(executor, predicate, timeout=8.0):
     raise AssertionError('Timed out waiting for ROS integration condition')
 
 
+def shutdown_executor(executor):
+    # Ubuntu and conda Jazzy builds can destroy the executor guard before
+    # joining workers. Drain submitted callbacks while that guard is alive.
+    drained = False
+    try:
+        deadline = time.monotonic() + 4.0
+        while any(not task.done() and not task.cancelled() for task in executor._futures):
+            assert time.monotonic() < deadline, 'Executor callbacks did not finish during cleanup'
+            time.sleep(0.01)
+        drained = True
+        executor._executor.shutdown(wait=True)
+        for callback in executor._futures:
+            if callback.done():
+                callback.result()  # Report callback errors before releasing ROS handles.
+    finally:
+        if not drained:
+            executor._executor.shutdown(wait=False, cancel_futures=True)
+        if 'wait_for_threads' in inspect.signature(executor.shutdown).parameters:
+            assert executor.shutdown(timeout_sec=4.0, wait_for_threads=drained)
+        else:
+            assert executor.shutdown(timeout_sec=4.0)
+
+
 @pytest.fixture
 def runtime(tmp_path):
     objects = []
+    resources = ExitStack()
 
     def create(*, limit=2.0, acceptance_delay=0.0, mapping_only=False,
                initial_spin=True, no_goal_timeout=20.0):
@@ -205,39 +230,37 @@ def runtime(tmp_path):
         if initial_spin is not None:
             args += ['-p', f'initial_spin:={str(initial_spin).lower()}']
         rclpy.init(args=args)
-        explorer, robot = Explorer(), RobotDouble(acceptance_delay)
+        resources.callback(rclpy.try_shutdown)
+        explorer = Explorer()
+        resources.callback(explorer.destroy_node)
+        robot = RobotDouble(acceptance_delay)
+        resources.callback(robot.destroy_node)
         executor = MultiThreadedExecutor(num_threads=6)
+        resources.callback(shutdown_executor, executor)
         executor.add_node(explorer)
         executor.add_node(robot)
         objects.extend((explorer, robot, executor))
         return explorer, robot, executor, tmp_path
 
-    yield create
-    if objects:
-        explorer, robot, executor = objects
-        if explorer.phase not in ('finished', 'error'):
-            explorer._finish('test_cleanup')
-            spin_until(executor, lambda: explorer.phase in ('finished', 'error'), timeout=4.0)
-        robot.enabled, robot.shutdown_requested = False, True
-        executor.remove_node(robot)
-        executor.remove_node(explorer)
-        if 'wait_for_threads' in inspect.signature(executor.shutdown).parameters:
-            assert executor.shutdown(timeout_sec=4.0, wait_for_threads=True)
-        else:
-            # Some conda Jazzy builds inherit Executor.shutdown without joining
-            # the worker pool. Bound the drain before destroying any ROS handles.
-            deadline = time.monotonic() + 4.0
-            while any(not task.done() and not task.cancelled() for task in executor._futures):
-                assert time.monotonic() < deadline, 'Executor callbacks did not finish during cleanup'
-                time.sleep(0.01)
-            executor._executor.shutdown(wait=True)
-            assert executor.shutdown(timeout_sec=4.0)
-        for callback in executor._futures:
-            if callback.done():
-                callback.result()  # Surface callback errors, including teardown races.
-        robot.destroy_node()
-        explorer.destroy_node()
-        rclpy.shutdown()
+    try:
+        yield create
+    finally:
+        try:
+            if objects:
+                explorer, robot, executor = objects
+                try:
+                    if explorer.phase not in ('finished', 'error'):
+                        explorer._finish('test_cleanup')
+                        spin_until(executor, lambda: explorer.phase in ('finished', 'error'), timeout=4.0)
+                finally:
+                    robot.enabled, robot.shutdown_requested = False, True
+                    executor.remove_node(robot)
+                    executor.remove_node(explorer)
+        finally:
+            # ExitStack still destroys both nodes and shuts down the ROS context
+            # if a callback/assertion fails, preserving the error without
+            # poisoning every subsequent test's rclpy.init().
+            resources.close()
 
 
 def start_when_ready(explorer, robot, executor):
@@ -249,6 +272,25 @@ def start_when_ready(explorer, robot, executor):
     spin_until(executor, future.done)
     assert future.result().success
     return future.result()
+
+
+def test_runtime_cleanup_reports_callback_error_and_still_shuts_down_context(tmp_path):
+    from rclpy.task import Future
+
+    # Exercise the fixture's exceptional teardown directly: its original CI
+    # failure left ROS initialized, causing every following runtime test to fail.
+    fixture = runtime.__wrapped__(tmp_path)
+    create = next(fixture)
+    explorer, _robot, executor, _output = create()
+    explorer._finish('test_cleanup_error')
+    callback = Future()
+    callback.set_exception(RuntimeError('injected callback failure'))
+    executor._futures.append(callback)
+    with pytest.raises(RuntimeError, match='injected callback failure'):
+        next(fixture)
+    assert not rclpy.ok()
+    rclpy.init()
+    rclpy.shutdown()
 
 
 def test_lifecycle_query_recovers_from_missing_response(runtime):
@@ -380,11 +422,20 @@ def test_mapping_starts_navigation_without_camera_or_panorama(runtime):
 
 def test_observed_frontier_cancels_before_next_goal_and_finishes_without_spins(runtime):
     explorer, robot, executor, output = runtime(mapping_only=True)
+    # Exercise the real 3s observation gate and 5s completion window without
+    # stacking the production 2s planning pauses into one near-equal deadline.
+    explorer.p['planning_interval_sec'] = 0.1
     robot.reveal_on_navigation = True
     start_when_ready(explorer, robot, executor)
-    spin_until(executor, lambda: explorer.phase == 'finished', timeout=15.)
+    spin_until(executor, lambda: robot.nav_executions == 1)
+    spin_until(executor, lambda: explorer.reason == 'checking_frontier_completion')
+    assert robot.cancelled == 1 and robot.completed == 1
+    assert explorer.phase == 'running' and explorer.empty_since is not None
+    spin_until(executor, lambda: explorer.phase == 'finished')
     assert explorer.reason == 'reachable_frontiers_exhausted'
     assert robot.accepted == 1 and robot.cancelled == 1 and robot.completed == 1
+    assert robot.spin_executions == 0
+    assert explorer.finished_at - explorer.empty_since >= 5.0
     assert not explorer.failure_counts.entries
     summary = json.loads((output/'summary.json').read_text())
     assert summary['stop_confirmed'] and summary['mapping_only']
@@ -431,6 +482,7 @@ def test_spin_collision_703_replans_translation_without_retrying_panorama(runtim
     assert explorer.exploration_metrics['cleared_cells'] == 4
     explorer._finish('test_collision_recovery_verified')
     spin_until(executor, lambda: explorer.phase == 'finished')
+    spin_until(executor, lambda: json.loads((output / 'state.json').read_text())['state'] == 'finished')
     state = json.loads((output / 'state.json').read_text())
     assert state['state'] == 'finished'
     assert state['blocked_spin_positions'] == 1
