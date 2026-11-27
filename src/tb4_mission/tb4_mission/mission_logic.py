@@ -64,3 +64,17 @@ class GoalFailureCounts:
 
     def blocked(self):
         return [(x, y, self.radius) for x, y, count in self.entries if count >= self.limit]
+
+
+def exploration_exhaustion_reason(diagnostics, *, successful_moves, observations, spin_blocked):
+    """A failed start or unapproachable boundary is never completed coverage."""
+    start_reason = diagnostics.get('reason', 'unknown')
+    if start_reason != 'ready':
+        return 'start_position_blocked:' + start_reason
+    if spin_blocked:
+        return 'no_safe_exploration_goal:rotation_blocked'
+    if (successful_moves > 0 and observations > 0 and
+            diagnostics.get('reachable_cells', 0) > 0 and
+            diagnostics.get('frontier_cells', 0) == 0):
+        return 'coverage_complete'
+    return 'no_safe_exploration_goal'

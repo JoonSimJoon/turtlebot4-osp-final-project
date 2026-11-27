@@ -1,6 +1,7 @@
 import math
 
-from tb4_mission.mission_logic import GoalBlacklist, confirmed_target_ids, terminal_reason
+from tb4_mission.mission_logic import (GoalBlacklist, confirmed_target_ids,
+                                      exploration_exhaustion_reason, terminal_reason)
 
 
 def test_timer_takes_precedence_at_exact_deadline():
@@ -29,3 +30,21 @@ def test_blacklist_expiration_and_world_space_radius():
     blacklist.add(1.0, 2.0, 10.0)
     assert blacklist.active(14.99) == [(1.0, 2.0, 0.6)]
     assert blacklist.active(15.0) == []
+
+
+def test_exhausted_goal_search_does_not_certify_unvisited_or_blocked_coverage():
+    ready = {'reason': 'ready', 'reachable_cells': 50, 'frontier_cells': 0}
+    assert exploration_exhaustion_reason(ready, successful_moves=0, observations=1,
+                                        spin_blocked=False) == 'no_safe_exploration_goal'
+    assert exploration_exhaustion_reason(ready, successful_moves=1, observations=0,
+                                        spin_blocked=False) == 'no_safe_exploration_goal'
+    assert exploration_exhaustion_reason(ready, successful_moves=1, observations=1,
+                                        spin_blocked=True) == 'no_safe_exploration_goal:rotation_blocked'
+    assert exploration_exhaustion_reason(dict(ready, reason='start_occupied'),
+                                        successful_moves=10, observations=10,
+                                        spin_blocked=False) == 'start_position_blocked:start_occupied'
+    assert exploration_exhaustion_reason(dict(ready, frontier_cells=4),
+                                        successful_moves=10, observations=10,
+                                        spin_blocked=False) == 'no_safe_exploration_goal'
+    assert exploration_exhaustion_reason(ready, successful_moves=1, observations=1,
+                                        spin_blocked=False) == 'coverage_complete'
