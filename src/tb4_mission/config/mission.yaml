@@ -12,6 +12,10 @@ explorer:
     coverage_observation_radius: 1.2
     goal_timeout_sec: 70.0
     progress_timeout_sec: 25.0
+    initial_spin: false
+    spin_retry_distance: 0.5
+    no_goal_timeout_sec: 20.0
+    no_goal_min_map_updates: 3
     scan_after_goal: true
     spin_timeout_sec: 40.0
 marker_detector:

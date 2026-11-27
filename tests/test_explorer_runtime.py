@@ -5,6 +5,7 @@ do not test Nav2 planning/controller performance or a physical TurtleBot4.
 Run with TB4_RUN_ROS_TESTS=1 in a ROS Jazzy Python environment.
 """
 
+import inspect
 import json
 import os
 from pathlib import Path
@@ -40,8 +41,13 @@ class RobotDouble(Node):
     def __init__(self, acceptance_delay=0.0):
         super().__init__('explorer_runtime_double')
         self.enabled = False
+        self.shutdown_requested = False
         self.perception_enabled = True
         self.complete_spins = False
+        self.spin_error_code = 0
+        self.spin_executions = self.nav_executions = 0
+        self.unknown_start = False
+        self.occupied_start = False
         self.fully_known = False
         self.reveal_on_navigation = False
         self.last_navigation_goal = None
@@ -93,7 +99,7 @@ class RobotDouble(Node):
 
     def execute(self, handle, action_type):
         deadline = time.monotonic() + 12.0
-        while rclpy.ok() and time.monotonic() < deadline:
+        while rclpy.ok() and not self.shutdown_requested and time.monotonic() < deadline:
             if handle.is_cancel_requested:
                 handle.canceled()
                 self.completed += 1
@@ -104,6 +110,15 @@ class RobotDouble(Node):
         return action_type.Result()
 
     def spin_execute(self, handle):
+        self.spin_executions += 1
+        if self.spin_error_code:
+            result = Spin.Result()
+            result.error_code = self.spin_error_code
+            if hasattr(result, 'error_msg'):
+                result.error_msg = 'Collision Ahead'
+            handle.abort()
+            self.completed += 1
+            return result
         if self.complete_spins:
             handle.succeed()
             self.completed += 1
@@ -111,6 +126,7 @@ class RobotDouble(Node):
         return self.execute(handle, Spin)
 
     def nav_execute(self, handle):
+        self.nav_executions += 1
         self.last_navigation_goal = handle.request.pose
         if self.reveal_on_navigation:
             self.fully_known = True
@@ -127,6 +143,16 @@ class RobotDouble(Node):
         grid.info.origin.orientation.w = 1.0
         grid.data = [0 if self.fully_known or index % 40 < 30 else -1
                      for index in range(1200)]
+        if self.unknown_start:
+            for row in (9, 10):
+                for col in (9, 10):
+                    grid.data[row * 40 + col] = -1
+        if self.occupied_start:
+            # ROS OccupancyGrid resolution is float32; cover both cells touching
+            # the exact origin so conversion rounding cannot move the test wall.
+            for row in (9, 10):
+                for col in (9, 10):
+                    grid.data[row * 40 + col] = 100
         self.map_pub.publish(grid)
         scan = LaserScan()
         scan.header.frame_id, scan.header.stamp = 'laser', stamp
@@ -169,11 +195,16 @@ def spin_until(executor, predicate, timeout=8.0):
 def runtime(tmp_path):
     objects = []
 
-    def create(*, limit=2.0, acceptance_delay=0.0, mapping_only=False):
-        rclpy.init(args=['--ros-args', '-p', f'output_dir:={tmp_path}',
-                        '-p', f'time_limit_sec:={float(limit)}',
-                        '-p', 'cancel_timeout_sec:=3.0',
-                        '-p', f'mapping_only:={str(mapping_only).lower()}'])
+    def create(*, limit=2.0, acceptance_delay=0.0, mapping_only=False,
+               initial_spin=True, no_goal_timeout=20.0):
+        args = ['--ros-args', '-p', f'output_dir:={tmp_path}',
+                '-p', f'time_limit_sec:={float(limit)}',
+                '-p', 'cancel_timeout_sec:=3.0',
+                '-p', f'no_goal_timeout_sec:={float(no_goal_timeout)}',
+                '-p', f'mapping_only:={str(mapping_only).lower()}']
+        if initial_spin is not None:
+            args += ['-p', f'initial_spin:={str(initial_spin).lower()}']
+        rclpy.init(args=args)
         explorer, robot = Explorer(), RobotDouble(acceptance_delay)
         executor = MultiThreadedExecutor(num_threads=6)
         executor.add_node(explorer)
@@ -187,7 +218,23 @@ def runtime(tmp_path):
         if explorer.phase not in ('finished', 'error'):
             explorer._finish('test_cleanup')
             spin_until(executor, lambda: explorer.phase in ('finished', 'error'), timeout=4.0)
-        executor.shutdown(timeout_sec=4.0)
+        robot.enabled, robot.shutdown_requested = False, True
+        executor.remove_node(robot)
+        executor.remove_node(explorer)
+        if 'wait_for_threads' in inspect.signature(executor.shutdown).parameters:
+            assert executor.shutdown(timeout_sec=4.0, wait_for_threads=True)
+        else:
+            # Some conda Jazzy builds inherit Executor.shutdown without joining
+            # the worker pool. Bound the drain before destroying any ROS handles.
+            deadline = time.monotonic() + 4.0
+            while any(not task.done() and not task.cancelled() for task in executor._futures):
+                assert time.monotonic() < deadline, 'Executor callbacks did not finish during cleanup'
+                time.sleep(0.01)
+            executor._executor.shutdown(wait=True)
+            assert executor.shutdown(timeout_sec=4.0)
+        for callback in executor._futures:
+            if callback.done():
+                callback.result()  # Surface callback errors, including teardown races.
         robot.destroy_node()
         explorer.destroy_node()
         rclpy.shutdown()
@@ -357,3 +404,83 @@ def test_stopping_during_background_planning_cannot_dispatch_a_late_goal(runtime
     assert explorer.phase == 'finished'
     spin_until(executor, explorer.planning_future.done)
     assert robot.accepted == 0
+
+
+def test_default_explore_navigates_without_forcing_an_initial_spin(runtime):
+    explorer, robot, executor, _ = runtime(limit=8.0, initial_spin=None)
+    assert explorer.p['initial_spin'] is False
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: robot.last_navigation_goal is not None)
+    assert robot.spin_executions == 0 and robot.nav_executions == 1
+    assert explorer.successful_navigation_goals == 0
+
+
+def test_spin_collision_703_replans_translation_without_retrying_panorama(runtime):
+    explorer, robot, executor, output = runtime(limit=8.0, initial_spin=True)
+    robot.spin_error_code = 703
+    robot.unknown_start = True
+    explorer.p['planning_interval_sec'] = 0.1
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: robot.last_navigation_goal is not None)
+    assert robot.spin_executions == 1 and robot.nav_executions == 1
+    assert explorer.last_action_result['action'] == 'spin'
+    assert explorer.last_action_result['error_code'] == 703
+    assert not explorer.observed_positions
+    assert explorer.spin_blocked_positions and not explorer._spin_allowed(0.0, 0.0)
+    assert explorer._spin_allowed(1.0, 0.0)
+    assert explorer.exploration_metrics['cleared_cells'] == 4
+    explorer._finish('test_collision_recovery_verified')
+    spin_until(executor, lambda: explorer.phase == 'finished')
+    state = json.loads((output / 'state.json').read_text())
+    assert state['state'] == 'finished'
+    assert state['blocked_spin_positions'] == 1
+    assert state['last_action_error']['error_code'] == 703
+    assert state['exploration_metrics']['reachable_cells'] > 0
+    assert robot.completed == 2 and robot.cancelled == 1
+
+
+def test_occupied_explore_start_waits_for_maps_then_reports_blocked_without_spin(runtime):
+    explorer, robot, executor, output = runtime(limit=8.0, initial_spin=None, no_goal_timeout=0.6)
+    explorer.p['planning_interval_sec'] = 0.1
+    robot.occupied_start = True
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: explorer.reason.startswith('waiting_for_exploration_goal:'))
+    assert explorer.phase == 'running' and robot.accepted == 0
+    spin_until(executor, lambda: explorer.phase == 'finished')
+    assert explorer.reason == 'start_position_blocked:start_occupied'
+    assert robot.accepted == 0 and robot.spin_executions == 0
+    summary = json.loads((output / 'summary.json').read_text())
+    assert summary['exploration_metrics']['no_goal_map_updates'] >= 3
+    assert summary['exploration_metrics']['start_occupancy'] == 100
+    assert summary['stop_confirmed']
+
+
+def test_no_goal_wait_can_recover_after_initial_map_is_corrected(runtime):
+    explorer, robot, executor, _ = runtime(limit=8.0, initial_spin=None, no_goal_timeout=3.0)
+    explorer.p['planning_interval_sec'] = 0.1
+    robot.occupied_start = True
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: explorer.reason.startswith('waiting_for_exploration_goal:'))
+    robot.occupied_start = False
+    robot.unknown_start = True
+    spin_until(executor, lambda: robot.last_navigation_goal is not None)
+    assert explorer.phase == 'running'
+    assert robot.spin_executions == 0 and robot.nav_executions == 1
+    assert explorer.exploration_metrics['cleared_cells'] == 4
+
+
+def test_collision_with_no_goal_waits_without_repeated_spins_or_false_completion(runtime):
+    explorer, robot, executor, output = runtime(limit=8.0, initial_spin=True, no_goal_timeout=1.5)
+    explorer.p['planning_interval_sec'] = 0.1
+    explorer.p['min_goal_distance'] = 10.0
+    robot.spin_error_code = 703
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: explorer.reason.startswith('waiting_for_exploration_goal:'))
+    assert explorer.phase == 'running' and robot.spin_executions == 1
+    spin_until(executor, lambda: explorer.phase == 'finished')
+    assert explorer.reason == 'no_safe_exploration_goal:rotation_blocked'
+    assert robot.spin_executions == 1 and robot.nav_executions == 0
+    summary = json.loads((output / 'summary.json').read_text())
+    assert summary['last_action_result']['error_code'] == 703
+    assert summary['exploration_metrics']['no_goal_map_updates'] >= 3
+    assert not explorer.observed_positions
