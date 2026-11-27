@@ -95,6 +95,10 @@ SLAM 모드 자체는 이동 명령을 보내지 않습니다. 연습 중 움직
 | `confirmations` | 3회 | 서로 다른 시각의 일치 관측 필요 |
 | `max_confirmation_distance_m` | 1.8 m | 로봇 중심과 표적 추정 위치가 가까워야 확인. 과제의 2 m 접근 평가를 고려한 여유 |
 | `sync_tolerance_sec` | 0.15 s | 영상과 스캔의 최대 시각 차이 |
+| `initial_spin` | false | 첫 이동 전 제자리 회전 생략. 목표에 도착한 뒤 관측 회전 수행 |
+| `spin_retry_distance` | 0.5 m | 회전에 실패한 위치 주변에서 같은 회전 반복 방지 |
+| `no_goal_timeout_sec` | 20 s | 안전한 목표가 없을 때 지도 갱신을 기다리는 시간. 실패 목표 제외 기간이 남으면 그 만료까지 연장 |
+| `no_goal_min_map_updates` | 3회 | 목표 없음 판정 전 필요한 새 지도 수신 횟수 |
 
 LiDAR 높이에서 작은 물체가 마커 앞을 가리면 마커의 실제 벽이 아닌 앞 물체에 위치가 잡힐 수 있습니다. 반복 관측과 표면 검사로 일부를 걸러도 구조적으로 모호한 경우는 남습니다. 반드시 벽·박스·가림 상황에서 알려진 실제 거리와 비교하세요.
 
@@ -109,6 +113,10 @@ LiDAR 높이에서 작은 물체가 마커 앞을 가리면 마커의 실제 벽
 | `timestamp`/TF extrapolation | 로봇과 PC 시간 차이, TF 지연/프레임 이름 |
 | `nav2_lifecycle_not_active` | SLAM map/TF가 준비됐는지, Nav2 콘솔 오류 |
 | 지도는 나오는데 탐색 시작 안 됨 | `mission/state` readiness와 카메라 heartbeat 확인 |
+| Spin `error_code=703`, `Collision Ahead` | 회전 중 footprint 충돌 검사 실패. 아래 설명과 로그 수집 절차 확인 |
+| `start_position_blocked:*` | 시작 셀 점유·주변 여유거리·로봇 아래 미관측 범위를 지도에서 확인 |
+| `no_safe_exploration_goal*` | 현재 지도에서 도달 가능한 목표 없음. 전체 탐색 완료가 아님 |
+| `exploration_map_not_updating` | 대기 중 새 지도 수신 부족. SLAM 상태와 map 토픽 확인 |
 | 같은 지점을 반복 실패 | 로봇 외곽/여유거리, 지도 장애물, 실물 통로 폭 비교 |
 | `cancel_unconfirmed` | 종료 확인 실패. 실제 정지 여부와 통신을 확인하고 물리 정지 장치 사용 |
 | 지도 파일 없음 | map 수신 전 종료 또는 저장 권한/디스크 오류. summary/log 확인 |
@@ -122,6 +130,45 @@ source_workspace
 ros2 topic echo /mission/state
 ros2 topic echo /mission/targets
 ```
+
+Nav2 Jazzy의 Spin `703`은 `COLLISION_AHEAD`입니다. 회전 중 로봇 외곽이 안전하다고 판정되지 않았다는 뜻이며, 이 코드만으로 실제 장애물인지 costmap/footprint 정보 문제인지 구분할 수는 없습니다. 센서 수신과 Nav2 ACTIVE 상태가 정상이어도 이 검사는 실패할 수 있습니다. [공식 Spin 구현](https://github.com/ros-navigation/navigation2/blob/jazzy/nav2_behaviors/plugins/spin.cpp)과 [오류 코드 정의](https://github.com/ros-navigation/navigation2/blob/jazzy/nav2_msgs/action/Spin.action)를 기준으로 합니다.
+
+기본 탐색은 시작 위치에서 360도 회전을 요구하지 않고 안전한 이동 목표부터 찾습니다. 도착 후 관측 회전이 실패하면 액션 종료를 확인한 뒤 다른 이동 목표를 찾고, 실패한 위치 주변에서는 회전을 반복하지 않습니다. 로봇 아래 LiDAR가 보지 못한 작은 미지 셀은 현재 로봇 반경 안에 셀 전체가 들어가고 알려진 장애물이 없을 때만 임시 탐색 계산에 반영합니다. 원본 SLAM 지도와 Nav2의 충돌 검사는 유지합니다. 로봇 외곽을 줄이거나 충돌 검사를 끄는 방식으로 `703`을 없애지 마세요.
+
+안전한 목표가 없으면 새 지도를 기다린 뒤 구체적 사유를 남깁니다. 실제 이동·관측 없이 `coverage_complete`로 처리하지 않습니다. `state.json`과 `summary.json`의 `exploration_metrics`에는 시작 셀 값, 도달 가능한 셀 수, 경계 수, 목표 후보 수가 저장됩니다. `last_action_error`에는 이후 취소 결과와 별도로 마지막 오류 코드와 메시지가 남습니다.
+
+## 코드 업데이트와 로그 보존
+
+로그는 **`./start.sh explore`를 실행한 장치**에 저장됩니다. 로봇에 SSH 접속해 실행했다면 로봇의 홈 디렉터리, 노트북에서 실행했다면 노트북의 홈 디렉터리입니다. 기본 저장 경로는 `~/tb4-runs/<실행시각>/`입니다. `config/robot.env`에 기존 `RESULTS_DIR` 설정이 있으면 그 경로가 우선하므로, 프로젝트 안을 가리킨다면 `RESULTS_DIR="$HOME/tb4-runs"`로 변경하세요. 기존 `results/`는 지우지 않아도 로그 수집 명령이 검색합니다.
+
+1. 실행 장치에서 이전 세션을 종료하고 코드를 갱신·빌드합니다. 개인 연결 설정은 Git 추적 대상이 아니므로 그대로 유지됩니다. 로컬 소스 수정 때문에 pull이 거부되면 해당 변경을 먼저 보관·합치세요.
+
+```bash
+cd /프로젝트/경로
+./start.sh stop
+git pull --ff-only
+./start.sh build
+./start.sh explore
+```
+
+2. 오류가 발생하면 종료 후 로그를 수집합니다. 강제 종료되어 `summary.json`이 없어도 콘솔과 최근 `state.json`을 수집합니다. 실행 중 별도 터미널에서 수집하면 부분 스냅샷으로 표시됩니다.
+
+```bash
+./start.sh logs
+# 경로를 명시할 수도 있습니다.
+./start.sh logs ~/tb4-runs/실행시각 --output ~/tb4-logs/field-test.tar.gz
+```
+
+수집 명령은 ROS 없이 Linux/macOS에서 동작하고 로봇을 움직이지 않습니다. 기존 압축 파일을 덮어쓰지 않습니다. 설정 파일은 실행에 사용된 생성 설정만 포함하며 `robot.env`, SSH 키, 원본 과제 PDF는 포함하지 않습니다. 파일 합계가 100 MiB를 초과하면 일부를 조용히 누락하지 않고 실패를 알립니다. 큰 ROS 로그는 별도로 보관하세요.
+
+3. 로봇에서 실행했다면 **개발 컴퓨터 터미널**에서 가져옵니다. 아래 사용자명·주소는 실제 SSH 접속 정보로 바꿉니다.
+
+```bash
+mkdir -p robot-logs
+scp 'ubuntu@192.168.185.3:~/tb4-logs/*.tar.gz' ./robot-logs/
+```
+
+압축 파일에는 `console.log`, `ros_logs/`, `state.json`, 종료 요약, 지도와 표적 CSV, 적용 설정, 실행 당시 코드 커밋이 들어갑니다. 아직 생성되지 않은 파일은 포함되지 않습니다. `collection.json`에서 포함 파일 목록과 부분 수집 여부를 확인할 수 있습니다. 로그에 모든 원시 센서 메시지를 기록하는 rosbag은 포함되지 않습니다.
 
 ## 실물 검증 기록 양식
 
