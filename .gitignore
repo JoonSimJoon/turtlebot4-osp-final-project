@@ -2,6 +2,7 @@ build/
 install/
 log/
 results/
+robot-logs/
 .runtime/
 config/robot.env
 __pycache__/

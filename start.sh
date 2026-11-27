@@ -12,18 +12,19 @@ TurtleBot4 OSP 프로젝트 (Ubuntu 24.04 / ROS 2 Jazzy)
   ./start.sh slam [--no-rviz]          SLAM + RViz (자율 이동 없음)
   ./start.sh navigate /abs/map.yaml   저장 지도 + Nav2 + RViz (초기 위치 지정 필요)
   ./start.sh save-map [output_dir]    실행 중인 SLAM 지도를 파일로 저장
+  ./start.sh logs [run_directory] [--output archive.tar.gz]  활성/최신 실행 로그 수집
   ./start.sh stop                     이 프로젝트가 실행한 세션만 종료
   ./start.sh explore --dry-run        실제 실행 없이 명령/설정 확인 (macOS 가능)
 HELP
 }
 if [[ $# -eq 0 ]]; then
   if [[ ! -t 0 ]]; then usage; exit 2; fi
-  printf '\n1) 자율 탐사 시작  2) SLAM  3) 저장 지도 주행  4) 연결 진단\n5) 최초 설치       6) 빌드  7) 종료\n'
+  printf '\n1) 자율 탐사 시작  2) SLAM  3) 저장 지도 주행  4) 연결 진단\n5) 최초 설치       6) 빌드  7) 종료  8) 로그 수집\n'
   read -r -p '선택: ' task_choice
   case "$task_choice" in
     1) set -- explore;; 2) set -- slam;;
     3) read -r -p '지도 YAML 절대 경로: ' task_map; set -- navigate "$task_map";;
-    4) set -- doctor --camera;; 5) set -- setup;; 6) set -- build;; 7) set -- stop;;
+    4) set -- doctor --camera;; 5) set -- setup;; 6) set -- build;; 7) set -- stop;; 8) set -- logs;;
     *) usage; exit 2;;
   esac
 fi
@@ -32,6 +33,22 @@ case "$1" in
   setup|build|stop) task_action="$1"; shift; [[ $# -eq 0 ]] || { usage; exit 2; }; exec "$TB4_ENTRY_ROOT/scripts/$task_action.sh";;
   explore|slam|navigate) exec "$TB4_ENTRY_ROOT/scripts/run.sh" "$@";;
   save-map) shift; exec "$TB4_ENTRY_ROOT/scripts/save_map.sh" "$@";;
+  logs)
+    shift
+    # Read only local settings: collecting saved files does not need ROS or discovery.
+    task_config="${TB4_CONFIG:-$TB4_ENTRY_ROOT/config/robot.env}"
+    if [[ ! -f "$task_config" && -z "${TB4_CONFIG:-}" ]]; then
+      task_config="$TB4_ENTRY_ROOT/config/robot.env.example"
+    fi
+    if [[ ! -f "$task_config" ]]; then
+      printf '설정 파일이 없습니다: %s\n' "$task_config" >&2
+      exit 1
+    fi
+    set -a
+    source "$task_config"
+    set +a
+    exec python3 "$TB4_ENTRY_ROOT/scripts/collect_logs.py" "$@"
+    ;;
   doctor)
     shift
     source "$TB4_ENTRY_ROOT/scripts/common.sh"
