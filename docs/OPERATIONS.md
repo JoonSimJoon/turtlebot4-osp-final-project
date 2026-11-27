@@ -151,6 +151,8 @@ git pull --ff-only
 ./start.sh explore
 ```
 
+로봇에 SSH 접속해 화면 없이 실행한다면 마지막 명령을 `./start.sh explore --no-rviz`로 바꿉니다. RViz는 그래픽 화면이 있는 장치에서 사용합니다.
+
 2. 오류가 발생하면 종료 후 로그를 수집합니다. 강제 종료되어 `summary.json`이 없어도 콘솔과 최근 `state.json`을 수집합니다. 실행 중 별도 터미널에서 수집하면 부분 스냅샷으로 표시됩니다.
 
 ```bash
