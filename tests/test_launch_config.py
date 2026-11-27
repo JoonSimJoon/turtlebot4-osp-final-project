@@ -149,11 +149,12 @@ def test_velocity_interpolation_softens_acceleration_without_weakening_braking()
     s = cfg['velocity_smoother']['ros__parameters']
     assert s['smoothing_frequency'] == 50.
     assert s['scale_velocities'] is True
-    assert s['max_accel'] == [c['ax_max'], 0., c['az_max']]
+    assert s['max_accel'] == [.25, 0., .6]
+    assert (c['ax_max'], c['ax_min'], c['az_max']) == (3., -3., 3.5)
     assert s['max_accel'][0] / s['smoothing_frequency'] == .005
     assert s['max_accel'][2] / s['smoothing_frequency'] == .012
     assert s['max_decel'] == [-.5, 0., -1.]
-    assert c['ax_min'] == -.5
+    assert s['max_decel'][0] == -.5
     assert c['vx_max'] == .2 and c['wz_max'] == .6
     assert cfg['behavior_server']['ros__parameters']['rotational_acc_lim'] == .6
 
@@ -169,3 +170,33 @@ def test_mppi_handoff_matches_prediction_horizon_and_planner_is_precise(linear, 
     assert params['general_goal_checker']['xy_goal_tolerance'] == .15
     planner = cfg['planner_server']['ros__parameters']['GridBased']
     assert planner['tolerance'] == .1 and not planner['allow_unknown']
+
+
+def test_vendor_prediction_dynamics_are_preserved_independently_of_output_ramps():
+    source = vendor_config()
+    source['controller_server']['ros__parameters']['FollowPath'].update(
+        ax_max=2., ax_min=-2., az_max=2.5)
+    result = nav2_parameters(source)
+    c = result['controller_server']['ros__parameters']['FollowPath']
+    assert (c['ax_max'], c['ax_min'], c['az_max']) == (2., -2., 2.5)
+    s = result['velocity_smoother']['ros__parameters']
+    assert s['max_accel'] == [.25, 0., .6]
+    assert s['max_decel'] == [-.5, 0., -1.]
+
+
+def test_voxel_height_tolerates_negative_lidar_z_without_losing_upper_range():
+    source = vendor_config()
+    local = source['local_costmap']['local_costmap']['ros__parameters']
+    local['voxel_layer'] = {'origin_z': 0., 'z_resolution': .05, 'z_voxels': 16,
+                            'scan': {'topic': 'scan', 'marking': True, 'clearing': True}}
+    result = nav2_parameters(source)
+    voxel = result['local_costmap']['local_costmap']['ros__parameters']['voxel_layer']
+    assert voxel['origin_z'] == -.1
+    assert voxel['z_voxels'] == 16
+    assert voxel['origin_z'] + voxel['z_resolution']*15.5 == pytest.approx(.775)
+    assert voxel['origin_z'] + voxel['z_resolution']*16 >= .8
+    assert voxel['origin_z'] < -1e-6 < voxel['origin_z'] + voxel['z_resolution']*16
+    assert voxel['min_obstacle_height'] == -.1
+    assert voxel['scan']['min_obstacle_height'] == -.1
+    assert voxel['scan']['marking'] and voxel['scan']['clearing']
+    assert local['voxel_layer']['origin_z'] == 0.  # vendor source unchanged

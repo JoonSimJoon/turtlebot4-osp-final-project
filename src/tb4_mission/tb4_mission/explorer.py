@@ -55,6 +55,7 @@ class Explorer(Node):
             'max_consecutive_stalls': 3,
             'scan_timeout_sec': 3.0, 'map_timeout_sec': 15.0,
             'perception_timeout_sec': 3.0, 'tf_timeout_sec': 3.0,
+            'sensor_recovery_timeout_sec': 10.0, 'sensor_recovery_stable_sec': 2.0,
             'cancel_timeout_sec': 8.0, 'goal_response_timeout_sec': 10.0,
             'blacklist_ttl_sec': 180.0, 'blacklist_radius': 0.65,
             'spin_angle': 2.0 * math.pi, 'spin_timeout_sec': 40.0,
@@ -72,6 +73,7 @@ class Explorer(Node):
                     'goal_timeout_sec', 'progress_timeout_sec', 'scan_timeout_sec',
                     'map_timeout_sec', 'perception_timeout_sec', 'cancel_timeout_sec',
                     'spin_timeout_sec', 'max_search_cells', 'planning_interval_sec',
+                    'sensor_recovery_timeout_sec', 'sensor_recovery_stable_sec',
                     'mapping_linear_speed', 'mapping_angular_speed', 'mapping_sensor_range',
                     'coverage_spacing', 'coverage_observation_radius',
                     'translation_stall_timeout_sec', 'translation_progress_m',
@@ -79,6 +81,8 @@ class Explorer(Node):
                     'spin_retry_distance', 'no_goal_timeout_sec', 'no_goal_min_map_updates'):
             if self.p[key] <= 0:
                 raise ValueError(f'{key} must be positive')
+        if self.p['sensor_recovery_stable_sec'] >= self.p['sensor_recovery_timeout_sec']:
+            raise ValueError('Recovery stability window must be shorter than recovery timeout')
         if (self.p['preferred_goal_distance'] <= 0 or
                 not math.isfinite(self.p['preferred_goal_distance']) or
                 not math.isfinite(self.p['observation_move_distance']) or
@@ -151,6 +155,9 @@ class Explorer(Node):
         self.navigation_plan_stamp = 0
         self.initial_heading_aligned = False
         self.consecutive_stalls = 0
+        self.sensor_recovery_started = 0.0
+        self.sensor_ready_since = None
+        self.sensor_recovery_count = 0
         self.spin_blocked_positions = []
         self.spin_origin = None
         self.successful_navigation_goals = 0
@@ -322,7 +329,7 @@ class Explorer(Node):
             if self.p['autostart'] and ready:
                 self._start()
             return
-        if self.phase in ('starting', 'running') and not self.p['mapping_only']:
+        if self.phase in ('starting', 'running', 'recovering') and not self.p['mapping_only']:
             reason = terminal_reason(now - self.started, self.target_ids,
                                      self.p['time_limit_sec'], self.p['target_count'])
             if reason:
@@ -341,11 +348,15 @@ class Explorer(Node):
                 self.get_logger().error('Nav2 did not confirm stop. Check robot and use its emergency stop if needed.')
                 self._save_and_complete(error=True)
             return
+        if self.phase == 'recovering':
+            self._recovery_tick(now)
+            return
         if self.phase != 'running':
             return
         ready, detail = self._readiness(now)
+        self.last_readiness = detail
         if not ready:
-            self._finish('readiness_lost:' + detail)
+            self._begin_sensor_recovery(now, detail)
             return
         if self.pending_goal is not None or self.goal_handle is not None:
             if self.cancel_requested:
@@ -378,6 +389,42 @@ class Explorer(Node):
             self._mapping_tick(now)
             return
         self._exploration_tick(now)
+
+    def _begin_sensor_recovery(self, now, detail):
+        self.phase, self.reason = 'recovering', 'sensor_recovery:' + detail
+        self.sensor_recovery_started = now
+        self.sensor_ready_since = None
+        self.sensor_recovery_count += 1
+        if self.pending_goal is not None or self.goal_handle is not None:
+            self._cancel_action('sensor_recovery')
+        self.get_logger().warning(
+            f'Readiness lost ({detail}); cancelling motion and waiting up to '
+            f'{self.p["sensor_recovery_timeout_sec"]:.1f}s for stable recovery.')
+        self._publish_state()
+
+    def _recovery_tick(self, now):
+        active = self.pending_goal is not None or self.goal_handle is not None
+        if active and now-self.cancel_started > self.p['cancel_timeout_sec']:
+            self.phase, self.reason = 'error', 'sensor_recovery_cancel_unconfirmed'
+            self._save_and_complete(error=True)
+            return
+        ready, self.last_readiness = self._readiness(now)
+        if not ready or active:
+            self.sensor_ready_since = None
+        elif self.sensor_ready_since is None:
+            self.sensor_ready_since = now
+        if now-self.sensor_recovery_started >= self.p['sensor_recovery_timeout_sec']:
+            self._finish('sensor_recovery_timeout:' + self.last_readiness)
+            return
+        if (self.sensor_ready_since is not None and
+                now-self.sensor_ready_since >= self.p['sensor_recovery_stable_sec']):
+            self.phase, self.reason = 'running', 'sensor_recovered_replanning'
+            self.empty_since = None
+            self.need_spin = False
+            self.mapping_observation = None
+            self.next_plan = now
+            self.get_logger().info('Sensors and Nav2 stable; previous action ended. Replanning exploration.')
+            self._publish_state()
 
     def _exploration_tick(self, now):
         if now < self.next_plan:
@@ -668,6 +715,9 @@ class Explorer(Node):
                 self.initial_heading_aligned = True
                 self.get_logger().info('Initial path heading aligned; checking translation progress.')
                 self.translation_checkpoint, self.translation_checkpoint_time = position, now
+                # Feedback-distance progress must start at the same point as
+                # translation monitoring, excluding the initial turning time.
+                self.last_progress = now
             elif now-self.action_started < self.p['initial_alignment_timeout_sec']:
                 # Bounded grace only at the beginning of this navigation action.
                 self.translation_checkpoint, self.translation_checkpoint_time = position, now
@@ -941,6 +991,7 @@ class Explorer(Node):
             'consecutive_stalls': self.consecutive_stalls,
             'permanently_excluded_regions': len(self.failure_counts.blocked()),
             'initial_heading_aligned': self.initial_heading_aligned,
+            'sensor_recovery_count': self.sensor_recovery_count,
             'mapping_metrics': self.mapping_metrics,
             'exploration_metrics': self.exploration_metrics,
             'last_action_result': self.last_action_result,

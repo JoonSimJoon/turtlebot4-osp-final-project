@@ -43,8 +43,13 @@ def nav2_parameters(source, *, linear=0.2, angular=0.6, radius=0.2,
     if controller.get('plugin') != 'nav2_mppi_controller::MPPIController':
         raise ValueError('Expected official Jazzy MPPI configuration; update turtlebot4_navigation')
     controller.update(vx_max=linear, vx_min=-linear / 2, vy_max=0.0,
-                      wz_max=angular, ax_max=0.25, ax_min=-0.5, az_max=0.6,
-                      visualize=False)
+                      wz_max=angular, visualize=False)
+    # Keep the vendor's prediction dynamics. Applying the actuator's gentle
+    # ramp limits here clips MPPI samples so severely that forward optimization
+    # can stagnate even in free space. Limit physical command ramps below.
+    controller.setdefault('ax_max', 3.0)
+    controller.setdefault('ax_min', -3.0)
+    controller.setdefault('az_max', 3.5)
     # Reuse MPPI's sampled noise distribution to avoid resampling thread jitter.
     # This changes computation timing, not the commanded speed limits.
     controller['regenerate_noises'] = False
@@ -79,7 +84,27 @@ def nav2_parameters(source, *, linear=0.2, angular=0.6, radius=0.2,
         params['inflation_layer']['inflation_radius'] = inflation
         for layer_name in ('voxel_layer', 'obstacle_layer'):
             if layer_name in params:
-                params[layer_name]['scan']['topic'] = scan_topic
+                layer = params[layer_name]
+                layer['scan']['topic'] = scan_topic
+                # Odom's Z origin need not be the floor. The lidar plane can
+                # cross slightly below zero during motion; retain those rays.
+                layer['scan']['min_obstacle_height'] = min(
+                    float(layer['scan'].get('min_obstacle_height', 0.0)), -0.10)
+                layer['min_obstacle_height'] = min(
+                    float(layer.get('min_obstacle_height', 0.0)), -0.10)
+                if layer_name == 'voxel_layer':
+                    origin = float(layer.get('origin_z', 0.0))
+                    step = float(layer.get('z_resolution', .05))
+                    levels = int(layer.get('z_voxels', 16))
+                    if not 1 <= levels <= 16 or not math.isfinite(step) or step <= 0:
+                        raise ValueError('Invalid voxel grid height configuration')
+                    lower = min(origin, -.10)
+                    layer['origin_z'] = lower
+                    # Preserve the original upper coverage within the 16-bit
+                    # voxel grid rather than losing height at its top.
+                    # Nav2's reported raytrace extent ends at the last cell
+                    # center: (z_voxels - 0.5) * z_resolution.
+                    layer['z_resolution'] = step + (origin-lower)/(levels-.5)
     monitor = result['collision_monitor']['ros__parameters']
     for source_name in monitor.get('observation_sources', ['scan']):
         if source_name in monitor and monitor[source_name].get('type') == 'scan':

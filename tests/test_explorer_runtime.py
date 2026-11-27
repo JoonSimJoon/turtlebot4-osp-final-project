@@ -381,11 +381,13 @@ def test_stop_cancels_a_goal_accepted_after_stop_request(runtime):
 
 def test_perception_loss_cancels_motion_and_saves_partial_map(runtime):
     explorer, robot, executor, output = runtime(limit=8.0)
+    explorer.p['sensor_recovery_timeout_sec'] = 1.2
+    explorer.p['sensor_recovery_stable_sec'] = .3
     start_when_ready(explorer, robot, executor)
     spin_until(executor, lambda: explorer.goal_handle is not None)
     robot.perception_enabled = False
     spin_until(executor, lambda: explorer.phase == 'finished')
-    assert explorer.reason == 'readiness_lost:camera_lidar_perception_not_ready'
+    assert explorer.reason == 'sensor_recovery_timeout:camera_lidar_perception_not_ready'
     assert robot.cancelled == 1 and robot.completed == 1
     assert (output / 'map.pgm').exists()
 
@@ -662,6 +664,7 @@ def test_initial_heading_grace_is_bounded_and_used_only_once(runtime, monkeypatc
     monkeypatch.setattr(explorer, '_path_heading_error', lambda: .1)
     assert not explorer._translation_stalled(125.)
     assert explorer.initial_heading_aligned
+    assert explorer.last_progress == 125.
     monkeypatch.setattr(explorer, '_path_heading_error', lambda: 2.)
     assert explorer._translation_stalled(135.)  # no second grace when turning again
 
@@ -735,3 +738,85 @@ def test_frontier_selection_prefers_less_turning_for_comparable_information(runt
     monkeypatch.setattr(explorer, '_send_navigation', sent.append)
     explorer._exploration_tick(time.monotonic())
     assert sent == [forward]
+
+
+def test_temporary_sensor_loss_cancels_then_resumes_without_resetting_targets(runtime):
+    explorer, robot, executor, _ = runtime(limit=8., initial_spin=None)
+    explorer.p['sensor_recovery_stable_sec'] = .3
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: explorer.goal_handle is not None)
+    started = explorer.started
+    robot.perception_enabled = False
+    spin_until(executor, lambda: explorer.phase == 'recovering' and robot.cancelled == 1
+               and explorer.goal_handle is None)
+    assert robot.nav_executions == 1 and not explorer.blacklist.entries
+    robot.perception_enabled = True
+    spin_until(executor, lambda: robot.nav_executions == 2)
+    assert explorer.phase == 'running' and explorer.sensor_recovery_count == 1
+    assert robot.reset_count == 1 and explorer.started == started
+    assert explorer.consecutive_stalls == 0
+
+
+def test_recovery_stability_resets_on_flapping_and_stop_is_final(runtime, monkeypatch):
+    from tb4_mission.frontier import GridMap
+    explorer, _, _, _ = runtime(initial_spin=None)
+    explorer.grid = GridMap(10, 10, .1, 0., 0., 0., tuple([0]*100))
+    explorer.started = time.monotonic()
+    explorer.phase = 'recovering'
+    explorer.sensor_recovery_started = 100.
+    explorer.p['sensor_recovery_stable_sec'] = .5
+    monkeypatch.setattr(explorer, '_readiness', lambda now: (True, 'ready'))
+    explorer._recovery_tick(100.)
+    explorer._recovery_tick(100.3)
+    assert explorer.phase == 'recovering'
+    monkeypatch.setattr(explorer, '_readiness', lambda now: (False, 'scan_stale'))
+    explorer._recovery_tick(100.4)
+    assert explorer.sensor_ready_since is None
+    monkeypatch.setattr(explorer, '_readiness', lambda now: (True, 'ready'))
+    explorer._recovery_tick(100.5)
+    explorer._recovery_tick(100.9)
+    assert explorer.phase == 'recovering'
+    explorer._finish('operator_stop')
+    explorer._tick()
+    assert explorer.phase == 'finished' and explorer.reason == 'operator_stop'
+
+
+def test_mission_deadline_still_applies_during_sensor_recovery(runtime):
+    explorer, robot, executor, _ = runtime(limit=8., initial_spin=None)
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: explorer.goal_handle is not None)
+    robot.perception_enabled = False
+    spin_until(executor, lambda: explorer.phase == 'recovering')
+    explorer.started = time.monotonic()-8.
+    spin_until(executor, lambda: explorer.phase == 'finished')
+    assert explorer.reason == 'time_limit' and robot.nav_executions == 1
+
+
+def test_recovery_does_not_resume_until_delayed_goal_has_terminated(runtime):
+    explorer, robot, executor, _ = runtime(limit=8., initial_spin=None, acceptance_delay=.5)
+    explorer.p['sensor_recovery_stable_sec'] = .2
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: robot.accepted == 1)
+    robot.perception_enabled = False
+    spin_until(executor, lambda: explorer.phase == 'recovering')
+    robot.perception_enabled = True
+    spin_until(executor, lambda: robot.nav_executions == 2)
+    assert robot.cancelled == 1 and robot.completed == 1
+    assert explorer.phase == 'running'
+
+
+def test_recovery_cancel_timeout_never_allows_another_goal(runtime, monkeypatch):
+    from tb4_mission.frontier import GridMap
+    explorer, robot, _, output = runtime(initial_spin=None)
+    explorer.grid = GridMap(10, 10, .1, 0., 0., 0., tuple([0]*100))
+    explorer.phase = 'recovering'
+    explorer.started = time.monotonic()
+    explorer.sensor_recovery_started = 100.
+    explorer.cancel_started = 100.
+    explorer.goal_handle = object()  # no terminal confirmation has arrived
+    monkeypatch.setattr(explorer, '_readiness', lambda now: (True, 'ready'))
+    explorer._recovery_tick(104.)
+    assert explorer.phase == 'error'
+    assert explorer.reason == 'sensor_recovery_cancel_unconfirmed'
+    assert robot.accepted == 0
+    assert not json.loads((output/'summary.json').read_text())['stop_confirmed']
