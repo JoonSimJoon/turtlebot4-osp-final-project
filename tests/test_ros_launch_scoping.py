@@ -76,3 +76,15 @@ def test_mapping_launch_writes_profile_without_starting_ros_processes(tmp_path, 
     assert controller['general_goal_checker']['yaw_goal_tolerance'] == math.pi
     assert not controller['FollowPath']['GoalAngleCritic']['enabled']
     assert not nav['planner_server']['ros__parameters']['GridBased']['allow_unknown']
+
+    # Use the actual installed vendor tree; preserve all recovery/control nodes.
+    import xml.etree.ElementTree as ET
+    tree_path = Path(nav['bt_navigator']['ros__parameters']['default_nav_to_pose_bt_xml'])
+    assert tree_path == tmp_path/'config/navigation.xml'
+    actual = ET.parse(tree_path).getroot()
+    original = ET.parse(tmp_path/'config/navigation-original.xml').getroot()
+    assert float(actual.find('.//RateController').get('hz')) == pytest.approx(1./3.)
+    actual.find('.//RateController').set('hz', original.find('.//RateController').get('hz'))
+    assert ET.tostring(actual) == ET.tostring(original)
+    assert controller['controller_frequency'] == 20.0
+    assert nav['collision_monitor']['ros__parameters']['FootprintApproach']['enabled']

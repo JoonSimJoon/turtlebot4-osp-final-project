@@ -80,11 +80,14 @@ def inflated_free(grid, robot_radius=0.22, occupied_threshold=65, free_threshold
         raise ValueError('robot_radius must be nonnegative and finite')
     safe = bytearray(0 <= value <= free_threshold for value in grid.data)
     radius = math.ceil(robot_radius / grid.resolution)
-    # A half cell diagonal accounts for the area represented by an obstacle cell.
-    clearance = robot_radius / grid.resolution + math.sqrt(0.5)
+    # Distance from a candidate center to the occupied cell's square, not
+    # its circumscribed circle. The latter unnecessarily rejects an axial
+    # 0.225 m gap for a 0.22 m robot on a 0.05 m grid.
+    clearance = robot_radius / grid.resolution
     offsets = [(dx, dy) for dx in range(-radius - 1, radius + 2)
                for dy in range(-radius - 1, radius + 2)
-               if dx * dx + dy * dy <= clearance * clearance]
+               if math.hypot(max(abs(dx) - 0.5, 0.0),
+                             max(abs(dy) - 0.5, 0.0)) <= clearance + 1e-9]
     for index, value in enumerate(grid.data):
         if value < occupied_threshold:
             continue
@@ -154,6 +157,23 @@ def planning_context(grid, robot_x, robot_y, *, robot_radius=0.22,
 
     start_index = start[1] * grid.width + start[0]
     occupancy = diagnostics['start_occupancy'] = grid.data[start_index]
+    # These explain map geometry, not live sensor measurements.
+    diagnostics['required_obstacle_surface_distance_m'] = robot_radius
+    nearest = min(((math.hypot(index % grid.width - start[0],
+                               index // grid.width - start[1]) * grid.resolution, index)
+                   for index, value in enumerate(grid.data) if value >= 65),
+                  default=None)
+    if nearest is not None:
+        distance, index = nearest
+        diagnostics['nearest_obstacle_center_distance_m'] = round(distance, 4)
+        diagnostics['nearest_obstacle_map_xy'] = list(grid.cell_to_world(
+            index % grid.width, index // grid.width))
+    surface_distance = min((math.hypot(
+        max(abs(index % grid.width - start[0]) - 0.5, 0.0),
+        max(abs(index // grid.width - start[1]) - 0.5, 0.0)) * grid.resolution
+        for index, value in enumerate(grid.data) if value >= 65), default=None)
+    diagnostics['obstacle_surface_clearance_at_start_cell_m'] = (
+        round(surface_distance, 4) if surface_distance is not None else None)
     c, s = math.cos(grid.origin_yaw), math.sin(grid.origin_yaw)
     dx, dy = robot_x - grid.origin_x, robot_y - grid.origin_y
     px, py = (c * dx + s * dy) / grid.resolution, (-s * dx + c * dy) / grid.resolution
@@ -291,7 +311,14 @@ def find_frontiers(grid, robot_x, robot_y, *, robot_radius=0.22,
                     cluster.append(neighbor)
                     queue.append(neighbor)
         if len(cluster) >= min_cluster_cells:
-            clusters.append(cluster)
+            # A long or bent boundary needs viewpoints along its length; its
+            # centroid can lie behind a wall or in an already observed pocket.
+            tile = max(1, round(1.0 / grid.resolution))
+            sections = {}
+            for index in cluster:
+                key = (index % grid.width // tile, index // grid.width // tile)
+                sections.setdefault(key, []).append(index)
+            clusters.extend(sections.values())
     goals = []
     radius_cells = math.ceil(max(standoff, robot_radius) / grid.resolution)
     unknown_clearance = max(robot_radius, standoff) / grid.resolution

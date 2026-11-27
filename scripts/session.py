@@ -74,6 +74,7 @@ def launch_command(args, output):
         'slam_odom_frame': ('SLAM_ODOM_FRAME', 'mission_odom'),
         'max_linear_speed': ('MAX_LINEAR_SPEED', '0.20'),
         'max_angular_speed': ('MAX_ANGULAR_SPEED', '0.60'),
+        'path_replan_interval_sec': ('PATH_REPLAN_INTERVAL_SEC', '3.0'),
         'robot_radius': ('ROBOT_RADIUS', '0.22'),
         'inflation_radius': ('INFLATION_RADIUS', '0.45'),
     }

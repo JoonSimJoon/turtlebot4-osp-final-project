@@ -46,6 +46,8 @@ def test_archive_contains_run_evidence_without_credentials_or_external_files(wor
                  'targets_finalized.json', 'cancel_unconfirmed.json', 'failure.json'):
         (run / name).write_text('{}')
     (run / 'targets.csv').write_text('id,x,y\n')
+    (run / 'velocity.csv').write_text('topic,linear_m_s\ncmd_vel,0.1\n')
+    (run / 'paths.csv').write_text('end_x,end_y\n1,2\n')
     (run / 'map.yaml').write_text('image: /external/private.pgm\n')
     (run / 'map.pgm').write_bytes(b'P5\n1 1\n255\n\x00')
     config = run / 'config'
@@ -68,6 +70,7 @@ def test_archive_contains_run_evidence_without_credentials_or_external_files(wor
     assert 'run/config/slam.yaml' in names
     assert 'run/state.json' in names
     assert 'run/targets.csv' in names
+    assert 'run/velocity.csv' in names and 'run/paths.csv' in names
     assert 'run/map.pgm' in names
     assert 'run/ros_logs/launch one/launch.log.1' in names
     assert manifest['incomplete'] is False
@@ -226,13 +229,19 @@ def test_limit_error_removes_incomplete_archive(workspace, monkeypatch):
 
 
 def test_cli_reads_local_config_without_ros_or_discovery(tmp_path):
+    import shutil
+    # Do not let real mission runs in the developer checkout outrank fixtures.
+    checkout = tmp_path / 'isolated checkout'
+    (checkout / 'scripts').mkdir(parents=True)
+    shutil.copy2(ROOT / 'start.sh', checkout / 'start.sh')
+    shutil.copy2(ROOT / 'scripts/collect_logs.py', checkout / 'scripts/collect_logs.py')
     run = make_run(tmp_path / 'runs with spaces' / '20261127-120000')
     config = tmp_path / 'local robot.env'
     config.write_text(f'RESULTS_DIR="{run.parent}"\nROS_DISTRO=uninstalled\n'
                       'TB4_DISCOVERY_SETUP=/nonexistent/discovery/setup.bash\n')
     output = tmp_path / 'archive with spaces.tar.gz'
     result = subprocess.run(
-        ['bash', str(ROOT / 'start.sh'), 'logs', '--output', str(output)],
+        ['bash', str(checkout / 'start.sh'), 'logs', '--output', str(output)],
         env=dict(os.environ, TB4_CONFIG=str(config), HOME=str(tmp_path)),
         cwd=tmp_path, text=True, capture_output=True)
     assert result.returncode == 0, result.stderr

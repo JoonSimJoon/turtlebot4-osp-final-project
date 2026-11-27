@@ -22,5 +22,6 @@ setup(
         'marker_detector = tb4_mission.marker_detector:main',
         'doctor = tb4_mission.doctor:main',
         'origin_anchor = tb4_mission.origin_anchor:main',
+        'velocity_logger = tb4_mission.velocity_logger:main',
     ]},
 )

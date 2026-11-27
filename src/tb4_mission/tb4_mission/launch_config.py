@@ -1,6 +1,34 @@
 """Small pure helpers for tuning the installed Jazzy TurtleBot4 configuration."""
 from copy import deepcopy
 import math
+import xml.etree.ElementTree as ET
+
+
+def replanning_tree(source_xml, interval_sec=3.0):
+    """Retain the installed recovery tree, changing only periodic path refresh."""
+    if not math.isfinite(interval_sec) or not 0.5 <= interval_sec <= 5.0:
+        raise ValueError('Path replanning interval must be between 0.5 and 5 seconds')
+    root = ET.fromstring(source_xml)
+    planners = [node for node in root.iter('RateController')
+                if node.find('.//ComputePathToPose') is not None]
+    if len(planners) != 1:
+        raise ValueError('Expected one rate-controlled ComputePathToPose in installed Nav2 tree')
+    planners[0].set('hz', str(1.0 / interval_sec))
+    return ET.tostring(root, encoding='unicode')
+
+
+def slam_parameters(source, *, map_frame='map', odom_frame='mission_odom',
+                    base_frame='base_link', scan_topic='/scan'):
+    """Keep vendor matching/loop closure while tolerating delayed sensor TF."""
+    result = deepcopy(source)
+    params = result['slam_toolbox']['ros__parameters']
+    params.update(mode='mapping', odom_frame=odom_frame, map_frame=map_frame,
+                  base_frame=base_frame, scan_topic=scan_topic, map_file_name='',
+                  map_start_pose=[0.0, 0.0, 0.0], map_update_interval=1.0,
+                  resolution=0.05, minimum_travel_distance=0.10,
+                  minimum_travel_heading=0.10, enable_interactive_mode=False,
+                  transform_timeout=0.5, scan_queue_size=1)
+    return result
 
 
 def nav2_parameters(source, *, linear=0.2, angular=0.6, radius=0.2,
@@ -15,11 +43,18 @@ def nav2_parameters(source, *, linear=0.2, angular=0.6, radius=0.2,
     if controller.get('plugin') != 'nav2_mppi_controller::MPPIController':
         raise ValueError('Expected official Jazzy MPPI configuration; update turtlebot4_navigation')
     controller.update(vx_max=linear, vx_min=-linear / 2, vy_max=0.0,
-                      wz_max=angular, ax_max=0.5, ax_min=-0.5, az_max=1.0,
+                      wz_max=angular, ax_max=0.25, ax_min=-0.5, az_max=0.6,
                       visualize=False)
     # Reuse MPPI's sampled noise distribution to avoid resampling thread jitter.
     # This changes computation timing, not the commanded speed limits.
     controller['regenerate_noises'] = False
+    # The vendor's 1.4 m hand-off assumes a faster robot. At 0.2 m/s,
+    # 56 steps * 0.05 s predicts only 0.56 m of forward travel.
+    horizon = float(controller.get('time_steps', 56)) * float(controller.get('model_dt', .05)) * linear
+    for critic in ('GoalCritic', 'PathFollowCritic'):
+        controller.setdefault(critic, {})['threshold_to_consider'] = horizon
+    result['controller_server']['ros__parameters'].setdefault('general_goal_checker', {}).update(
+        xy_goal_tolerance=0.15)
     # Both exploration modes make slow turns and cautious approaches. Avoid
     # restarting navigation merely because they miss the vendor's 0.5 m / 10 s.
     result['controller_server']['ros__parameters'].setdefault('progress_checker', {}).update(
@@ -27,10 +62,11 @@ def nav2_parameters(source, *, linear=0.2, angular=0.6, radius=0.2,
     smoother = result['velocity_smoother']['ros__parameters']
     smoother.update(max_velocity=[linear, 0.0, angular],
                     min_velocity=[-linear / 2, 0.0, -angular],
-                    max_accel=[0.5, 0.0, 1.0], max_decel=[-0.5, 0.0, -1.0])
+                    smoothing_frequency=50.0, scale_velocities=True,
+                    max_accel=[0.25, 0.0, 0.6], max_decel=[-0.5, 0.0, -1.0])
     behavior = result['behavior_server']['ros__parameters']
     behavior.update(max_rotational_vel=angular, min_rotational_vel=min(0.15, angular),
-                    rotational_acc_lim=1.0)
+                    rotational_acc_lim=0.6)
     # MPPI's footprint collision check requires a polygon. Enclose the radius
     # with an octagon so the diagonal edges preserve the configured clearance.
     corner = radius * (math.sqrt(2) - 1)
@@ -48,7 +84,8 @@ def nav2_parameters(source, *, linear=0.2, angular=0.6, radius=0.2,
     for source_name in monitor.get('observation_sources', ['scan']):
         if source_name in monitor and monitor[source_name].get('type') == 'scan':
             monitor[source_name]['topic'] = scan_topic
-    result['planner_server']['ros__parameters']['GridBased']['allow_unknown'] = False
+    result['planner_server']['ros__parameters']['GridBased'].update(
+        allow_unknown=False, tolerance=0.10)
     if mapping_only:
         params = result['controller_server']['ros__parameters']
         # Mapping with a 360-degree LiDAR does not require a final camera bearing.

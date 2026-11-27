@@ -155,3 +155,9 @@ def test_default_run_data_survives_checkout_replacement(tmp_path, monkeypatch, c
 def test_deployed_source_revision_from_archive_without_git(tmp_path, monkeypatch):
     monkeypatch.setattr(session, 'ROOT', tmp_path)
     assert session.source_revision() == {'git_commit': None, 'git_dirty': None}
+
+
+def test_path_replanning_interval_forwarded_to_launch(monkeypatch):
+    monkeypatch.setenv('PATH_REPLAN_INTERVAL_SEC', '1.0')
+    args = session.arguments(['run', 'explore'])
+    assert 'path_replan_interval_sec:=1.0' in session.launch_command(args, Path('/tmp/run'))

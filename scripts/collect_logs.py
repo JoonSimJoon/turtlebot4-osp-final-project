@@ -18,9 +18,10 @@ MAX_BYTES = 100 * 1024 * 1024
 RUN_FILES = {
     'console.log', 'session.json', 'state.json', 'summary.json', 'shutdown.json',
     'failure.json', 'cancel_unconfirmed.json', 'targets.csv', 'targets_finalized.json',
-    'map.yaml', 'map.pgm', 'map.png',
+    'map.yaml', 'map.pgm', 'map.png', 'velocity.csv', 'paths.csv',
 }
-CONFIG_FILES = {'nav2.yaml', 'slam.yaml', 'localization.yaml', 'mission.rviz'}
+CONFIG_FILES = {'nav2.yaml', 'slam.yaml', 'localization.yaml', 'mission.rviz',
+                'navigation.xml', 'navigation-original.xml'}
 MAP_FILES = {'map.yaml', 'map.pgm', 'map.png'}
 
 

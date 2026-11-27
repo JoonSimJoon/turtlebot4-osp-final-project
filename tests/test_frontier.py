@@ -242,22 +242,49 @@ def test_blind_spot_repair_never_bridges_unknown_beyond_current_footprint():
     assert find_coverage_goal(value, *robot, context=context) is None
 
 
-def test_clearance_inflation_remains_blocking_after_unknown_repair():
+def test_square_cell_clearance_does_not_reject_a_nonintersecting_start():
     value, robot = blind_spot_map()
     data = list(value.data)
-    # Square obstacle starts 0.225 m from robot: outside the exact 0.22 m disk,
-    # but still within the conservative occupied-cell inflation radius.
+    # Cell center is 0.25 m away, but its nearest edge is 0.225 m away.
     data[20 * value.width + 25] = 100
     value = GridMap(value.width, value.height, value.resolution, 0.0, 0.0, 0.0, tuple(data))
     context = planning_context(value, *robot, robot_radius=0.22)
-    assert context.diagnostics['reason'] == 'start_clearance_blocked'
-    assert context.diagnostics['cleared_cells'] == 0
-    assert context.grid is value
-    assert not context.diagnostics['start_traversable']
-    assert context.reachable == {}
+    assert context.diagnostics['reason'] == 'ready'
+    assert context.diagnostics['nearest_obstacle_center_distance_m'] == 0.25
+    assert context.diagnostics['obstacle_surface_clearance_at_start_cell_m'] == 0.225
+    assert context.diagnostics['required_obstacle_surface_distance_m'] == 0.22
+    assert context.reachable
+    # Touching the occupied square must remain blocked.
+    safe = inflated_free(value, robot_radius=0.225)
+    cx, cy = value.world_to_cell(*robot)
+    assert not safe[cy * value.width + cx]
+
+
+def test_square_cell_inflation_checks_diagonal_edges_and_preserves_obstacles():
+    value = grid(['.......'] * 7, resolution=0.1)
+    data = list(value.data)
+    data[3 * 7 + 3] = 100
+    value = GridMap(7, 7, .1, 0., 0., 0., tuple(data))
+    safe = inflated_free(value, robot_radius=.1)
+    assert not safe[3 * 7 + 3]
+    assert not safe[4 * 7 + 4]  # square corner is sqrt(2) * 0.05 m away
+    assert safe[3 * 7 + 5]  # nearest square edge is 0.15 m away
 
 
 def test_coarse_unknown_start_and_outside_pose_explain_missing_goals():
     value = grid(['.?.', '...', '...'], resolution=1.0)
     assert planning_diagnostics(value, 1.5, 0.5)['reason'] == 'start_unknown_outside_footprint'
     assert planning_diagnostics(value, -0.1, 0.5)['reason'] == 'start_outside_map'
+
+
+def test_long_frontier_keeps_viewpoints_along_the_boundary():
+    value = grid(['.' * 35 + '?' * 15] * 60, resolution=.1)
+    robot = value.cell_to_world(12, 30)
+    goals = find_frontiers(value, *robot, min_goal_distance=1.)
+    assert len(goals) >= 3
+    assert max(g.y for g in goals) - min(g.y for g in goals) > 2.
+    safe = inflated_free(value, .22)
+    for goal in goals:
+        cx, cy = value.world_to_cell(goal.x, goal.y)
+        assert safe[cy*value.width+cx]
+        assert math.hypot(goal.x-robot[0], goal.y-robot[1]) >= 1.

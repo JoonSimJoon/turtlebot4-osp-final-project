@@ -536,3 +536,114 @@ def test_collision_with_no_goal_waits_without_repeated_spins_or_false_completion
     assert summary['last_action_result']['error_code'] == 703
     assert summary['exploration_metrics']['no_goal_map_updates'] >= 3
     assert not explorer.observed_positions
+
+
+@pytest.mark.parametrize('far_available', [True, False])
+def test_explore_prefers_far_frontier_but_keeps_near_fallback(runtime, monkeypatch, far_available):
+    from tb4_mission import explorer as module
+    from tb4_mission.frontier import GridMap, FrontierGoal
+    explorer, _, _, _ = runtime(initial_spin=None)
+    explorer.grid = GridMap(40, 30, .1, -1., -1., 0., tuple([0]*1200))
+    monkeypatch.setattr(explorer, '_robot_pose', lambda: (0., 0., 0.))
+    calls, sent = [], []
+    def candidates(*args, **kwargs):
+        distance = kwargs['min_goal_distance']
+        calls.append(distance)
+        if distance == 1.0 and not far_available:
+            return []
+        x = 1.2 if distance == 1.0 else .4
+        return [FrontierGoal(x, 0., 0., x, 5, 1.)]
+    monkeypatch.setattr(module, 'find_frontiers', candidates)
+    monkeypatch.setattr(explorer, '_send_navigation', sent.append)
+    explorer._exploration_tick(time.monotonic())
+    assert calls == ([1.0] if far_available else [1.0, .35])
+    assert sent[0].x == (1.2 if far_available else .4)
+    assert explorer.exploration_metrics['near_goal_fallback'] is not far_available
+
+
+@pytest.mark.parametrize('distance,coverage,expect_spin', [(.4, False, False),
+                                                          (.9, False, True),
+                                                          (.4, True, True)])
+def test_short_frontier_hops_do_not_force_panorama_but_coverage_still_does(
+        runtime, monkeypatch, distance, coverage, expect_spin):
+    explorer, _, _, _ = runtime(initial_spin=None)
+    explorer.phase = 'running'
+    explorer.action_kind = 'navigate'
+    explorer.action_goal = (distance, 0.)
+    explorer.observation_anchor = (0., 0.)
+    explorer.navigation_is_coverage = coverage
+    monkeypatch.setattr(explorer, '_robot_pose', lambda: (distance, 0., 0.))
+    explorer._action_complete(True)
+    assert explorer.need_spin is expect_spin
+    assert explorer.observed_positions == []  # Translation is not a camera panorama.
+
+
+@pytest.mark.parametrize('far_available', [True, False])
+def test_coverage_uses_distance_preference_and_reports_near_fallback(runtime, monkeypatch, far_available):
+    from tb4_mission import explorer as module
+    from tb4_mission.frontier import GridMap, FrontierGoal
+    explorer, _, _, _ = runtime(initial_spin=None)
+    explorer.grid = GridMap(40, 30, .1, -1., -1., 0., tuple([0]*1200))
+    monkeypatch.setattr(explorer, '_robot_pose', lambda: (0., 0., 0.))
+    monkeypatch.setattr(module, 'find_frontiers', lambda *a, **k: [])
+    calls, sent = [], []
+    def candidate(*args, **kwargs):
+        distance = kwargs['min_goal_distance']
+        calls.append(distance)
+        if distance == 1.0 and not far_available:
+            return None
+        x = 1.2 if distance == 1.0 else .4
+        return FrontierGoal(x, 0., 0., x, 0, 1.)
+    monkeypatch.setattr(module, 'find_coverage_goal', candidate)
+    monkeypatch.setattr(explorer, '_send_navigation', sent.append)
+    explorer._exploration_tick(time.monotonic())
+    assert calls == ([1.0] if far_available else [1.0, .35])
+    assert sent[0].x == (1.2 if far_available else .4)
+    assert explorer.exploration_metrics['coverage_goal']
+    assert explorer.exploration_metrics['near_goal_fallback'] is not far_available
+
+
+def test_translation_watchdog_ignores_slam_progress_and_resets_on_odom_motion(runtime, monkeypatch):
+    explorer, _, _, _ = runtime(initial_spin=None)
+    monkeypatch.setattr(explorer, '_motion_position', lambda: (0., 0.))
+    explorer.translation_checkpoint = (0., 0.)
+    explorer.translation_checkpoint_time = 100.
+    assert not explorer._translation_stalled(109.)
+    assert explorer._translation_stalled(110.)
+    monkeypatch.setattr(explorer, '_motion_position', lambda: (.10, 0.))
+    assert not explorer._translation_stalled(111.)
+    assert explorer.translation_checkpoint_time == 111.
+    monkeypatch.setattr(explorer, '_motion_position', lambda: None)
+    assert not explorer._translation_stalled(200.)
+    monkeypatch.setattr(explorer, '_motion_position', lambda: (.10, 0.))
+    assert not explorer._translation_stalled(201.)
+
+
+@pytest.mark.parametrize('motion,growth,expected', [(0.,0.,False),(.1,0.,True),(0.,.1,True)])
+def test_success_without_motion_or_map_growth_is_excluded(runtime, monkeypatch, motion, growth, expected):
+    from tb4_mission.frontier import GridMap
+    explorer, _, _, _ = runtime(initial_spin=None)
+    explorer.grid = GridMap(10, 10, .1, 0., 0., 0., tuple([0]*100))
+    explorer.phase = 'running'
+    explorer.action_kind, explorer.action_goal = 'navigate', (1., 0.)
+    explorer.navigation_start_position = (0., 0.)
+    explorer.navigation_start_area = 1.-growth
+    monkeypatch.setattr(explorer, '_motion_position', lambda: (motion, 0.))
+    monkeypatch.setattr(explorer, '_robot_pose', lambda: (motion, 0., 0.))
+    explorer._action_complete(True)
+    assert explorer.successful_navigation_goals == int(expected)
+    assert bool(explorer.blacklist.active(time.monotonic())) is not expected
+    if not expected:
+        assert not explorer.need_spin
+
+
+def test_stationary_navigation_is_cancelled_before_retrying(runtime, monkeypatch):
+    explorer, robot, executor, _ = runtime(limit=8., initial_spin=None)
+    monkeypatch.setattr(explorer, '_motion_position', lambda: (0., 0.))
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: explorer.action_kind == 'navigate' and explorer.goal_handle is not None)
+    explorer.translation_checkpoint_time = time.monotonic()-11.
+    spin_until(executor, lambda: robot.cancelled == 1 and explorer.goal_handle is None)
+    assert explorer.successful_navigation_goals == 0
+    assert explorer.blacklist.active(time.monotonic())
+    assert robot.nav_executions == 1

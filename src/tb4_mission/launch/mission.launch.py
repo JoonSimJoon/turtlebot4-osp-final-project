@@ -13,7 +13,7 @@ from launch.events import Shutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node, SetRemap
-from tb4_mission.launch_config import nav2_parameters, replace_frames
+from tb4_mission.launch_config import nav2_parameters, replace_frames, slam_parameters, replanning_tree
 
 
 def include_vendor(vendor, name, arguments):
@@ -57,14 +57,9 @@ def launch_setup(context):
         return include_vendor(vendor, name, arguments)
 
     if mode in ('slam', 'explore'):
-        slam = read_config('slam.yaml')
-        params = slam['slam_toolbox']['ros__parameters']
-        params.update(mode='mapping', odom_frame=value('slam_odom_frame'),
-                      map_frame=frames['map_frame'], base_frame=frames['base_frame'],
-                      scan_topic=scan, map_file_name='', map_start_pose=[0.0, 0.0, 0.0],
-                      map_update_interval=1.0, resolution=0.05,
-                      minimum_travel_distance=0.10, minimum_travel_heading=0.10,
-                      enable_interactive_mode=False)
+        slam = slam_parameters(read_config('slam.yaml'), odom_frame=value('slam_odom_frame'),
+                               map_frame=frames['map_frame'], base_frame=frames['base_frame'],
+                               scan_topic=scan)
         actions.extend([
             Node(package='tb4_mission', executable='origin_anchor', name='origin_anchor',
                  parameters=[{'use_sim_time': simulated, 'odom_frame': frames['odom_frame'],
@@ -89,6 +84,21 @@ def launch_setup(context):
                               angular=float(value('max_angular_speed')), radius=float(value('robot_radius')),
                               inflation=float(value('inflation_radius')), scan_topic=scan,
                               mapping_only=mapping_only, **frames)
+        navigator = nav.setdefault('bt_navigator', {}).setdefault('ros__parameters', {})
+        tree_name = 'default_nav_to_pose_bt_xml'
+        original_tree = navigator.get(tree_name)
+        if not original_tree:
+            original_tree = str(Path(get_package_share_directory('nav2_bt_navigator')) /
+                                'behavior_trees/navigate_to_pose_w_replanning_and_recovery.xml')
+        original_xml = Path(original_tree).read_text()
+        (config_dir / 'navigation-original.xml').write_text(original_xml)
+        tree_path = config_dir / 'navigation.xml'
+        tree_path.write_text(replanning_tree(original_xml, float(value('path_replan_interval_sec'))))
+        navigator[tree_name] = str(tree_path)
+        actions.append(Node(package='tb4_mission', executable='velocity_logger',
+                            name='velocity_logger', parameters=[{
+                                'use_sim_time': simulated, 'output_dir': str(output)}],
+                            output='screen'))
         actions.append(include('nav2.launch.py', {'params_file': save_config('nav2.yaml', nav),
                                                   'use_sim_time': value('use_sim_time')}))
     if (mode == 'explore' and not mapping_only) or value('marker_detection') == 'true':
@@ -136,6 +146,7 @@ def generate_launch_description():
         'image_topic': 'oakd/rgb/preview/image_raw', 'camera_info_topic': 'oakd/rgb/preview/camera_info',
         'scan_topic': 'scan', 'map_frame': 'map', 'odom_frame': 'odom', 'base_frame': 'base_link',
         'slam_odom_frame': 'mission_odom', 'max_linear_speed': '0.20', 'max_angular_speed': '0.60',
+        'path_replan_interval_sec': '3.0',
         'robot_radius': '0.22', 'inflation_radius': '0.45',
     }
     arguments = []

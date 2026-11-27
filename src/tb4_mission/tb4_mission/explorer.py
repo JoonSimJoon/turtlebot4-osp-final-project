@@ -39,7 +39,7 @@ class Explorer(Node):
         super().__init__('explorer')
         defaults = {
             'output_dir': str(Path.home() / 'tb4_results'),
-            'map_frame': 'map', 'base_frame': 'base_link',
+            'map_frame': 'map', 'base_frame': 'base_link', 'odom_frame': 'odom',
             'map_topic': 'map', 'scan_topic': 'scan',
             'autostart': False, 'time_limit_sec': 600.0, 'target_count': 3,
             'mapping_only': False,
@@ -47,8 +47,10 @@ class Explorer(Node):
             'mapping_sensor_range': 3.0,
             'robot_radius': 0.22, 'frontier_min_cells': 4,
             'frontier_standoff': 0.35, 'min_goal_distance': 0.35,
+            'preferred_goal_distance': 1.0, 'observation_move_distance': 0.8,
             'max_search_cells': 200000, 'planning_interval_sec': 2.0,
             'goal_timeout_sec': 70.0, 'progress_timeout_sec': 25.0,
+            'translation_stall_timeout_sec': 10.0, 'translation_progress_m': 0.08,
             'scan_timeout_sec': 3.0, 'map_timeout_sec': 15.0,
             'perception_timeout_sec': 3.0, 'tf_timeout_sec': 3.0,
             'cancel_timeout_sec': 8.0, 'goal_response_timeout_sec': 10.0,
@@ -70,9 +72,15 @@ class Explorer(Node):
                     'spin_timeout_sec', 'max_search_cells', 'planning_interval_sec',
                     'mapping_linear_speed', 'mapping_angular_speed', 'mapping_sensor_range',
                     'coverage_spacing', 'coverage_observation_radius',
+                    'translation_stall_timeout_sec', 'translation_progress_m',
                     'spin_retry_distance', 'no_goal_timeout_sec', 'no_goal_min_map_updates'):
             if self.p[key] <= 0:
                 raise ValueError(f'{key} must be positive')
+        if (self.p['preferred_goal_distance'] <= 0 or
+                not math.isfinite(self.p['preferred_goal_distance']) or
+                not math.isfinite(self.p['observation_move_distance']) or
+                self.p['observation_move_distance'] <= 0):
+            raise ValueError('Invalid preferred goal or observation movement distance')
         self.output_dir = Path(self.p['output_dir']).expanduser()
         self.output_dir.mkdir(parents=True, exist_ok=True)
         latched = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
@@ -129,6 +137,12 @@ class Explorer(Node):
         self.action_map_updates = 0
         self.mapping_metrics = {}
         self.observed_positions = []
+        self.observation_anchor = None
+        self.navigation_is_coverage = False
+        self.navigation_start_position = None
+        self.navigation_start_area = None
+        self.translation_checkpoint = None
+        self.translation_checkpoint_time = 0.0
         self.spin_blocked_positions = []
         self.spin_origin = None
         self.successful_navigation_goals = 0
@@ -335,6 +349,9 @@ class Explorer(Node):
             elif now - self.action_started > (self.p['spin_timeout_sec'] + 5.0
                                              if self.action_kind == 'spin' else self.p['goal_timeout_sec']):
                 self._cancel_action('goal_timeout')
+            elif (self.action_kind == 'navigate' and self.goal_handle is not None and
+                  self._translation_stalled(now)):
+                self._cancel_action('no_translation_progress')
             elif self.action_kind == 'navigate' and now - self.last_progress > self.p['progress_timeout_sec']:
                 self._cancel_action('no_progress')
             elif (self.p['mapping_only'] and self.action_kind == 'navigate' and
@@ -373,19 +390,33 @@ class Explorer(Node):
                     'Skipping observation spin at this blocked/uncertified position; '
                     'looking for a safe translation goal.')
             exclusions = self.blacklist.active(now)
-            goals = find_frontiers(
-                self.grid, x, y, robot_radius=self.p['robot_radius'],
-                min_cluster_cells=self.p['frontier_min_cells'],
-                standoff=self.p['frontier_standoff'],
-                min_goal_distance=self.p['min_goal_distance'],
-                max_cells=self.p['max_search_cells'], blacklist=exclusions, context=context)
+            # Apply distance preference during candidate selection, not after
+            # ranking: a cluster may contain both near and farther viewpoints.
+            goals = []
+            preferred_distance = max(self.p['preferred_goal_distance'], self.p['min_goal_distance'])
+            for distance in (preferred_distance, self.p['min_goal_distance']):
+                goals = find_frontiers(
+                    self.grid, x, y, robot_radius=self.p['robot_radius'],
+                    min_cluster_cells=self.p['frontier_min_cells'],
+                    standoff=self.p['frontier_standoff'], min_goal_distance=distance,
+                    max_cells=self.p['max_search_cells'], blacklist=exclusions, context=context)
+                if goals:
+                    break
+            self.exploration_metrics['near_goal_fallback'] = bool(
+                goals and distance < preferred_distance)
             self.exploration_metrics['frontier_goals'] = len(goals)
-            goal = goals[0] if goals else find_coverage_goal(
-                self.grid, x, y, observed=self.observed_positions,
-                robot_radius=self.p['robot_radius'], spacing=self.p['coverage_spacing'],
-                observation_radius=self.p['coverage_observation_radius'],
-                min_goal_distance=self.p['min_goal_distance'],
-                max_cells=self.p['max_search_cells'], blacklist=exclusions, context=context)
+            goal = goals[0] if goals else None
+            if goal is None:
+                for distance in (preferred_distance, self.p['min_goal_distance']):
+                    goal = find_coverage_goal(
+                        self.grid, x, y, observed=self.observed_positions,
+                        robot_radius=self.p['robot_radius'], spacing=self.p['coverage_spacing'],
+                        observation_radius=self.p['coverage_observation_radius'],
+                        min_goal_distance=distance, max_cells=self.p['max_search_cells'],
+                        blacklist=exclusions, context=context)
+                    if goal is not None:
+                        self.exploration_metrics['near_goal_fallback'] = distance < preferred_distance
+                        break
             self.exploration_metrics['coverage_goal'] = not goals and goal is not None
         except (TransformException, ValueError) as error:
             self._finish(f'planning_failed:{error}')
@@ -393,10 +424,14 @@ class Explorer(Node):
         if goal is not None:
             self.empty_since = None
             self.exploration_metrics['no_goal_wait_sec'] = 0.0
+            straight_distance = math.hypot(goal.x-x, goal.y-y)
+            self.exploration_metrics['goal_distance_m'] = round(straight_distance, 3)
             self.get_logger().info(
                 f'Exploration: {len(goals)} frontier goals, '
                 f'{context.diagnostics["reachable_cells"]} reachable cells; '
-                f'next ({goal.x:.2f}, {goal.y:.2f}), route {goal.path_distance:.2f} m')
+                f'next ({goal.x:.2f}, {goal.y:.2f}), distance {straight_distance:.2f} m, '
+                f'route {goal.path_distance:.2f} m, '
+                f'near fallback={self.exploration_metrics["near_goal_fallback"]}')
             self._send_navigation(goal)
             return
         # SLAM can publish a valid first map before the area under/around the
@@ -418,7 +453,9 @@ class Explorer(Node):
         if now - self.last_no_goal_report >= 5.0:
             self.get_logger().warning(
                 f'No safe exploration goal yet: {json.dumps(self.exploration_metrics)}. '
-                'Waiting for map updates; collision checking stays enabled.')
+                'Waiting for map updates; collision checking stays enabled. '
+                'If the start is blocked, stop and check nearby obstacles, '
+                'the robot footprint, and map/TF alignment before restarting.')
             self.last_no_goal_report = now
         if elapsed < wait_limit:
             return
@@ -557,6 +594,17 @@ class Explorer(Node):
             self._finish(f'goal_send_failed:{error}')
 
     def _send_navigation(self, frontier):
+        self.navigation_start_position = self._motion_position()
+        self.translation_checkpoint = self.navigation_start_position
+        self.translation_checkpoint_time = time.monotonic()
+        self.navigation_start_area = sum(v >= 0 for v in self.grid.data)*self.grid.resolution**2
+        self.navigation_is_coverage = frontier.frontier_size == 0
+        if not self.p['mapping_only'] and self.observation_anchor is None:
+            try:
+                self.observation_anchor = self._robot_pose()[:2]
+            except TransformException as error:
+                self._finish(f'navigation_pose_unavailable:{error}')
+                return
         if self.p['mapping_only']:
             known_area = sum(value >= 0 for value in self.grid.data) * self.grid.resolution ** 2
             self.mapping_observation = (frontier.x, frontier.y, known_area)
@@ -568,6 +616,33 @@ class Explorer(Node):
         goal.pose.pose.orientation.z = math.sin(frontier.yaw / 2.0)
         goal.pose.pose.orientation.w = math.cos(frontier.yaw / 2.0)
         self._dispatch(self.nav, goal, 'navigate', (frontier.x, frontier.y))
+
+    def _motion_position(self):
+        """Measure physical translation in odom, independent of SLAM corrections."""
+        try:
+            tf = self.tf.lookup_transform(self.p['odom_frame'], self.p['base_frame'], Time())
+            stamp = Time.from_msg(tf.header.stamp)
+            age = (self.get_clock().now()-stamp).nanoseconds*1e-9
+            if stamp.nanoseconds == 0 or not -.2 <= age <= self.p['tf_timeout_sec']:
+                return None
+            return tf.transform.translation.x, tf.transform.translation.y
+        except TransformException:
+            return None
+
+    def _translation_stalled(self, now):
+        position = self._motion_position()
+        if position is None:
+            # Do not infer lack of movement from missing/stale odometry.
+            self.translation_checkpoint = None
+            self.translation_checkpoint_time = now
+            return False
+        previous = self.translation_checkpoint
+        if previous is None or math.hypot(position[0]-previous[0], position[1]-previous[1]) >= self.p['translation_progress_m']:
+            self.translation_checkpoint, self.translation_checkpoint_time = position, now
+        stalled = now-self.translation_checkpoint_time >= self.p['translation_stall_timeout_sec']
+        if stalled:
+            self.get_logger().warning('No odom translation progress; cancelling the goal and replanning.')
+        return stalled
 
     def _send_spin(self):
         try:
@@ -665,8 +740,33 @@ class Explorer(Node):
                 self.failure_counts.add(*self.action_goal)
                 self.mapping_observation = None
         if self.phase == 'running' and self.action_kind == 'navigate' and success:
-            self.successful_navigation_goals += 1
-            self.need_spin = self.p['scan_after_goal'] and not self.p['mapping_only']
+            position = self._motion_position()
+            start = self.navigation_start_position
+            area = (sum(v >= 0 for v in self.grid.data)*self.grid.resolution**2
+                    if self.grid is not None else None)
+            no_effect = (start is not None and position is not None and
+                         self.navigation_start_area is not None and area is not None and
+                         math.hypot(position[0]-start[0], position[1]-start[1]) < self.p['translation_progress_m'] and
+                         area <= self.navigation_start_area + .05)
+            if no_effect and self.action_goal is not None:
+                self.blacklist.add(*self.action_goal, time.monotonic())
+                self.get_logger().warning(
+                    'Nav2 succeeded without translation or map growth; excluding this goal temporarily.')
+            else:
+                self.successful_navigation_goals += 1
+            self.need_spin = self.p['scan_after_goal'] and not self.p['mapping_only'] and not no_effect
+            if self.need_spin and not self.navigation_is_coverage:
+                try:
+                    x, y, _ = self._robot_pose()
+                    anchor = self.observation_anchor
+                    self.need_spin = anchor is None or math.hypot(
+                        x-anchor[0], y-anchor[1]) >= self.p['observation_move_distance']
+                    if not self.need_spin:
+                        self.get_logger().info(
+                            'Short frontier approach completed; continuing translation '
+                            'before the next panoramic observation.')
+                except TransformException:
+                    self.need_spin = False
             if self.p['mapping_only'] and self.mapping_observation is not None:
                 gx, gy, previous_area = self.mapping_observation
                 known_area = sum(value >= 0 for value in self.grid.data)*self.grid.resolution**2
@@ -682,6 +782,7 @@ class Explorer(Node):
             try:
                 x, y, _ = self._robot_pose()
                 self.observed_positions.append((x, y))
+                self.observation_anchor = (x, y)
             except (TransformException, ValueError):
                 pass
         self.action_kind = self.action_goal = None

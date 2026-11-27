@@ -8,10 +8,14 @@ explorer:
     frontier_min_cells: 4
     frontier_standoff: 0.35
     min_goal_distance: 0.35
+    preferred_goal_distance: 1.0
+    observation_move_distance: 0.8
     coverage_spacing: 1.0
     coverage_observation_radius: 1.2
     goal_timeout_sec: 70.0
     progress_timeout_sec: 25.0
+    translation_stall_timeout_sec: 10.0
+    translation_progress_m: 0.08
     initial_spin: false
     spin_retry_distance: 0.5
     no_goal_timeout_sec: 20.0
