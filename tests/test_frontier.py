@@ -2,7 +2,8 @@ import math
 import pytest
 
 from tb4_mission.frontier import (GridMap, find_coverage_goal, find_frontiers,
-                                 inflated_free, known_line_of_sight, reachable_distances)
+                                 inflated_free, known_line_of_sight, planning_context,
+                                 planning_diagnostics, reachable_distances)
 
 
 def grid(rows, resolution=1.0, origin=(0.0, 0.0, 0.0)):
@@ -149,3 +150,114 @@ def test_visibility_supercover_blocks_corners_unknown_and_stale_observation_cell
     # A stale SLAM observation now inside a wall cannot hide the entire room.
     assert find_coverage_goal(value, 0.7, 0.9, robot_radius=0.1,
                                observed=[(0.1, 0.9)], observation_radius=5.0) is not None
+
+
+def blind_spot_map(*, frontier=True, origin=(0.0, 0.0, 0.0)):
+    width, height, resolution = 60, 40, 0.05
+    data = [0] * (width * height)
+    for y in range(height):
+        for x in range(width):
+            if (frontier and x >= 50) or math.hypot(x - 20, y - 20) <= 2.1:
+                data[y * width + x] = -1
+    value = GridMap(width, height, resolution, *origin, tuple(data))
+    return value, value.cell_to_world(20, 20)
+
+
+@pytest.mark.parametrize('origin', [(0.0, 0.0, 0.0), (3.0, -2.0, math.pi / 3)])
+def test_lidar_blind_spot_inside_current_footprint_does_not_strand_frontiers(origin):
+    value, robot = blind_spot_map(origin=origin)
+    original = value.data
+    context = planning_context(value, *robot, robot_radius=0.22)
+    assert context.diagnostics['reason'] == 'ready'
+    assert context.diagnostics['start_occupancy'] == -1
+    assert context.diagnostics['cleared_cells'] > 0
+    assert context.diagnostics['reachable_cells'] > 1000
+    assert context.diagnostics['frontier_cells'] > 0
+    goals = find_frontiers(value, *robot, robot_radius=0.22, context=context)
+    assert goals
+    assert value.data is original  # The SLAM input remains unchanged.
+    for goal in goals:
+        x, y = value.world_to_cell(goal.x, goal.y)
+        assert original[y * value.width + x] == 0
+
+
+def test_lidar_blind_spot_also_allows_known_room_camera_coverage():
+    value, robot = blind_spot_map(frontier=False)
+    assert find_frontiers(value, *robot) == []
+    goal = find_coverage_goal(value, *robot, robot_radius=0.22)
+    assert goal is not None
+    assert math.hypot(goal.x - robot[0], goal.y - robot[1]) >= 0.35
+
+
+def test_footprint_clear_uses_actual_pose_and_entire_cell_not_cell_center_distance():
+    value = grid(['??????????'] * 10, resolution=0.1)
+    robot = (0.401, 0.499)
+    context = planning_context(value, *robot, robot_radius=0.22)
+    changed = [i for i, (before, after) in enumerate(zip(value.data, context.grid.data))
+               if before != after]
+    assert changed
+    for index in changed:
+        x, y = index % value.width, index // value.width
+        assert value.data[index] == -1 and context.grid.data[index] == 0
+        assert all(math.hypot(cx * 0.1 - robot[0], cy * 0.1 - robot[1]) <= 0.22 + 1e-9
+                   for cx in (x, x + 1) for cy in (y, y + 1))
+    assert context.reachable == {}
+    assert context.diagnostics['reason'] == 'no_known_free_connection'
+
+
+@pytest.mark.parametrize('occupancy,reason', [(100, 'start_occupied'), (40, 'start_uncertain')])
+def test_known_nonfree_start_is_never_cleared(occupancy, reason):
+    value, robot = blind_spot_map()
+    data = list(value.data)
+    data[20 * value.width + 20] = occupancy
+    value = GridMap(value.width, value.height, value.resolution, 0.0, 0.0, 0.0, tuple(data))
+    diagnostics = planning_diagnostics(value, *robot)
+    assert diagnostics['reason'] == reason
+    assert diagnostics['cleared_cells'] == diagnostics['reachable_cells'] == 0
+    assert find_frontiers(value, *robot) == []
+    assert find_coverage_goal(value, *robot) is None
+
+
+@pytest.mark.parametrize('occupancy,reason', [(100, 'footprint_occupied'), (40, 'footprint_uncertain')])
+def test_obstacle_or_uncertain_cell_inside_footprint_prevents_blind_spot_repair(occupancy, reason):
+    value, robot = blind_spot_map()
+    data = list(value.data)
+    data[20 * value.width + 23] = occupancy
+    value = GridMap(value.width, value.height, value.resolution, 0.0, 0.0, 0.0, tuple(data))
+    context = planning_context(value, *robot)
+    assert context.diagnostics['reason'] == reason
+    assert context.diagnostics['cleared_cells'] == 0
+    assert context.grid is value
+    assert context.reachable == {}
+
+
+def test_blind_spot_repair_never_bridges_unknown_beyond_current_footprint():
+    value = grid(['...............???????????????...............'] * 40, resolution=0.05)
+    robot = value.cell_to_world(22, 20)
+    context = planning_context(value, *robot, robot_radius=0.22)
+    assert context.diagnostics['cleared_cells'] > 0
+    assert context.diagnostics['reason'] == 'no_known_free_connection'
+    assert context.reachable == {}
+    assert find_frontiers(value, *robot, context=context) == []
+    assert find_coverage_goal(value, *robot, context=context) is None
+
+
+def test_clearance_inflation_remains_blocking_after_unknown_repair():
+    value, robot = blind_spot_map()
+    data = list(value.data)
+    # Square obstacle starts 0.225 m from robot: outside the exact 0.22 m disk,
+    # but still within the conservative occupied-cell inflation radius.
+    data[20 * value.width + 25] = 100
+    value = GridMap(value.width, value.height, value.resolution, 0.0, 0.0, 0.0, tuple(data))
+    context = planning_context(value, *robot, robot_radius=0.22)
+    assert context.diagnostics['reason'] == 'start_clearance_blocked'
+    assert context.diagnostics['cleared_cells'] == 0
+    assert context.grid is value
+    assert not context.diagnostics['start_traversable']
+    assert context.reachable == {}
+
+
+def test_coarse_unknown_start_and_outside_pose_explain_missing_goals():
+    value = grid(['.?.', '...', '...'], resolution=1.0)
+    assert planning_diagnostics(value, 1.5, 0.5)['reason'] == 'start_unknown_outside_footprint'
+    assert planning_diagnostics(value, -0.1, 0.5)['reason'] == 'start_outside_map'

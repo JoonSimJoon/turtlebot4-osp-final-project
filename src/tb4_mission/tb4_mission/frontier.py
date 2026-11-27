@@ -1,8 +1,9 @@
 """ROS-independent frontier selection on an OccupancyGrid.
 
-Only known free cells are traversed. Occupied cells are inflated by the robot
-radius; diagonal moves may not cut through blocked corners. Goals stand back
-from the unknown boundary so the robot footprint stays in observed space.
+Known free cells are traversed, with a bounded exception for the unobserved
+LiDAR blind spot already inside the current robot footprint. Occupied cells
+remain inflated; diagonal moves may not cut through blocked corners. Goals
+stand back from the unknown boundary so the footprint stays in observed space.
 """
 
 from dataclasses import dataclass
@@ -65,6 +66,14 @@ class FrontierGoal:
     score: float
 
 
+@dataclass(frozen=True)
+class PlanningContext:
+    grid: GridMap
+    safe: bytearray
+    reachable: dict
+    diagnostics: dict
+
+
 def inflated_free(grid, robot_radius=0.22, occupied_threshold=65, free_threshold=25):
     """Return a byte mask of obstacle-clear known-free cell centers."""
     if robot_radius < 0 or not math.isfinite(robot_radius):
@@ -120,6 +129,99 @@ def reachable_distances(grid, safe, start, max_cells=200000):
     return {index: distances[index] for index in settled}
 
 
+def planning_context(grid, robot_x, robot_y, *, robot_radius=0.22,
+                     max_cells=200000):
+    """Prepare one safe reachability search for frontier and coverage selection.
+
+    A laser cannot observe the space occupied by the robot itself. Clear only
+    UNKNOWN cells whose *entire square* lies inside its current footprint, and
+    only if that footprint intersects no known non-free cell. This is a local
+    planning copy: the SLAM map and occupied/uncertain cells are never changed.
+    We do not snap the robot to a nearby component or clear obstacle inflation.
+    """
+    if (not all(math.isfinite(value) for value in (robot_x, robot_y, robot_radius))
+            or robot_radius < 0 or max_cells < 1):
+        raise ValueError('Robot pose/radius and search limits must be valid')
+    if len(grid.data) > max_cells * 5:
+        raise ValueError('Map too large for configured bounded frontier search')
+    start = grid.world_to_cell(robot_x, robot_y)
+    diagnostics = dict(reason='ready', start_occupancy=None,
+                       start_traversable=False, cleared_cells=0,
+                       reachable_cells=0, frontier_cells=0)
+    if not grid.inside(*start):
+        diagnostics['reason'] = 'start_outside_map'
+        return PlanningContext(grid, bytearray(len(grid.data)), {}, diagnostics)
+
+    start_index = start[1] * grid.width + start[0]
+    occupancy = diagnostics['start_occupancy'] = grid.data[start_index]
+    c, s = math.cos(grid.origin_yaw), math.sin(grid.origin_yaw)
+    dx, dy = robot_x - grid.origin_x, robot_y - grid.origin_y
+    px, py = (c * dx + s * dy) / grid.resolution, (-s * dx + c * dy) / grid.resolution
+    radius = robot_radius / grid.resolution
+    clear = []
+    blocked = None
+    for y in range(max(0, math.floor(py - radius)),
+                   min(grid.height, math.floor(py + radius) + 1)):
+        for x in range(max(0, math.floor(px - radius)),
+                       min(grid.width, math.floor(px + radius) + 1)):
+            value = grid.data[y * grid.width + x]
+            closest = math.hypot(max(x - px, 0.0, px - x - 1),
+                                 max(y - py, 0.0, py - y - 1))
+            if value > 25 and closest <= radius + 1e-9:
+                blocked = 'footprint_occupied' if value >= 65 else 'footprint_uncertain'
+            farthest = math.hypot(max(abs(x - px), abs(x + 1 - px)),
+                                  max(abs(y - py), abs(y + 1 - py)))
+            if value < 0 and farthest <= radius + 1e-9:
+                clear.append(y * grid.width + x)
+
+    if occupancy >= 65:
+        blocked = 'start_occupied'
+    elif occupancy > 25:
+        blocked = 'start_uncertain'
+    if blocked:
+        diagnostics['reason'] = blocked
+        return PlanningContext(grid, inflated_free(grid, robot_radius), {}, diagnostics)
+
+    planning_grid = grid
+    if clear:
+        data = list(grid.data)
+        for index in clear:
+            data[index] = 0
+        planning_grid = GridMap(grid.width, grid.height, grid.resolution,
+                                grid.origin_x, grid.origin_y, grid.origin_yaw, tuple(data))
+        diagnostics['cleared_cells'] = len(clear)
+    safe = inflated_free(planning_grid, robot_radius)
+    diagnostics['start_traversable'] = bool(safe[start_index])
+    if not safe[start_index]:
+        diagnostics['reason'] = ('start_unknown_outside_footprint'
+                                 if planning_grid.data[start_index] < 0
+                                 else 'start_clearance_blocked')
+        # Do not retain even a planning-only blind-spot repair when normal
+        # obstacle inflation still rejects the actual robot start.
+        for index in clear:
+            safe[index] = 0
+        diagnostics['cleared_cells'] = 0
+        return PlanningContext(grid, safe, {}, diagnostics)
+
+    reachable = reachable_distances(planning_grid, safe, start, max_cells=max_cells)
+    # An isolated cleared disk is not a certified route into unexplored space.
+    if not any(0 <= grid.data[index] <= 25 for index in reachable):
+        diagnostics['reason'] = 'no_known_free_connection'
+        reachable = {}
+    diagnostics['reachable_cells'] = len(reachable)
+    diagnostics['frontier_cells'] = sum(any(
+        planning_grid.data[neighbor] < 0 for neighbor in planning_grid.neighbors(index))
+        for index in reachable)
+    return PlanningContext(planning_grid, safe, reachable, diagnostics)
+
+
+def planning_diagnostics(grid, robot_x, robot_y, *, robot_radius=0.22,
+                         max_cells=200000):
+    """Explain missing goals without conflating blocked starts and coverage."""
+    return planning_context(grid, robot_x, robot_y, robot_radius=robot_radius,
+                            max_cells=max_cells).diagnostics
+
+
 def known_line_of_sight(grid, start_x, start_y, end_x, end_y, free_threshold=25):
     """Supercover ray through known-free cells, including both corner neighbors.
 
@@ -167,13 +269,13 @@ def known_line_of_sight(grid, start_x, start_y, end_x, end_y, free_threshold=25)
 
 def find_frontiers(grid, robot_x, robot_y, *, robot_radius=0.22,
                    min_cluster_cells=4, min_goal_distance=0.35,
-                   standoff=0.35, max_cells=200000, blacklist=()):
+                   standoff=0.35, max_cells=200000, blacklist=(), context=None):
     """Rank reachable frontier goals; blacklist entries are (x, y, radius)."""
     if len(grid.data) > max_cells * 5:
         raise ValueError('Map too large for configured bounded frontier search')
-    safe = inflated_free(grid, robot_radius)
-    reachable = reachable_distances(
-        grid, safe, grid.world_to_cell(robot_x, robot_y), max_cells=max_cells)
+    context = context or planning_context(grid, robot_x, robot_y,
+                                          robot_radius=robot_radius, max_cells=max_cells)
+    grid, reachable = context.grid, context.reachable
     if not reachable:
         return []
     frontier = {index for index in reachable if any(
@@ -245,7 +347,7 @@ def find_frontiers(grid, robot_x, robot_y, *, robot_radius=0.22,
 
 def find_coverage_goal(grid, robot_x, robot_y, *, observed=(),
                        robot_radius=0.22, spacing=1.0, observation_radius=1.2,
-                       min_goal_distance=0.35, max_cells=200000, blacklist=()):
+                       min_goal_distance=0.35, max_cells=200000, blacklist=(), context=None):
     """Choose a reachable unobserved viewpoint even in a fully mapped room.
 
     LiDAR can map an entire room before the RGB camera has approached its walls.
@@ -257,9 +359,9 @@ def find_coverage_goal(grid, robot_x, robot_y, *, observed=(),
         raise ValueError('Coverage spacing and observation radius must be positive')
     if len(grid.data) > max_cells * 5:
         raise ValueError('Map too large for configured bounded coverage search')
-    safe = inflated_free(grid, robot_radius)
-    reachable = reachable_distances(
-        grid, safe, grid.world_to_cell(robot_x, robot_y), max_cells=max_cells)
+    context = context or planning_context(grid, robot_x, robot_y,
+                                          robot_radius=robot_radius, max_cells=max_cells)
+    grid, reachable = context.grid, context.reachable
     stride = max(1, round(spacing / grid.resolution))
     clearance_cells = math.ceil(robot_radius / grid.resolution)
     footprint = [(dx, dy) for dx in range(-clearance_cells, clearance_cells + 1)
