@@ -16,6 +16,10 @@ explorer:
     progress_timeout_sec: 25.0
     translation_stall_timeout_sec: 10.0
     translation_progress_m: 0.08
+    initial_alignment_timeout_sec: 15.0
+    alignment_tolerance_rad: 0.6
+    max_consecutive_stalls: 3
+    blacklist_ttl_sec: 180.0
     initial_spin: false
     spin_retry_distance: 0.5
     no_goal_timeout_sec: 20.0

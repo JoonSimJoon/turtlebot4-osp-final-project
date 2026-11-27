@@ -82,7 +82,7 @@ def test_cautious_driving_profile_preserves_safety_and_speed(mapping_only):
     params = result['controller_server']['ros__parameters']
     assert params['progress_checker'] == {
         'plugin': 'nav2_controller::SimpleProgressChecker',
-        'required_movement_radius': .15, 'movement_time_allowance': 12.0}
+        'required_movement_radius': .15, 'movement_time_allowance': 12.0 if mapping_only else 30.0}
     assert params['FollowPath']['regenerate_noises'] is False
     assert params['FollowPath']['vx_max'] == .2
     assert params['FollowPath']['wz_max'] == .6

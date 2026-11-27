@@ -3,6 +3,14 @@
 import math
 
 
+def exploration_utility(information, distance, turn, x, y, *, linear=.2,
+                        angular=.6, failures=(), failure_radius=.65):
+    """Information per estimated travel time, discounted near failed attempts."""
+    attempts = sum(count for fx, fy, count in failures
+                   if math.hypot(x-fx, y-fy) <= failure_radius)
+    return information / ((2.0 + distance/linear + abs(turn)/angular) * (1.0 + attempts))
+
+
 def terminal_reason(elapsed, target_ids, time_limit=600.0, target_count=3):
     if elapsed >= time_limit:
         return 'time_limit'

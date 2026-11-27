@@ -55,10 +55,10 @@ def nav2_parameters(source, *, linear=0.2, angular=0.6, radius=0.2,
         controller.setdefault(critic, {})['threshold_to_consider'] = horizon
     result['controller_server']['ros__parameters'].setdefault('general_goal_checker', {}).update(
         xy_goal_tolerance=0.15)
-    # Both exploration modes make slow turns and cautious approaches. Avoid
-    # restarting navigation merely because they miss the vendor's 0.5 m / 10 s.
+    # Allow the bounded initial heading grace + translation watchdog to run
+    # before Nav2's own progress checker aborts a legitimate initial turn.
     result['controller_server']['ros__parameters'].setdefault('progress_checker', {}).update(
-        required_movement_radius=0.15, movement_time_allowance=12.0)
+        required_movement_radius=0.15, movement_time_allowance=12.0 if mapping_only else 30.0)
     smoother = result['velocity_smoother']['ros__parameters']
     smoother.update(max_velocity=[linear, 0.0, angular],
                     min_velocity=[-linear / 2, 0.0, -angular],

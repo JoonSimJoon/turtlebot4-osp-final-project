@@ -647,3 +647,91 @@ def test_stationary_navigation_is_cancelled_before_retrying(runtime, monkeypatch
     assert explorer.successful_navigation_goals == 0
     assert explorer.blacklist.active(time.monotonic())
     assert robot.nav_executions == 1
+
+
+def test_initial_heading_grace_is_bounded_and_used_only_once(runtime, monkeypatch):
+    explorer, _, _, _ = runtime(initial_spin=None)
+    explorer.action_started = 100.
+    explorer.translation_checkpoint_time = 100.
+    explorer.translation_checkpoint = (0., 0.)
+    monkeypatch.setattr(explorer, '_motion_position', lambda: (0., 0.))
+    monkeypatch.setattr(explorer, '_path_heading_error', lambda: 2.)
+    assert not explorer._translation_stalled(110.)  # legitimate initial turn
+    assert not explorer._translation_stalled(114.)
+    assert explorer._translation_stalled(124.)  # grace cannot extend indefinitely
+    monkeypatch.setattr(explorer, '_path_heading_error', lambda: .1)
+    assert not explorer._translation_stalled(125.)
+    assert explorer.initial_heading_aligned
+    monkeypatch.setattr(explorer, '_path_heading_error', lambda: 2.)
+    assert explorer._translation_stalled(135.)  # no second grace when turning again
+
+
+def test_repeated_stalls_stop_after_terminal_result_instead_of_spinning_again(runtime, monkeypatch):
+    from tb4_mission.frontier import GridMap
+    explorer, _, _, output = runtime(initial_spin=None)
+    explorer.grid = GridMap(10, 10, .1, 0., 0., 0., tuple([0]*100))
+    explorer.phase = 'running'
+    explorer.started = time.monotonic()
+    explorer.navigation_start_position = (0., 0.)
+    monkeypatch.setattr(explorer, '_motion_position', lambda: (0., 0.))
+    for i in range(3):
+        explorer.action_kind, explorer.action_goal = 'navigate', (float(i), 0.)
+        explorer.action_cancel_reason = 'no_translation_progress'
+        explorer._action_complete(False)
+    assert explorer.reason == 'repeated_navigation_stall'
+    assert explorer.phase == 'finished'
+    assert json.loads((output/'summary.json').read_text())['consecutive_stalls'] == 3
+
+
+def test_general_explore_uses_persistent_failure_exclusions(runtime, monkeypatch):
+    from tb4_mission import explorer as module
+    from tb4_mission.frontier import GridMap
+    explorer, _, _, _ = runtime(initial_spin=None)
+    explorer.grid = GridMap(40, 30, .1, -1., -1., 0., tuple([0]*1200))
+    monkeypatch.setattr(explorer, '_robot_pose', lambda: (0., 0., 0.))
+    for _ in range(3):
+        explorer.failure_counts.add(1., 0.)
+    received = []
+    def no_frontiers(*args, **kwargs):
+        received.extend(kwargs['blacklist'])
+        return []
+    monkeypatch.setattr(module, 'find_frontiers', no_frontiers)
+    monkeypatch.setattr(module, 'find_coverage_goal', lambda *a, **k: None)
+    explorer._exploration_tick(time.monotonic())
+    assert (1., 0., explorer.p['blacklist_radius']) in received
+
+
+def test_alignment_follows_path_tangent_and_rejects_old_goal_paths(runtime, monkeypatch):
+    from geometry_msgs.msg import PoseStamped
+    from nav_msgs.msg import Path
+    explorer, _, _, _ = runtime(initial_spin=None)
+    explorer.action_kind, explorer.action_goal = 'navigate', (0., 1.)
+    explorer.navigation_plan_stamp = explorer.get_clock().now().nanoseconds
+    path = Path()
+    path.header.frame_id = 'map'
+    path.header.stamp = explorer.get_clock().now().to_msg()
+    path.poses = [PoseStamped(), PoseStamped()]
+    path.poses[-1].pose.position.y = 1.
+    explorer._path(path)
+    monkeypatch.setattr(explorer, '_robot_pose', lambda: (0., 0., 0.))
+    import math
+    assert explorer._path_heading_error() == pytest.approx(math.pi/2)
+    explorer.navigation_path = None
+    explorer.navigation_plan_stamp += 1_000_000_000
+    explorer._path(path)
+    assert explorer.navigation_path is None
+
+
+def test_frontier_selection_prefers_less_turning_for_comparable_information(runtime, monkeypatch):
+    from tb4_mission import explorer as module
+    from tb4_mission.frontier import GridMap, FrontierGoal
+    explorer, _, _, _ = runtime(initial_spin=None)
+    explorer.grid = GridMap(40, 30, .1, -1., -1., 0., tuple([0]*1200))
+    monkeypatch.setattr(explorer, '_robot_pose', lambda: (0., 0., 0.))
+    forward = FrontierGoal(1.2, 0., 0., 1.2, 5, 1.)
+    backward = FrontierGoal(-1.2, 0., 0., 1.2, 5, 1.1)
+    monkeypatch.setattr(module, 'find_frontiers', lambda *a, **k: [backward, forward])
+    sent = []
+    monkeypatch.setattr(explorer, '_send_navigation', sent.append)
+    explorer._exploration_tick(time.monotonic())
+    assert sent == [forward]

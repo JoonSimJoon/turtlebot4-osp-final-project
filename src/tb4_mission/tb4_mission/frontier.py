@@ -9,6 +9,7 @@ stand back from the unknown boundary so the footprint stays in observed space.
 from dataclasses import dataclass
 import heapq
 import math
+from .mission_logic import exploration_utility
 
 
 @dataclass(frozen=True)
@@ -374,7 +375,9 @@ def find_frontiers(grid, robot_x, robot_y, *, robot_radius=0.22,
 
 def find_coverage_goal(grid, robot_x, robot_y, *, observed=(),
                        robot_radius=0.22, spacing=1.0, observation_radius=1.2,
-                       min_goal_distance=0.35, max_cells=200000, blacklist=(), context=None):
+                       min_goal_distance=0.35, max_cells=200000, blacklist=(), context=None,
+                       robot_yaw=None, linear_speed=.2, angular_speed=.6,
+                       failures=(), failure_radius=.65):
     """Choose a reachable unobserved viewpoint even in a fully mapped room.
 
     LiDAR can map an entire room before the RGB camera has approached its walls.
@@ -424,6 +427,12 @@ def find_coverage_goal(grid, robot_x, robot_y, *, observed=(),
                         wall = dx * dx + dy * dy, cx + dx, cy + dy
             distance = reachable[index] * grid.resolution
             score = (1.5 if wall else 1.0) / (0.5 + distance)
+            if robot_yaw is not None:
+                bearing = math.atan2(y-robot_y, x-robot_x)
+                turn = math.atan2(math.sin(bearing-robot_yaw), math.cos(bearing-robot_yaw))
+                score = exploration_utility(1.5 if wall else 1., distance, turn, x, y,
+                                            linear=linear_speed, angular=angular_speed,
+                                            failures=failures, failure_radius=failure_radius)
             if best is None or score > best.score:
                 if wall:
                     wx, wy = grid.cell_to_world(wall[1], wall[2])

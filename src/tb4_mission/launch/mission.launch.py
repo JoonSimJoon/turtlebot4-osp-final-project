@@ -118,6 +118,8 @@ def launch_setup(context):
                                         mapping_profile,
                                         {'autostart': value('autostart') == 'true',
                                          'mapping_only': mapping_only,
+                                         'mapping_linear_speed': float(value('max_linear_speed')),
+                                         'mapping_angular_speed': float(value('max_angular_speed')),
                                          'robot_radius': float(value('robot_radius'))}], output='screen'))
     if value('rviz') == 'true':
         rviz_text = (package / 'config' / 'mission.rviz').read_text()

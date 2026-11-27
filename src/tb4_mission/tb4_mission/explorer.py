@@ -13,7 +13,7 @@ from geometry_msgs.msg import PoseStamped
 from lifecycle_msgs.msg import State
 from lifecycle_msgs.srv import GetState
 from nav2_msgs.action import NavigateToPose, Spin
-from nav_msgs.msg import OccupancyGrid
+from nav_msgs.msg import OccupancyGrid, Path as NavigationPath
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.clock import Clock, ClockType
@@ -31,7 +31,7 @@ from .frontier import GridMap, find_coverage_goal, find_frontiers, planning_cont
 from .fast_frontier import plan_mapping, frontier_near, StartPositionBlocked
 from .map_io import save_map, write_json
 from .mission_logic import (GoalBlacklist, GoalFailureCounts, confirmed_target_ids,
-                            exploration_exhaustion_reason, terminal_reason)
+                            exploration_exhaustion_reason, terminal_reason, exploration_utility)
 
 
 class Explorer(Node):
@@ -51,10 +51,12 @@ class Explorer(Node):
             'max_search_cells': 200000, 'planning_interval_sec': 2.0,
             'goal_timeout_sec': 70.0, 'progress_timeout_sec': 25.0,
             'translation_stall_timeout_sec': 10.0, 'translation_progress_m': 0.08,
+            'initial_alignment_timeout_sec': 15.0, 'alignment_tolerance_rad': 0.6,
+            'max_consecutive_stalls': 3,
             'scan_timeout_sec': 3.0, 'map_timeout_sec': 15.0,
             'perception_timeout_sec': 3.0, 'tf_timeout_sec': 3.0,
             'cancel_timeout_sec': 8.0, 'goal_response_timeout_sec': 10.0,
-            'blacklist_ttl_sec': 60.0, 'blacklist_radius': 0.65,
+            'blacklist_ttl_sec': 180.0, 'blacklist_radius': 0.65,
             'spin_angle': 2.0 * math.pi, 'spin_timeout_sec': 40.0,
             'initial_spin': False, 'scan_after_goal': True,
             'spin_retry_distance': 0.5, 'no_goal_timeout_sec': 20.0,
@@ -73,6 +75,7 @@ class Explorer(Node):
                     'mapping_linear_speed', 'mapping_angular_speed', 'mapping_sensor_range',
                     'coverage_spacing', 'coverage_observation_radius',
                     'translation_stall_timeout_sec', 'translation_progress_m',
+                    'initial_alignment_timeout_sec', 'alignment_tolerance_rad', 'max_consecutive_stalls',
                     'spin_retry_distance', 'no_goal_timeout_sec', 'no_goal_min_map_updates'):
             if self.p[key] <= 0:
                 raise ValueError(f'{key} must be positive')
@@ -87,6 +90,7 @@ class Explorer(Node):
                              durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.state_pub = self.create_publisher(String, 'mission/state', latched)
         self.create_subscription(OccupancyGrid, self.p['map_topic'], self._map, latched)
+        self.create_subscription(NavigationPath, 'plan', self._path, qos_profile_sensor_data)
         self.create_subscription(LaserScan, self.p['scan_topic'], self._scan,
                                  qos_profile_sensor_data)
         self.create_subscription(String, 'mission/targets', self._targets, latched)
@@ -143,6 +147,10 @@ class Explorer(Node):
         self.navigation_start_area = None
         self.translation_checkpoint = None
         self.translation_checkpoint_time = 0.0
+        self.navigation_path = None
+        self.navigation_plan_stamp = 0
+        self.initial_heading_aligned = False
+        self.consecutive_stalls = 0
         self.spin_blocked_positions = []
         self.spin_origin = None
         self.successful_navigation_goals = 0
@@ -376,7 +384,7 @@ class Explorer(Node):
             return
         self.next_plan = now + self.p['planning_interval_sec']
         try:
-            x, y, _ = self._robot_pose()
+            x, y, yaw = self._robot_pose()
             context = planning_context(self.grid, x, y, robot_radius=self.p['robot_radius'],
                                        max_cells=self.p['max_search_cells'])
             self.exploration_metrics = dict(context.diagnostics)
@@ -389,12 +397,12 @@ class Explorer(Node):
                 self.get_logger().info(
                     'Skipping observation spin at this blocked/uncertified position; '
                     'looking for a safe translation goal.')
-            exclusions = self.blacklist.active(now)
+            exclusions = self.blacklist.active(now) + self.failure_counts.blocked()
             # Apply distance preference during candidate selection, not after
             # ranking: a cluster may contain both near and farther viewpoints.
             goals = []
             preferred_distance = max(self.p['preferred_goal_distance'], self.p['min_goal_distance'])
-            for distance in (preferred_distance, self.p['min_goal_distance']):
+            for distance in dict.fromkeys((preferred_distance, self.p['min_goal_distance'])):
                 goals = find_frontiers(
                     self.grid, x, y, robot_radius=self.p['robot_radius'],
                     min_cluster_cells=self.p['frontier_min_cells'],
@@ -405,15 +413,26 @@ class Explorer(Node):
             self.exploration_metrics['near_goal_fallback'] = bool(
                 goals and distance < preferred_distance)
             self.exploration_metrics['frontier_goals'] = len(goals)
+            def utility(g):
+                bearing = math.atan2(g.y-y, g.x-x)
+                turn = math.atan2(math.sin(bearing-yaw), math.cos(bearing-yaw))
+                return exploration_utility(g.score*(.5+g.path_distance), g.path_distance,
+                    turn, g.x, g.y, linear=self.p['mapping_linear_speed'],
+                    angular=self.p['mapping_angular_speed'], failures=self.failure_counts.entries,
+                    failure_radius=self.p['blacklist_radius'])
+            goals = sorted(goals, key=utility, reverse=True)
             goal = goals[0] if goals else None
             if goal is None:
-                for distance in (preferred_distance, self.p['min_goal_distance']):
+                for distance in dict.fromkeys((preferred_distance, self.p['min_goal_distance'])):
                     goal = find_coverage_goal(
                         self.grid, x, y, observed=self.observed_positions,
                         robot_radius=self.p['robot_radius'], spacing=self.p['coverage_spacing'],
                         observation_radius=self.p['coverage_observation_radius'],
                         min_goal_distance=distance, max_cells=self.p['max_search_cells'],
-                        blacklist=exclusions, context=context)
+                        blacklist=exclusions, context=context, robot_yaw=yaw,
+                        linear_speed=self.p['mapping_linear_speed'],
+                        angular_speed=self.p['mapping_angular_speed'],
+                        failures=self.failure_counts.entries, failure_radius=self.p['blacklist_radius'])
                     if goal is not None:
                         self.exploration_metrics['near_goal_fallback'] = distance < preferred_distance
                         break
@@ -460,6 +479,10 @@ class Explorer(Node):
         if elapsed < wait_limit:
             return
         if updates < self.p['no_goal_min_map_updates']:
+            # Planning can briefly occupy the callback thread. Give fresh map
+            # messages a bounded chance to arrive before calling it a failure.
+            if elapsed < wait_limit + 5.0:
+                return
             self._finish('exploration_map_not_updating')
             return
         reason = exploration_exhaustion_reason(
@@ -594,6 +617,9 @@ class Explorer(Node):
             self._finish(f'goal_send_failed:{error}')
 
     def _send_navigation(self, frontier):
+        self.navigation_path = None
+        self.navigation_plan_stamp = self.get_clock().now().nanoseconds
+        self.initial_heading_aligned = False
         self.navigation_start_position = self._motion_position()
         self.translation_checkpoint = self.navigation_start_position
         self.translation_checkpoint_time = time.monotonic()
@@ -636,6 +662,16 @@ class Explorer(Node):
             self.translation_checkpoint = None
             self.translation_checkpoint_time = now
             return False
+        error = self._path_heading_error()
+        if not self.initial_heading_aligned and error is not None:
+            if abs(error) <= self.p['alignment_tolerance_rad']:
+                self.initial_heading_aligned = True
+                self.get_logger().info('Initial path heading aligned; checking translation progress.')
+                self.translation_checkpoint, self.translation_checkpoint_time = position, now
+            elif now-self.action_started < self.p['initial_alignment_timeout_sec']:
+                # Bounded grace only at the beginning of this navigation action.
+                self.translation_checkpoint, self.translation_checkpoint_time = position, now
+                return False
         previous = self.translation_checkpoint
         if previous is None or math.hypot(position[0]-previous[0], position[1]-previous[1]) >= self.p['translation_progress_m']:
             self.translation_checkpoint, self.translation_checkpoint_time = position, now
@@ -643,6 +679,34 @@ class Explorer(Node):
         if stalled:
             self.get_logger().warning('No odom translation progress; cancelling the goal and replanning.')
         return stalled
+
+    def _path(self, message):
+        if (self.action_kind != 'navigate' or self.action_goal is None or not message.poses or
+                message.header.frame_id.lstrip('/') != self.p['map_frame'].lstrip('/') or
+                Time.from_msg(message.header.stamp).nanoseconds < self.navigation_plan_stamp):
+            return
+        end = message.poses[-1].pose.position
+        if math.hypot(end.x-self.action_goal[0], end.y-self.action_goal[1]) <= .25:
+            self.navigation_path = message
+
+    def _path_heading_error(self):
+        if self.navigation_path is None:
+            return None
+        try:
+            x, y, yaw = self._robot_pose()
+        except TransformException:
+            return None
+        points = [p.pose.position for p in self.navigation_path.poses]
+        nearest = min(range(len(points)), key=lambda i: math.hypot(points[i].x-x, points[i].y-y))
+        target = points[-1]
+        for point in points[nearest:]:
+            if math.hypot(point.x-x, point.y-y) >= .3:
+                target = point
+                break
+        if math.hypot(target.x-x, target.y-y) < .05:
+            return None
+        bearing = math.atan2(target.y-y, target.x-x)
+        return math.atan2(math.sin(bearing-yaw), math.cos(bearing-yaw))
 
     def _send_spin(self):
         try:
@@ -724,6 +788,14 @@ class Explorer(Node):
         self._action_complete(success)
 
     def _action_complete(self, success):
+        stop_for_stalls = False
+        if self.phase == 'running' and self.action_kind == 'navigate' and not self.p['mapping_only']:
+            position, start = self._motion_position(), self.navigation_start_position
+            moved = (math.hypot(position[0]-start[0], position[1]-start[1])
+                     if position is not None and start is not None else 0.)
+            if self.action_cancel_reason == 'no_translation_progress':
+                self.consecutive_stalls = 0 if moved >= .3 else self.consecutive_stalls + 1
+                stop_for_stalls = self.consecutive_stalls >= self.p['max_consecutive_stalls']
         if self.phase == 'running' and self.action_kind == 'spin' and not success:
             if self.spin_origin is not None and self._spin_allowed(*self.spin_origin):
                 self.spin_blocked_positions.append(self.spin_origin)
@@ -734,10 +806,10 @@ class Explorer(Node):
                 'Observation spin failed; keeping collision checks and searching for a '
                 'safe Nav2 translation. No more spin attempts at this position.')
         observed = self.action_cancel_reason == 'frontier_observed'
-        if not success and not observed and self.action_goal is not None:
+        if not success and not observed and self.action_goal is not None and self.phase == 'running':
             self.blacklist.add(*self.action_goal, time.monotonic())
+            self.failure_counts.add(*self.action_goal)
             if self.p['mapping_only']:
-                self.failure_counts.add(*self.action_goal)
                 self.mapping_observation = None
         if self.phase == 'running' and self.action_kind == 'navigate' and success:
             position = self._motion_position()
@@ -750,10 +822,12 @@ class Explorer(Node):
                          area <= self.navigation_start_area + .05)
             if no_effect and self.action_goal is not None:
                 self.blacklist.add(*self.action_goal, time.monotonic())
+                self.failure_counts.add(*self.action_goal)
                 self.get_logger().warning(
                     'Nav2 succeeded without translation or map growth; excluding this goal temporarily.')
             else:
                 self.successful_navigation_goals += 1
+                self.consecutive_stalls = 0
             self.need_spin = self.p['scan_after_goal'] and not self.p['mapping_only'] and not no_effect
             if self.need_spin and not self.navigation_is_coverage:
                 try:
@@ -790,6 +864,9 @@ class Explorer(Node):
         self.cancel_future = None
         self.action_cancel_reason = None
         self.next_plan = time.monotonic() + self.p['planning_interval_sec']
+        if stop_for_stalls:
+            self._finish('repeated_navigation_stall')
+            return
         if self.phase == 'stopping':
             self._save_and_complete()
 
@@ -861,6 +938,9 @@ class Explorer(Node):
         return {
             'state': self.phase, 'reason': self.reason,
             'mapping_only': self.p['mapping_only'],
+            'consecutive_stalls': self.consecutive_stalls,
+            'permanently_excluded_regions': len(self.failure_counts.blocked()),
+            'initial_heading_aligned': self.initial_heading_aligned,
             'mapping_metrics': self.mapping_metrics,
             'exploration_metrics': self.exploration_metrics,
             'last_action_result': self.last_action_result,

@@ -48,3 +48,13 @@ def test_exhausted_goal_search_does_not_certify_unvisited_or_blocked_coverage():
                                         spin_blocked=False) == 'no_safe_exploration_goal'
     assert exploration_exhaustion_reason(ready, successful_moves=1, observations=1,
                                         spin_blocked=False) == 'coverage_complete'
+
+
+def test_exploration_utility_penalizes_turning_and_previous_failures():
+    import math
+    from tb4_mission.mission_logic import exploration_utility
+    forward = exploration_utility(1., 1., 0., 1., 0.)
+    behind = exploration_utility(1., 1., math.pi, -1., 0.)
+    failed = exploration_utility(1., 1., 0., 1., 0., failures=[(1., 0., 2)])
+    assert forward > behind and forward > failed
+    assert exploration_utility(1., 1., 0., 1., 0., failures=[(-2., 0., 2)]) == forward
