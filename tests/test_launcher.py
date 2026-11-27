@@ -120,6 +120,7 @@ def test_session_persists_exit_status_for_separate_stop_caller(tmp_path, monkeyp
     monkeypatch.setattr(session, 'preflight', lambda _args: None)
     monkeypatch.setattr(session, 'proc_start', lambda _pid: '456')
     monkeypatch.setattr(session, 'shutdown_group', lambda _proc: None)
+    monkeypatch.setattr(session, 'source_revision', lambda: {'git_commit': 'test-revision', 'git_dirty': False})
 
     class FinishedLaunch:
         pid = 23456
@@ -136,3 +137,21 @@ def test_session_persists_exit_status_for_separate_stop_caller(tmp_path, monkeyp
     assert receipt['supervisor_pid'] == os.getpid()
     assert receipt['start_ticks'] == '456'
     assert not (runtime / 'session.json').exists()
+
+
+@pytest.mark.parametrize('configured', [None, ''])
+def test_default_run_data_survives_checkout_replacement(tmp_path, monkeypatch, capsys, configured):
+    if configured is None:
+        monkeypatch.delenv('RESULTS_DIR', raising=False)
+    else:
+        monkeypatch.setenv('RESULTS_DIR', configured)
+    monkeypatch.setenv('HOME', str(tmp_path / 'robot-home'))
+    assert session.run(session.arguments(['run', 'explore', '--dry-run'])) == 0
+    output = capsys.readouterr().out
+    assert str(tmp_path / 'robot-home' / 'tb4-runs') in output
+    assert str(session.ROOT / 'results') not in output
+
+
+def test_deployed_source_revision_from_archive_without_git(tmp_path, monkeypatch):
+    monkeypatch.setattr(session, 'ROOT', tmp_path)
+    assert session.source_revision() == {'git_commit': None, 'git_dirty': None}

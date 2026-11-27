@@ -18,6 +18,20 @@ RUNTIME = ROOT / '.runtime'
 STATE = RUNTIME / 'session.json'
 
 
+def source_revision():
+    """Record the deployed checkout, without copying files or credentials."""
+    try:
+        revision = subprocess.check_output(
+            ['git', '-C', str(ROOT), 'rev-parse', 'HEAD'],
+            stderr=subprocess.DEVNULL, text=True, timeout=3).strip()
+        dirty = bool(subprocess.check_output(
+            ['git', '-C', str(ROOT), 'status', '--porcelain', '--untracked-files=no'],
+            stderr=subprocess.DEVNULL, text=True, timeout=3).strip())
+        return {'git_commit': revision, 'git_dirty': dirty}
+    except (OSError, subprocess.SubprocessError):
+        return {'git_commit': None, 'git_dirty': None}
+
+
 def arguments(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['run', 'stop'])
@@ -190,7 +204,7 @@ def shutdown_group(proc):
 
 def run(args):
     stamp = datetime.now().strftime('%Y%m%d-%H%M%S-%f')
-    output = Path(os.getenv('RESULTS_DIR', str(ROOT / 'results'))).expanduser().resolve() / stamp
+    output = Path(os.getenv('RESULTS_DIR') or Path.home() / 'tb4-runs').expanduser().resolve() / stamp
     command = launch_command(args, output)
     if args.dry_run:
         print(f'ROS_DOMAIN_ID={os.getenv("ROS_DOMAIN_ID", "0")} '
@@ -221,6 +235,10 @@ def run(args):
             state = {'project': str(ROOT), 'supervisor_pid': os.getpid(),
                      'start_ticks': supervisor_ticks, 'launch_pid': proc.pid,
                      'mode': args.mode, 'output_dir': str(output), 'command': command}
+            state.update(source_revision())
+            state['ros_environment'] = {key: env.get(key) for key in (
+                'ROS_DISTRO', 'ROS_DOMAIN_ID', 'RMW_IMPLEMENTATION',
+                'ROS_LOCALHOST_ONLY', 'ROS_DISCOVERY_SERVER')}
             STATE.write_text(json.dumps(state, ensure_ascii=False, indent=2))
             (output / 'session.json').write_text(json.dumps(state, ensure_ascii=False, indent=2))
             print(f'결과 디렉터리: {output}', flush=True)

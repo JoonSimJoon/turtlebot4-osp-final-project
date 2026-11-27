@@ -4,7 +4,7 @@ task_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source "$task_root/scripts/common.sh"
 load_config
 source_workspace
-task_output="$task_root/results/marker-test-$(date +%Y%m%d-%H%M%S-%N)"
+task_output="${RESULTS_DIR:-$HOME/tb4-runs}/marker-test-$(date +%Y%m%d-%H%M%S-%N)"
 printf '마커 테스트 결과 폴더: %s\n' "$task_output"
 exec ros2 launch tb4_mission mission.launch.py \
   mode:=slam marker_detection:=true autostart:=false rviz:=true \

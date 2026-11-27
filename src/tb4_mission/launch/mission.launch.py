@@ -130,7 +130,7 @@ def launch_setup(context):
 def generate_launch_description():
     defaults = {
         'mode': 'explore', 'map': '',
-        'output_dir': str(Path.home() / 'tb4_results' / datetime.now().strftime('%Y%m%d-%H%M%S-%f')),
+        'output_dir': str(Path.home() / 'tb4-runs' / datetime.now().strftime('%Y%m%d-%H%M%S-%f')),
         'autostart': 'false', 'rviz': 'true', 'use_sim_time': 'false', 'marker_detection': 'false',
         'mapping_only': 'false',
         'image_topic': 'oakd/rgb/preview/image_raw', 'camera_info_topic': 'oakd/rgb/preview/camera_info',

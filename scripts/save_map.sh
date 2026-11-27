@@ -5,7 +5,7 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 require_linux
 load_config
 source_workspace
-task_map_dir="${1:-${RESULTS_DIR:-$TB4_ROOT/results}/map-$(date +%Y%m%d-%H%M%S)}"
+task_map_dir="${1:-${RESULTS_DIR:-$HOME/tb4-runs}/map-$(date +%Y%m%d-%H%M%S)}"
 mkdir -p -- "$task_map_dir"
 task_map_dir="$(cd -- "$task_map_dir" && pwd)"
 if [[ -e "$task_map_dir/map.yaml" || -e "$task_map_dir/map.pgm" ]]; then
