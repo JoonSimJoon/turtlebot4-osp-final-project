@@ -43,6 +43,7 @@ class RobotDouble(Node):
         self.perception_enabled = True
         self.complete_spins = False
         self.fully_known = False
+        self.reveal_on_navigation = False
         self.last_navigation_goal = None
         self.acceptance_delay = acceptance_delay
         self.reset_count = self.accepted = self.cancelled = self.completed = 0
@@ -111,6 +112,8 @@ class RobotDouble(Node):
 
     def nav_execute(self, handle):
         self.last_navigation_goal = handle.request.pose
+        if self.reveal_on_navigation:
+            self.fully_known = True
         return self.execute(handle, NavigateToPose)
 
     def publish(self):
@@ -166,10 +169,11 @@ def spin_until(executor, predicate, timeout=8.0):
 def runtime(tmp_path):
     objects = []
 
-    def create(*, limit=2.0, acceptance_delay=0.0):
+    def create(*, limit=2.0, acceptance_delay=0.0, mapping_only=False):
         rclpy.init(args=['--ros-args', '-p', f'output_dir:={tmp_path}',
                         '-p', f'time_limit_sec:={float(limit)}',
-                        '-p', 'cancel_timeout_sec:=3.0'])
+                        '-p', 'cancel_timeout_sec:=3.0',
+                        '-p', f'mapping_only:={str(mapping_only).lower()}'])
         explorer, robot = Explorer(), RobotDouble(acceptance_delay)
         executor = MultiThreadedExecutor(num_threads=6)
         executor.add_node(explorer)
@@ -198,6 +202,45 @@ def start_when_ready(explorer, robot, executor):
     spin_until(executor, future.done)
     assert future.result().success
     return future.result()
+
+
+def test_lifecycle_query_recovers_from_missing_response(runtime):
+    from rclpy.task import Future
+    explorer, robot, executor, _ = runtime()
+    spin_until(executor, lambda: all(c.service_is_ready() for c in explorer.lifecycle_clients))
+    pending = Future()
+    explorer.lifecycle_futures[0] = pending
+    explorer.lifecycle_requested[0] = time.monotonic()
+    explorer.last_lifecycle_poll = 0.0
+    explorer._poll_lifecycle(time.monotonic())
+    assert explorer.lifecycle_futures[0] is pending
+    explorer.lifecycle_requested[0] -= 4.0
+    explorer.last_lifecycle_poll = 0.0
+    explorer._poll_lifecycle(time.monotonic())
+    assert explorer.lifecycle_futures[0] is not pending
+    spin_until(executor, lambda: all(explorer.lifecycle_active))
+
+
+def test_blocked_mapping_start_retries_then_stops_without_movement(runtime):
+    from concurrent.futures import Future
+    from tb4_mission.fast_frontier import StartPositionBlocked
+    explorer, robot, executor, _ = runtime(mapping_only=True)
+    explorer.phase = 'running'
+    now = time.monotonic()
+    def blocked():
+        future = Future()
+        future.set_exception(StartPositionBlocked('test footprint blocked'))
+        return future
+    explorer.planning_future = blocked()
+    explorer._mapping_tick(now)
+    assert explorer.phase == 'running'
+    assert explorer.reason.startswith('waiting_for_start_clearance:')
+    assert explorer.pending_goal is None and robot.accepted == 0
+    explorer.planning_future = blocked()
+    explorer._mapping_tick(now + 10.1)
+    assert explorer.phase in ('finished', 'error')
+    assert explorer.reason.startswith('start_position_blocked:')
+    assert explorer.pending_goal is None and robot.accepted == 0
 
 
 def test_real_ros_readiness_time_limit_cancellation_and_map_export(runtime):
@@ -272,3 +315,45 @@ def test_initial_spin_leads_to_navigation_for_camera_coverage_in_known_room(runt
     explorer._finish('test_coverage_verified')
     spin_until(executor, lambda: explorer.phase == 'finished')
     assert robot.cancelled == 1 and robot.completed == 2
+
+
+def test_mapping_starts_navigation_without_camera_or_panorama(runtime):
+    explorer, robot, executor, output = runtime(mapping_only=True)
+    robot.perception_enabled = False
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: robot.last_navigation_goal is not None)
+    assert explorer.action_kind == 'navigate'
+    assert robot.accepted == 1 and robot.reset_count == 0
+    assert not explorer.observed_positions
+    explorer._finish('test_stop')
+    spin_until(executor, lambda: explorer.phase == 'finished')
+    assert robot.cancelled == 1
+    assert (output / 'map.yaml').exists()
+
+
+def test_observed_frontier_cancels_before_next_goal_and_finishes_without_spins(runtime):
+    explorer, robot, executor, output = runtime(mapping_only=True)
+    robot.reveal_on_navigation = True
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: explorer.phase == 'finished', timeout=15.)
+    assert explorer.reason == 'reachable_frontiers_exhausted'
+    assert robot.accepted == 1 and robot.cancelled == 1 and robot.completed == 1
+    assert not explorer.failure_counts.entries
+    summary = json.loads((output/'summary.json').read_text())
+    assert summary['stop_confirmed'] and summary['mapping_only']
+
+
+def test_stopping_during_background_planning_cannot_dispatch_a_late_goal(runtime, monkeypatch):
+    from tb4_mission import explorer as module
+    original = module.plan_mapping
+    def delayed(*args, **kwargs):
+        time.sleep(.8)
+        return original(*args, **kwargs)
+    monkeypatch.setattr(module, 'plan_mapping', delayed)
+    explorer, robot, executor, _ = runtime(mapping_only=True)
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: explorer.planning_future is not None)
+    explorer._finish('test_stop_while_planning')
+    assert explorer.phase == 'finished'
+    spin_until(executor, explorer.planning_future.done)
+    assert robot.accepted == 0

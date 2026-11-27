@@ -47,3 +47,20 @@ class GoalBlacklist:
     def active(self, now):
         self.entries = [entry for entry in self.entries if entry[2] > now]
         return [(x, y, self.radius) for x, y, _ in self.entries]
+
+
+class GoalFailureCounts:
+    """Keep repeatedly failed world-space goal areas out of a mapping session."""
+
+    def __init__(self, limit=3, radius=0.65):
+        self.limit, self.radius, self.entries = limit, radius, []
+
+    def add(self, x, y):
+        for entry in self.entries:
+            if math.hypot(x - entry[0], y - entry[1]) <= self.radius:
+                entry[2] += 1
+                return
+        self.entries.append([float(x), float(y), 1])
+
+    def blocked(self):
+        return [(x, y, self.radius) for x, y, count in self.entries if count >= self.limit]

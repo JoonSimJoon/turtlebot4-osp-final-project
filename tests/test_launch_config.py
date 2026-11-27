@@ -1,4 +1,6 @@
 from copy import deepcopy
+import ast
+import math
 import pytest
 from tb4_mission.launch_config import nav2_parameters
 
@@ -31,7 +33,12 @@ def test_tuning_preserves_collision_pipeline_and_matches_speed_limits():
     assert follow['critics'] == ['CostCritic']
     for name in ('local_costmap', 'global_costmap'):
         config = result[name][name]['ros__parameters']
-        assert 'footprint' not in config
+        polygon = ast.literal_eval(config['footprint'])
+        assert len(polygon) == 8
+        # Every edge encloses the configured robot radius.
+        for a, b in zip(polygon, polygon[1:]+polygon[:1]):
+            distance = abs(a[0]*b[1]-a[1]*b[0])/math.hypot(b[0]-a[0], b[1]-a[1])
+            assert distance >= .22-1e-9
         assert config['robot_radius'] == .22
         assert config['obstacle_layer']['scan']['topic'] == '/laser'
     assert result['planner_server']['ros__parameters']['GridBased']['allow_unknown'] is False
@@ -49,3 +56,37 @@ def test_other_nav2_controller_not_silently_modified():
     source['controller_server']['ros__parameters']['FollowPath']['plugin'] = 'dwb_core::DWBLocalPlanner'
     with pytest.raises(ValueError, match='Jazzy'):
         nav2_parameters(source)
+
+
+def test_mapping_profile_skips_final_rotation_and_keeps_collision_checks():
+    result = nav2_parameters(vendor_config(), mapping_only=True)
+    params = result['controller_server']['ros__parameters']
+    assert params['general_goal_checker']['yaw_goal_tolerance'] == math.pi
+    assert params['FollowPath']['GoalAngleCritic']['enabled'] is False
+    assert params['FollowPath']['critics'] == ['CostCritic']
+    assert result['collision_monitor']['ros__parameters']['cmd_vel_out_topic'] == 'cmd_vel'
+
+
+@pytest.mark.parametrize('mapping_only', [False, True])
+def test_cautious_driving_profile_preserves_safety_and_speed(mapping_only):
+    source = vendor_config()
+    source['controller_server']['ros__parameters']['progress_checker'] = {
+        'plugin': 'nav2_controller::SimpleProgressChecker',
+        'required_movement_radius': 0.5, 'movement_time_allowance': 10.0}
+    source['controller_server']['ros__parameters']['FollowPath']['regenerate_noises'] = True
+    monitor = source['collision_monitor']['ros__parameters']
+    monitor.update(source_timeout=1.0, transform_tolerance=0.2,
+                   polygons=['FootprintApproach'],
+                   FootprintApproach={'action_type': 'approach', 'enabled': True})
+    result = nav2_parameters(source, linear=.2, angular=.6, mapping_only=mapping_only)
+    params = result['controller_server']['ros__parameters']
+    assert params['progress_checker'] == {
+        'plugin': 'nav2_controller::SimpleProgressChecker',
+        'required_movement_radius': .15, 'movement_time_allowance': 12.0}
+    assert params['FollowPath']['regenerate_noises'] is False
+    assert params['FollowPath']['vx_max'] == .2
+    assert params['FollowPath']['wz_max'] == .6
+    expected_monitor = deepcopy(monitor)
+    expected_monitor['scan']['topic'] = '/scan'
+    assert result['collision_monitor']['ros__parameters'] == expected_monitor
+    assert source['controller_server']['ros__parameters']['FollowPath']['regenerate_noises'] is True

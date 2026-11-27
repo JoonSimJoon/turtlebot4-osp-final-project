@@ -5,7 +5,7 @@ import math
 
 def nav2_parameters(source, *, linear=0.2, angular=0.6, radius=0.2,
                     inflation=0.45, scan_topic='/scan', map_frame='map',
-                    odom_frame='odom', base_frame='base_link'):
+                    odom_frame='odom', base_frame='base_link', mapping_only=False):
     if not all(math.isfinite(x) and x > 0 for x in (linear, angular, radius, inflation)):
         raise ValueError('speed, radius and inflation must be finite and positive')
     if linear > 0.5 or angular > 1.9 or inflation < radius:
@@ -17,6 +17,13 @@ def nav2_parameters(source, *, linear=0.2, angular=0.6, radius=0.2,
     controller.update(vx_max=linear, vx_min=-linear / 2, vy_max=0.0,
                       wz_max=angular, ax_max=0.5, ax_min=-0.5, az_max=1.0,
                       visualize=False)
+    # Reuse MPPI's sampled noise distribution to avoid resampling thread jitter.
+    # This changes computation timing, not the commanded speed limits.
+    controller['regenerate_noises'] = False
+    # Both exploration modes make slow turns and cautious approaches. Avoid
+    # restarting navigation merely because they miss the vendor's 0.5 m / 10 s.
+    result['controller_server']['ros__parameters'].setdefault('progress_checker', {}).update(
+        required_movement_radius=0.15, movement_time_allowance=12.0)
     smoother = result['velocity_smoother']['ros__parameters']
     smoother.update(max_velocity=[linear, 0.0, angular],
                     min_velocity=[-linear / 2, 0.0, -angular],
@@ -24,9 +31,14 @@ def nav2_parameters(source, *, linear=0.2, angular=0.6, radius=0.2,
     behavior = result['behavior_server']['ros__parameters']
     behavior.update(max_rotational_vel=angular, min_rotational_vel=min(0.15, angular),
                     rotational_acc_lim=1.0)
+    # MPPI's footprint collision check requires a polygon. Enclose the radius
+    # with an octagon so the diagonal edges preserve the configured clearance.
+    corner = radius * (math.sqrt(2) - 1)
+    footprint = str([[radius, corner], [corner, radius], [-corner, radius], [-radius, corner],
+                     [-radius, -corner], [-corner, -radius], [corner, -radius], [radius, -corner]])
     for name in ('local_costmap', 'global_costmap'):
         params = result[name][name]['ros__parameters']
-        params.pop('footprint', None)
+        params['footprint'] = footprint
         params['robot_radius'] = radius
         params['inflation_layer']['inflation_radius'] = inflation
         for layer_name in ('voxel_layer', 'obstacle_layer'):
@@ -37,6 +49,14 @@ def nav2_parameters(source, *, linear=0.2, angular=0.6, radius=0.2,
         if source_name in monitor and monitor[source_name].get('type') == 'scan':
             monitor[source_name]['topic'] = scan_topic
     result['planner_server']['ros__parameters']['GridBased']['allow_unknown'] = False
+    if mapping_only:
+        params = result['controller_server']['ros__parameters']
+        # Mapping with a 360-degree LiDAR does not require a final camera bearing.
+        params.setdefault('general_goal_checker', {}).update(
+            xy_goal_tolerance=0.20, yaw_goal_tolerance=math.pi)
+        controller.setdefault('GoalAngleCritic', {})['enabled'] = False
+        controller['transform_tolerance'] = 1.0
+        behavior['transform_tolerance'] = 1.0
     replace_frames(result, map_frame=map_frame, odom_frame=odom_frame, base_frame=base_frame)
     return result
 

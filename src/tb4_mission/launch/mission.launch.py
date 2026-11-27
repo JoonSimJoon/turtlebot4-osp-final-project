@@ -32,6 +32,7 @@ def launch_setup(context):
     if os.environ.get('ROS_DISTRO') != 'jazzy':
         raise RuntimeError('This project requires ROS 2 Jazzy (Ubuntu 24.04)')
     mode = value('mode')
+    mapping_only = value('mapping_only') == 'true'
     simulated = value('use_sim_time') == 'true'
     package = Path(get_package_share_directory('tb4_mission'))
     vendor = Path(get_package_share_directory('turtlebot4_navigation'))
@@ -86,19 +87,27 @@ def launch_setup(context):
     if mode in ('explore', 'navigate'):
         nav = nav2_parameters(read_config('nav2.yaml'), linear=float(value('max_linear_speed')),
                               angular=float(value('max_angular_speed')), radius=float(value('robot_radius')),
-                              inflation=float(value('inflation_radius')), scan_topic=scan, **frames)
+                              inflation=float(value('inflation_radius')), scan_topic=scan,
+                              mapping_only=mapping_only, **frames)
         actions.append(include('nav2.launch.py', {'params_file': save_config('nav2.yaml', nav),
                                                   'use_sim_time': value('use_sim_time')}))
-    if mode == 'explore' or value('marker_detection') == 'true':
+    if (mode == 'explore' and not mapping_only) or value('marker_detection') == 'true':
         actions.append(Node(package='tb4_mission', executable='marker_detector', name='marker_detector',
                             parameters=[str(package / 'config' / 'mission.yaml'), shared,
                                         {'image_topic': value('image_topic'), 'camera_info_topic': value('camera_info_topic')}],
                             output='screen'))
     if mode == 'explore':
+        mapping_profile = ({'planning_interval_sec': 0.4, 'progress_timeout_sec': 15.0,
+                            'blacklist_ttl_sec': 12.0, 'scan_after_goal': False,
+                            'mapping_linear_speed': float(value('max_linear_speed')),
+                            'mapping_angular_speed': float(value('max_angular_speed'))}
+                           if mapping_only else {})
         # Explorer waits for live map, scan, TF, perception heartbeat and Nav2 lifecycle.
         actions.append(Node(package='tb4_mission', executable='explorer', name='explorer',
                             parameters=[str(package / 'config' / 'mission.yaml'), shared,
+                                        mapping_profile,
                                         {'autostart': value('autostart') == 'true',
+                                         'mapping_only': mapping_only,
                                          'robot_radius': float(value('robot_radius'))}], output='screen'))
     if value('rviz') == 'true':
         rviz_text = (package / 'config' / 'mission.rviz').read_text()
@@ -123,6 +132,7 @@ def generate_launch_description():
         'mode': 'explore', 'map': '',
         'output_dir': str(Path.home() / 'tb4_results' / datetime.now().strftime('%Y%m%d-%H%M%S-%f')),
         'autostart': 'false', 'rviz': 'true', 'use_sim_time': 'false', 'marker_detection': 'false',
+        'mapping_only': 'false',
         'image_topic': 'oakd/rgb/preview/image_raw', 'camera_info_topic': 'oakd/rgb/preview/camera_info',
         'scan_topic': 'scan', 'map_frame': 'map', 'odom_frame': 'odom', 'base_frame': 'base_link',
         'slam_odom_frame': 'mission_odom', 'max_linear_speed': '0.20', 'max_angular_speed': '0.60',
@@ -131,7 +141,7 @@ def generate_launch_description():
     arguments = []
     for name, default in defaults.items():
         choices = ['slam', 'explore', 'navigate'] if name == 'mode' else None
-        if name in ('autostart', 'rviz', 'use_sim_time', 'marker_detection'):
+        if name in ('autostart', 'rviz', 'use_sim_time', 'marker_detection', 'mapping_only'):
             choices = ['true', 'false']
         arguments.append(DeclareLaunchArgument(name, default_value=default, choices=choices))
     return LaunchDescription([*arguments, OpaqueFunction(function=launch_setup)])

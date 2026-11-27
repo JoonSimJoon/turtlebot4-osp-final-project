@@ -8,6 +8,7 @@ TurtleBot4 OSP 프로젝트 (Ubuntu 24.04 / ROS 2 Jazzy)
   ./start.sh build                    변경 코드 빌드
   ./start.sh doctor [--camera] [--navigation] [--timeout 20]
   ./start.sh explore [--no-rviz]       SLAM + Nav2 + 자율 탐사 + 마커 (시작 명령)
+  ./start.sh explore --map-only        SLAM + Nav2 지도 전체 탐색 (카메라 대기 없음)
   ./start.sh slam [--no-rviz]          SLAM + RViz (자율 이동 없음)
   ./start.sh navigate /abs/map.yaml   저장 지도 + Nav2 + RViz (초기 위치 지정 필요)
   ./start.sh save-map [output_dir]    실행 중인 SLAM 지도를 파일로 저장

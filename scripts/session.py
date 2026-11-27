@@ -25,7 +25,10 @@ def arguments(argv):
     parser.add_argument('map', nargs='?')
     parser.add_argument('--no-rviz', action='store_true')
     parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--map-only', action='store_true', help='Explore until reachable frontier goals are exhausted')
     args = parser.parse_args(argv)
+    if args.map_only and args.mode != 'explore':
+        parser.error('--map-only is available with explore')
     if args.action == 'run' and not args.mode:
         parser.error('run requires a mode')
     if args.mode == 'navigate':
@@ -45,6 +48,8 @@ def launch_command(args, output):
                f'mode:={args.mode}', f'output_dir:={output}',
                f'autostart:={str(args.mode == "explore").lower()}',
                f'rviz:={"false" if args.no_rviz else os.getenv("RVIZ", "true")}']
+    if args.map_only:
+        command.append('mapping_only:=true')
     if args.map:
         command.append(f'map:={args.map}')
     settings = {
@@ -120,7 +125,7 @@ def checked(command, timeout=25):
 def preflight(args):
     timeout = float(os.getenv('PREFLIGHT_TIMEOUT', '20'))
     command = ['ros2', 'run', 'tb4_mission', 'doctor', '--timeout', str(timeout)]
-    if args.mode == 'explore':
+    if args.mode == 'explore' and not args.map_only:
         command.append('--camera')
     print(checked(command, timeout=timeout + 10), end='')
     nodes = checked(['ros2', 'node', 'list'], timeout=15).splitlines()
@@ -131,7 +136,7 @@ def preflight(args):
         raise RuntimeError('이미 실행 중인 지도/주행 노드를 먼저 종료하세요: ' + ', '.join(duplicates))
 
 
-def cancel_mission(mode, output):
+def cancel_mission(mode, output, mapping_only=False):
     if mode != 'explore':
         return True
     try:
@@ -149,6 +154,8 @@ def cancel_mission(mode, output):
             if summary.get('state') in ('finished', 'error'):
                 if not summary.get('stop_confirmed'):
                     break
+                if mapping_only:
+                    return True
                 receipt = json.loads((output / 'targets_finalized.json').read_text())
                 if receipt.get('finalized') is True:
                     return True
@@ -231,7 +238,7 @@ def run(args):
                 reader.start()
                 while proc.poll() is None and not request['stop']:
                     time.sleep(0.2)
-                confirmed = cancel_mission(args.mode, output) if request['stop'] else True
+                confirmed = cancel_mission(args.mode, output, args.map_only) if request['stop'] else True
                 return_code = proc.poll()
                 shutdown_group(proc)
                 reader.join(timeout=3)

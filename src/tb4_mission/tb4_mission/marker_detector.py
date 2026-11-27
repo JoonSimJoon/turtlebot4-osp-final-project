@@ -76,6 +76,8 @@ class MarkerDetector(Node):
         transient = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
                                durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.targets_pub = self.create_publisher(String, "mission/targets", transient)
+        self.detected_ids_pub = self.create_publisher(String, "mission/detected_ids", transient)
+        self.image_pub = self.create_publisher(Image, "mission/marker_image", qos_profile_sensor_data)
         self.markers_pub = self.create_publisher(MarkerArray, "mission/markers", transient)
         self.ready_pub = self.create_publisher(Bool, "mission/perception_ready", 1)
         self.create_subscription(LaserScan, self.p["scan_topic"], self.on_scan,
@@ -140,7 +142,7 @@ class MarkerDetector(Node):
 
     def process_image(self):
         info = self.camera_info
-        if not self.images or info is None or not self.scans:
+        if not self.images:
             return
         now = self.get_clock().now().nanoseconds*1e-9
         eligible = [item for item in self.images
@@ -155,6 +157,31 @@ class MarkerDetector(Node):
         if stamp <= 0 or not -0.1 <= now-stamp <= self.p["sensor_max_age_sec"]:
             self.last_ready = -math.inf
             self.warn("Camera timestamp is stale or clocks differ; synchronize laptop and robot clocks")
+            return
+        try:
+            gray = self.bridge.imgmsg_to_cv2(image, desired_encoding="mono8")
+            detections = detect_original_markers(gray)
+            self.detected_ids_pub.publish(String(data=json.dumps({
+                "frame_id": image.header.frame_id, "stamp": stamp,
+                "ids": sorted({marker_id for marker_id, _ in detections}),
+            })))
+            if self.image_pub.get_subscription_count():
+                annotated = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+                if detections:
+                    corners = [corner.astype(np.float32).reshape(1, 4, 2)
+                               for _, corner in detections]
+                    ids = np.asarray([marker_id for marker_id, _ in detections], dtype=np.int32)
+                    cv2.aruco.drawDetectedMarkers(annotated, corners, ids.reshape(-1, 1))
+                preview = self.bridge.cv2_to_imgmsg(annotated, encoding="bgr8")
+                preview.header = image.header
+                self.image_pub.publish(preview)
+        except (CvBridgeError, cv2.error, ValueError) as exc:
+            self.last_ready = -math.inf
+            self.warn("Marker image processing failed: " + str(exc))
+            return
+        if info is None or not self.scans:
+            self.last_ready = -math.inf
+            self.warn("ID detection is running; position estimation needs CameraInfo and LiDAR")
             return
         if (info.width != image.width or info.height != image.height or
                 not image.header.frame_id or info.header.frame_id != image.header.frame_id or
@@ -188,12 +215,10 @@ class MarkerDetector(Node):
             origin, rotation = _rigid(camera_transform)
             base_origin, _ = _rigid(base_transform)
             scan_translation, scan_rotation = _rigid(scan_transform)
-            gray = self.bridge.imgmsg_to_cv2(image, desired_encoding="mono8")
             if info.distortion_model not in ("", "plumb_bob", "rational_polynomial", "equidistant"):
                 raise ValueError("Unsupported camera distortion model: " + info.distortion_model)
             points = scan_points(scan.ranges, scan.angle_min, scan.angle_increment,
                                  scan.range_min, scan.range_max, scan_translation, scan_rotation)
-            detections = detect_original_markers(gray)
             self.last_ready = time.monotonic()
             if not self.tracking_active:
                 return

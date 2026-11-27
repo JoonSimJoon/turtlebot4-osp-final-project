@@ -49,3 +49,30 @@ def generate_launch_description():
     assert service.run() == 0
     assert receipt.read_text() == 'true'
     assert parent_values == ['false']
+
+
+def test_mapping_launch_writes_profile_without_starting_ros_processes(tmp_path, monkeypatch):
+    import math
+    import yaml
+    from launch import LaunchContext
+    from launch.utilities import perform_substitutions
+    monkeypatch.setenv('ROS_DISTRO', 'jazzy')
+    installed_share = mission_launch.get_package_share_directory
+    monkeypatch.setattr(mission_launch, 'get_package_share_directory',
+                        lambda name: str(ROOT/'src/tb4_mission') if name == 'tb4_mission'
+                        else installed_share(name))
+    context = LaunchContext()
+    description = mission_launch.generate_launch_description()
+    for action in description.entities:
+        if isinstance(action, DeclareLaunchArgument):
+            context.launch_configurations[action.name] = perform_substitutions(context, action.default_value)
+    context.launch_configurations.update(mode='explore', mapping_only='true',
+                                         rviz='false', output_dir=str(tmp_path))
+    # Construct launch actions only; no LaunchService.run(), sensors or robot.
+    actions = mission_launch.launch_setup(context)
+    assert actions
+    nav = yaml.safe_load((tmp_path/'config/nav2.yaml').read_text())
+    controller = nav['controller_server']['ros__parameters']
+    assert controller['general_goal_checker']['yaw_goal_tolerance'] == math.pi
+    assert not controller['FollowPath']['GoalAngleCritic']['enabled']
+    assert not nav['planner_server']['ros__parameters']['GridBased']['allow_unknown']

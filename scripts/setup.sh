@@ -28,7 +28,7 @@ sudo apt-get install -y \
   ros-jazzy-navigation2 ros-jazzy-nav2-bringup ros-jazzy-slam-toolbox \
   ros-jazzy-cv-bridge ros-jazzy-tf2-ros-py ros-jazzy-rmw-fastrtps-cpp \
   ros-jazzy-rmw-cyclonedds-cpp ros-jazzy-rviz2 \
-  python3-colcon-common-extensions python3-numpy python3-opencv \
+  python3-colcon-common-extensions python3-numpy python3-scipy python3-opencv \
   python3-yaml python3-pytest python3-setuptools
 /usr/bin/python3 -c 'import cv2; assert hasattr(cv2, "aruco"), "OpenCV aruco module missing"'
 if [[ ! -f "$TB4_ROOT/config/robot.env" ]]; then

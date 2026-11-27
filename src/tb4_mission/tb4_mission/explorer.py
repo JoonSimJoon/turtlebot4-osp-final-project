@@ -1,6 +1,7 @@
 """TurtleBot4 mission orchestration through Nav2's collision-checked actions."""
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 import math
 from pathlib import Path
 import signal
@@ -27,8 +28,9 @@ from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from .frontier import GridMap, find_coverage_goal, find_frontiers
+from .fast_frontier import plan_mapping, frontier_near, StartPositionBlocked
 from .map_io import save_map, write_json
-from .mission_logic import GoalBlacklist, confirmed_target_ids, terminal_reason
+from .mission_logic import GoalBlacklist, GoalFailureCounts, confirmed_target_ids, terminal_reason
 
 
 class Explorer(Node):
@@ -39,6 +41,9 @@ class Explorer(Node):
             'map_frame': 'map', 'base_frame': 'base_link',
             'map_topic': 'map', 'scan_topic': 'scan',
             'autostart': False, 'time_limit_sec': 600.0, 'target_count': 3,
+            'mapping_only': False,
+            'mapping_linear_speed': 0.20, 'mapping_angular_speed': 0.60,
+            'mapping_sensor_range': 3.0,
             'robot_radius': 0.22, 'frontier_min_cells': 4,
             'frontier_standoff': 0.35, 'min_goal_distance': 0.35,
             'max_search_cells': 200000, 'planning_interval_sec': 2.0,
@@ -60,6 +65,7 @@ class Explorer(Node):
                     'goal_timeout_sec', 'progress_timeout_sec', 'scan_timeout_sec',
                     'map_timeout_sec', 'perception_timeout_sec', 'cancel_timeout_sec',
                     'spin_timeout_sec', 'max_search_cells', 'planning_interval_sec',
+                    'mapping_linear_speed', 'mapping_angular_speed', 'mapping_sensor_range',
                     'coverage_spacing', 'coverage_observation_radius'):
             if self.p[key] <= 0:
                 raise ValueError(f'{key} must be positive')
@@ -83,6 +89,8 @@ class Explorer(Node):
         self.lifecycle_active = [False, False]
         self.lifecycle_updated = [0.0, 0.0]
         self.lifecycle_futures = [None, None]
+        self.lifecycle_requested = [0.0, 0.0]
+        self.reported_readiness = None
         self.tf = Buffer(cache_time=RclpyDuration(seconds=10.0))
         self.tf_listener = TransformListener(self.tf, self)
         self.grid = None
@@ -104,8 +112,23 @@ class Explorer(Node):
         self.action_cancel_reason = None
         self.next_plan = self.last_lifecycle_poll = self.last_state = 0.0
         self.empty_spins = 0
+        self.map_updates = 0
+        self.empty_since = None
+        self.empty_map_updates = 0
+        self.failure_counts = GoalFailureCounts(radius=self.p['blacklist_radius'])
+        self.mapping_observation = None
+        self.mapping_plan = None
+        self.planning_future = None
+        self.planning_started = 0.0
+        self.mapping_blocked_since = None
+        self.planning_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix='frontier')
+        self.last_frontier_check = 0.0
+        self.action_map_updates = 0
+        self.mapping_metrics = {}
         self.observed_positions = []
-        self.need_spin = True
+        # A 360-degree LiDAR already observes every bearing. Camera missions
+        # still need panoramic rotations, mapping alone does not.
+        self.need_spin = not self.p['mapping_only']
         self.blacklist = GoalBlacklist(self.p['blacklist_ttl_sec'], self.p['blacklist_radius'])
         self.last_readiness = 'No map yet'
         # A steady timer keeps the 600-second limit and sensor watchdog alive even
@@ -124,6 +147,7 @@ class Explorer(Node):
             self.grid = GridMap(msg.info.width, msg.info.height, msg.info.resolution,
                                 origin.x, origin.y, yaw, tuple(msg.data))
             self.map_seen = time.monotonic()
+            self.map_updates += 1
         except ValueError as error:
             self.get_logger().warning(f'Ignoring invalid map: {error}')
 
@@ -149,12 +173,17 @@ class Explorer(Node):
         for index, client in enumerate(self.lifecycle_clients):
             pending = self.lifecycle_futures[index]
             if pending is not None and not pending.done():
-                continue
+                if now - self.lifecycle_requested[index] < 3.0:
+                    continue
+                client.remove_pending_request(pending)
+                self.lifecycle_active[index] = False
+                self.get_logger().warning(f'Nav2 state query timed out: {client.srv_name}; retrying')
             if not client.service_is_ready():
                 self.lifecycle_active[index] = False
                 continue
             future = client.call_async(GetState.Request())
             self.lifecycle_futures[index] = future
+            self.lifecycle_requested[index] = now
             future.add_done_callback(lambda f, i=index: self._lifecycle_result(f, i))
 
     def _lifecycle_result(self, future, index):
@@ -183,13 +212,14 @@ class Explorer(Node):
             return False, 'map_missing_or_stale'
         if now - self.scan_seen > self.p['scan_timeout_sec']:
             return False, 'scan_missing_or_stale'
-        if not self.perception_ready or now - self.perception_seen > self.p['perception_timeout_sec']:
+        if not self.p['mapping_only'] and (not self.perception_ready or
+                now - self.perception_seen > self.p['perception_timeout_sec']):
             return False, 'camera_lidar_perception_not_ready'
         if not all(self.lifecycle_active) or any(now - updated > 4.0 for updated in self.lifecycle_updated):
             return False, 'nav2_lifecycle_not_active'
         if not self.nav.server_is_ready() or not self.spin.server_is_ready():
             return False, 'nav2_action_servers_not_ready'
-        if not self.reset_client.service_is_ready():
+        if not self.p['mapping_only'] and not self.reset_client.service_is_ready():
             return False, 'marker_reset_service_not_ready'
         try:
             self._robot_pose()
@@ -208,6 +238,10 @@ class Explorer(Node):
         if not ready:
             return False, detail
         self.started = time.monotonic()
+        if self.p['mapping_only']:
+            self.phase, self.reason = 'running', 'planning_mapping'
+            self.get_logger().info('Mapping started; Nav2 controls all movement.')
+            return True, 'Mapping started'
         self.phase, self.reason = 'starting', 'resetting_targets'
         self.target_ids.clear()
         self.reset_future = self.reset_client.call_async(Trigger.Request())
@@ -247,10 +281,13 @@ class Explorer(Node):
             self.last_state = now
         if self.phase == 'waiting':
             ready, self.last_readiness = self._readiness(now)
+            if self.last_readiness != self.reported_readiness:
+                self.get_logger().info(f'Mission readiness: {self.last_readiness}')
+                self.reported_readiness = self.last_readiness
             if self.p['autostart'] and ready:
                 self._start()
             return
-        if self.phase in ('starting', 'running'):
+        if self.phase in ('starting', 'running') and not self.p['mapping_only']:
             reason = terminal_reason(now - self.started, self.target_ids,
                                      self.p['time_limit_sec'], self.p['target_count'])
             if reason:
@@ -287,6 +324,20 @@ class Explorer(Node):
                 self._cancel_action('goal_timeout')
             elif self.action_kind == 'navigate' and now - self.last_progress > self.p['progress_timeout_sec']:
                 self._cancel_action('no_progress')
+            elif (self.p['mapping_only'] and self.action_kind == 'navigate' and
+                  self.goal_handle is not None and self.action_goal is not None and
+                  now - self.action_started >= 3.0 and
+                  self.map_updates >= self.action_map_updates + 2 and
+                  now - self.last_frontier_check >= 1.0):
+                self.last_frontier_check = now
+                # Avoid completing an approach to a boundary SLAM has already
+                # observed on the way. Never overlap old/new actions.
+                if not frontier_near(self.grid, *self.action_goal,
+                                     radius=self.p['frontier_standoff'] + 0.5):
+                    self._cancel_action('frontier_observed')
+            return
+        if self.p['mapping_only']:
+            self._mapping_tick(now)
             return
         if now < self.next_plan:
             return
@@ -297,17 +348,22 @@ class Explorer(Node):
             return
         try:
             x, y, _ = self._robot_pose()
+            exclusions = self.blacklist.active(now)
             goals = find_frontiers(
                 self.grid, x, y, robot_radius=self.p['robot_radius'],
                 min_cluster_cells=self.p['frontier_min_cells'],
                 standoff=self.p['frontier_standoff'],
                 min_goal_distance=self.p['min_goal_distance'],
-                max_cells=self.p['max_search_cells'], blacklist=self.blacklist.active(now))
+                max_cells=self.p['max_search_cells'], blacklist=exclusions)
         except (TransformException, ValueError) as error:
             self._finish(f'planning_failed:{error}')
             return
         if goals:
             self.empty_spins = 0
+            self.empty_since = None
+            self.get_logger().info(f'Frontiers: {len(goals)}; next goal '
+                                   f'({goals[0].x:.2f}, {goals[0].y:.2f}), '
+                                   f'grid path {goals[0].path_distance:.2f} m')
             self._send_navigation(goals[0])
         else:
             coverage = find_coverage_goal(
@@ -325,6 +381,109 @@ class Explorer(Node):
             else:
                 self._finish('coverage_complete')
 
+    def _mapping_tick(self, now):
+        """Plan off the ROS callback thread so sensor/stop watchdogs stay live."""
+        if self.planning_future is not None:
+            if not self.planning_future.done():
+                if now - self.planning_started > 8.0:
+                    self._finish('mapping_planner_timeout')
+                return
+            future, self.planning_future = self.planning_future, None
+            try:
+                plan = future.result()
+                self.mapping_blocked_since = None
+                x, y, _ = self._robot_pose()
+                self.mapping_metrics = dict(
+                    planning_sec=round(now-self.planning_started, 3),
+                    frontier_cells=plan.frontier_cells,
+                    reachable_cells=plan.reachable_cells,
+                    candidates=plan.candidate_count)
+                self.mapping_plan = plan
+                # Snapshot planning may span a SLAM correction. Recheck the
+                # footprint and boundary against the newest map.
+                goal = next((g for g in plan.goals if
+                             self._mapping_goal_valid(g, x, y)), None)
+            except StartPositionBlocked as error:
+                # Initial SLAM cells can settle after readiness. Stay stationary
+                # and retry briefly; never bypass the footprint clearance check.
+                if self.mapping_blocked_since is None:
+                    self.mapping_blocked_since = now
+                    self.get_logger().warning(
+                        f'Mapping blocked: {error}. No movement requested; '
+                        'waiting up to 10s for map updates. If persistent, stop '
+                        'the session and check the start area and map/TF alignment.')
+                if now - self.mapping_blocked_since >= 10.0:
+                    self._finish(f'start_position_blocked:{error}')
+                else:
+                    self.reason = f'waiting_for_start_clearance:{error}'
+                    self.next_plan = now + 1.0
+                return
+            except Exception as error:
+                self._finish(f'planning_failed:{error}')
+                return
+            if goal is not None:
+                self.empty_since = None
+                self.empty_spins = 0
+                self.get_logger().info(
+                    f'Fast mapping: {len(plan.goals)} viewpoints, '
+                    f'next ({goal.x:.2f}, {goal.y:.2f}), '
+                    f'route {goal.path_distance:.2f} m, gain/time {goal.score:.3f}')
+                self._send_navigation(goal)
+                return
+            if plan.goals:
+                # Changed geometry: recompute rather than issue a stale goal.
+                self.next_plan = now + self.p['planning_interval_sec']
+                return
+            if plan.frontier_cells and self.blacklist.active(now):
+                self.reason = 'waiting_for_frontier_retry'
+                self.empty_since = None
+                self.next_plan = now + 1.0
+                return
+            if self.empty_since is None:
+                self.empty_since, self.empty_map_updates = now, self.map_updates
+            self.reason = 'checking_frontier_completion'
+            if now-self.empty_since >= 5.0 and self.map_updates-self.empty_map_updates >= 3:
+                # No reachable boundary certifies only this known-free component.
+                # Blacklisting or narrow unapproachable openings is not completion.
+                reason = ('reachable_frontiers_exhausted' if plan.frontier_cells == 0
+                          else 'no_safe_frontier_viewpoint')
+                self._finish(reason)
+                return
+            self.next_plan = now + self.p['planning_interval_sec']
+        if now < self.next_plan:
+            return
+        try:
+            x, y, yaw = self._robot_pose()
+            exclusions = self.blacklist.active(now) + self.failure_counts.blocked()
+            self.planning_started = now
+            self.planning_future = self.planning_pool.submit(
+                plan_mapping, self.grid, x, y, robot_yaw=yaw,
+                robot_radius=self.p['robot_radius'],
+                standoff=self.p['frontier_standoff'],
+                min_cluster_cells=self.p['frontier_min_cells'],
+                min_goal_distance=self.p['min_goal_distance'],
+                max_cells=self.p['max_search_cells'], blacklist=exclusions,
+                linear_speed=self.p['mapping_linear_speed'],
+                angular_speed=self.p['mapping_angular_speed'],
+                sensor_range=self.p['mapping_sensor_range'])
+        except (TransformException, ValueError) as error:
+            self._finish(f'planning_failed:{error}')
+
+    def _mapping_goal_valid(self, goal, robot_x, robot_y):
+        # Local clearance revalidation; Nav2 checks the entire current route.
+        grid = self.grid
+        cx, cy = grid.world_to_cell(goal.x, goal.y)
+        radius = math.ceil(self.p['robot_radius']/grid.resolution) + 1
+        for dy in range(-radius, radius+1):
+            for dx in range(-radius, radius+1):
+                if math.hypot(dx, dy)*grid.resolution > self.p['robot_radius'] + math.sqrt(0.5)*grid.resolution:
+                    continue
+                x, y = cx+dx, cy+dy
+                if not grid.inside(x, y) or not 0 <= grid.data[y*grid.width+x] <= 25:
+                    return False
+        return (math.hypot(goal.x-robot_x, goal.y-robot_y) >= self.p['min_goal_distance'] and
+                frontier_near(grid, goal.x, goal.y, self.p['frontier_standoff']+0.5))
+
     def _dispatch(self, client, goal, kind, position=None):
         if self.phase != 'running' or self.pending_goal is not None or self.goal_handle is not None:
             return
@@ -332,6 +491,7 @@ class Explorer(Node):
         token = self.action_token
         self.action_kind, self.action_goal = kind, position
         self.action_started = self.last_progress = time.monotonic()
+        self.action_map_updates = self.map_updates
         self.best_remaining = math.inf
         self.cancel_requested, self.action_cancel_reason = False, None
         self.reason = kind
@@ -344,6 +504,9 @@ class Explorer(Node):
             self._finish(f'goal_send_failed:{error}')
 
     def _send_navigation(self, frontier):
+        if self.p['mapping_only']:
+            known_area = sum(value >= 0 for value in self.grid.data) * self.grid.resolution ** 2
+            self.mapping_observation = (frontier.x, frontier.y, known_area)
         goal = NavigateToPose.Goal()
         goal.pose = PoseStamped()
         goal.pose.header.frame_id = self.p['map_frame']
@@ -397,18 +560,45 @@ class Explorer(Node):
             result = future.result()
             success = (result.status == GoalStatus.STATUS_SUCCEEDED and
                        getattr(result.result, 'error_code', 0) == 0)
+            if not success and self.action_cancel_reason != 'frontier_observed':
+                code = getattr(result.result, 'error_code', 0)
+                detail = getattr(result.result, 'error_msg', '')
+                self.get_logger().warning(f'{self.action_kind} failed: status={result.status}, '
+                                          f'error_code={code}, error_msg={detail}')
         except Exception as error:
             self.get_logger().warning(f'Action result unavailable: {error}')
             self._finish('action_result_unavailable')
             return
         self.goal_handle = None
+        if self.p['mapping_only'] and self.phase == 'running' and not success:
+            if self.action_kind == 'spin':
+                self._finish('observation_rotation_failed')
+                return
+            if getattr(result.result, 'error_code', 0) == 102:
+                self._finish('navigation_tf_error')
+                return
         self._action_complete(success)
 
     def _action_complete(self, success):
-        if not success and self.action_goal is not None:
+        observed = self.action_cancel_reason == 'frontier_observed'
+        if not success and not observed and self.action_goal is not None:
             self.blacklist.add(*self.action_goal, time.monotonic())
+            if self.p['mapping_only']:
+                self.failure_counts.add(*self.action_goal)
+                self.mapping_observation = None
         if self.phase == 'running' and self.action_kind == 'navigate' and success:
-            self.need_spin = self.p['scan_after_goal']
+            self.need_spin = self.p['scan_after_goal'] and not self.p['mapping_only']
+            if self.p['mapping_only'] and self.mapping_observation is not None:
+                gx, gy, previous_area = self.mapping_observation
+                known_area = sum(value >= 0 for value in self.grid.data)*self.grid.resolution**2
+                # A successful pose with no map growth is not a productive view.
+                # Brief cooldown permits later revisits after geometry changes.
+                if known_area <= previous_area + 0.05:
+                    self.blacklist.add(gx, gy, time.monotonic())
+                    self.failure_counts.add(gx, gy)
+                self.mapping_observation = None
+        if observed:
+            self.mapping_observation = None
         if self.phase == 'running' and self.action_kind == 'spin' and success:
             try:
                 x, y, _ = self._robot_pose()
@@ -418,6 +608,7 @@ class Explorer(Node):
         self.action_kind = self.action_goal = None
         self.cancel_requested = False
         self.cancel_future = None
+        self.action_cancel_reason = None
         self.next_plan = time.monotonic() + self.p['planning_interval_sec']
         if self.phase == 'stopping':
             self._save_and_complete()
@@ -470,12 +661,14 @@ class Explorer(Node):
                 failures.append(str(exception))
         else:
             failures.append('No map was received; map files could not be saved.')
-        self.phase = 'error' if error or failures else 'finished'
+        final_phase = 'error' if error or failures else 'finished'
         summary = self._state()
-        summary.update(map_files=exported, export_errors=failures,
+        summary.update(state=final_phase, map_files=exported, export_errors=failures,
                        stop_confirmed=not error and self.pending_goal is None and self.goal_handle is None)
         try:
             write_json(self.output_dir / 'summary.json', summary)
+            # A terminal state promises that its atomic export is available.
+            self.phase = final_phase
         except (OSError, ValueError) as exception:
             self.phase = 'error'
             self.get_logger().error(f'Could not save summary: {exception}')
@@ -487,11 +680,14 @@ class Explorer(Node):
     def _state(self):
         return {
             'state': self.phase, 'reason': self.reason,
+            'mapping_only': self.p['mapping_only'],
+            'mapping_metrics': self.mapping_metrics,
             'elapsed_sec': 0.0 if self.started is None else round(
                 (self.finished_at if self.finished_at is not None else time.monotonic()) - self.started, 2),
-            'time_limit_sec': self.p['time_limit_sec'],
+            'time_limit_sec': 0.0 if self.p['mapping_only'] else self.p['time_limit_sec'],
             'target_ids': sorted(self.target_ids), 'target_count': len(self.target_ids),
-            'target_goal': self.p['target_count'], 'readiness': self.last_readiness,
+            'target_goal': 0 if self.p['mapping_only'] else self.p['target_count'],
+            'readiness': self.last_readiness,
             'output_dir': str(self.output_dir), 'action': self.action_kind,
         }
 
@@ -499,6 +695,10 @@ class Explorer(Node):
         msg = String()
         msg.data = json.dumps(self._state(), ensure_ascii=False)
         self.state_pub.publish(msg)
+
+    def destroy_node(self):
+        self.planning_pool.shutdown(wait=False, cancel_futures=True)
+        return super().destroy_node()
 
 
 def main(args=None):
