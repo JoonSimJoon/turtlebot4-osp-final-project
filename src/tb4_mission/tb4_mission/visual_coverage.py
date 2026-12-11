@@ -1,7 +1,7 @@
 """Conservative wall coverage from synchronized images and Nav2 viewpoints."""
 
 from collections import deque
-from dataclasses import replace
+from dataclasses import dataclass, replace
 import math
 import time
 
@@ -18,6 +18,21 @@ COVERAGE_COLORS = {
     'partial': (237, 126, 16),
     'observed': (25, 155, 74),
 }
+
+
+@dataclass(frozen=True)
+class RecessView:
+    lead: float
+    entry: float
+    angle: float
+    patches: frozenset
+
+
+def straight_poses(x, y, yaw, distance):
+    """Sample an entire straight segment for swept-footprint checks."""
+    steps = max(1, math.ceil(distance/.07))
+    dx, dy = math.cos(yaw), math.sin(yaw)
+    return [(x+dx*distance*i/steps, y+dy*distance*i/steps, yaw) for i in range(steps+1)]
 
 
 class VisualCoverage(SurfaceNavigation):
@@ -129,11 +144,57 @@ class VisualCoverage(SurfaceNavigation):
             yield state, color, [self.patch_segment(grid, patch) for patch in sorted(states[state])]
 
     def _predicted_patches(self, grid, goal, unseen):
+        return self._robot_view(grid, goal.x, goal.y, goal.yaw, candidates=unseen)
+
+    def _robot_view(self, grid, x, y, yaw, *, candidates=None):
         camera_x, camera_y, camera_yaw = self.camera_mount
-        cg, sg = math.cos(goal.yaw), math.sin(goal.yaw)
-        return self._visible_patches(grid, goal.x+cg*camera_x-sg*camera_y,
-                                     goal.y+sg*camera_x+cg*camera_y,
-                                     goal.yaw+camera_yaw, candidates=unseen)
+        c, s = math.cos(yaw), math.sin(yaw)
+        return self._visible_patches(grid, x+c*camera_x-s*camera_y, y+s*camera_x+c*camera_y,
+                                     yaw+camera_yaw, candidates=candidates)
+
+    def right_corner_view(self, grid, x, y, yaw, *, standoff, robot_radius, attempted, max_angle):
+        """Plan a perpendicular entry and a stationary look back at the recessed face."""
+        if self.camera_signature is None:
+            return None
+        forward_x, forward_y = math.cos(yaw), math.sin(yaw)
+        right_x, right_y = forward_y, -forward_x
+        entry_heading = yaw-math.pi/2
+        c, s = math.cos(grid.origin_yaw), math.sin(grid.origin_yaw)
+        best, best_value = None, 0.
+        for lead in (0., .15, .30, .45, .60, .75, .90):
+            approach = straight_poses(x, y, yaw, lead)
+            if not surface_path_clear(grid, approach, robot_radius):
+                break
+            ax, ay, _ = approach[-1]
+            face = self._first_face(grid, ax, ay, entry_heading, standoff+.90)
+            if face is None or face[2] < standoff+.30 or face[3] < .7:
+                continue
+            entry = face[2]-standoff
+            path = straight_poses(ax, ay, entry_heading, entry)
+            if not surface_path_clear(grid, path, robot_radius):
+                continue
+            vx, vy, _ = path[-1]
+            for degrees in (15, 30, 45, 60, 75):
+                angle = math.radians(degrees)
+                if angle > max_angle:
+                    break
+                hits = self._robot_view(grid, vx, vy, entry_heading-angle)
+                gain = {}
+                for patch, weight in hits.items():
+                    if patch in self.observed or patch in attempted:
+                        continue
+                    col, row, nx, ny = patch
+                    dx, dy = col*self.patch_size-ax, row*self.patch_size-ay
+                    if dx*right_x+dy*right_y < .50 or dx*forward_x+dy*forward_y > .15:
+                        continue
+                    if (c*nx-s*ny)*forward_x+(s*nx+c*ny)*forward_y < .50:
+                        continue
+                    gain[patch] = weight
+                value = (len(gain)+sum(gain.values()))/(1.+.25*angle+.20*lead)
+                if gain and value > best_value:
+                    best = RecessView(lead, entry, angle, frozenset(gain))
+                    best_value = value
+        return best
 
     def select(self, grid, ordered_goals, x, y, yaw, *, baseline, linear, angular,
                failures, failure_radius):

@@ -26,6 +26,7 @@ class WallSettings:
     leg_gap_m: float = .55
     search_max_deg: float = 110.
     alignment_timeout_sec: float = 30.
+    corner_view_budget_sec: float = 30.
 
     def __post_init__(self):
         if not all(math.isfinite(value) and value > 0. for value in vars(self).values()):
@@ -48,6 +49,166 @@ class WallObservation:
     outside_corner: WallCorner | None = None
     virtual_links: int = 0
     virtual_blocked: bool = False
+    rotation_clear: bool = True
+
+
+@dataclass
+class CornerCameraView:
+    """Look right from a standstill and restore the odometry heading."""
+    heading: float
+    angle: float
+    rate: float
+    started: float
+    phase: str = 'settling'
+    capture_stamp: float = math.inf
+    last_frame: float = -math.inf
+    frames: int = 0
+    phase_started: float = 0.
+
+    @staticmethod
+    def estimated_seconds(angle, rate):
+        return 2.*angle/rate + 4.
+
+    @property
+    def target_heading(self):
+        return self.heading-self.angle
+
+    def record_frame(self, stamp, yaw):
+        if (self.phase == 'observing' and stamp >= self.capture_stamp and stamp > self.last_frame
+                and abs(wrap_angle(self.target_heading-yaw)) <= math.radians(8.)):
+            self.last_frame = stamp
+            self.frames += 1
+
+    def command(self, yaw, now, ros_time, *, stopped, clearance):
+        if self.phase == 'settling' and stopped and clearance:
+            self.phase = 'turning'
+        if self.phase in ('settling', 'turning') and now-self.started >= self.angle/self.rate+3.:
+            self.phase, self.phase_started = 'returning', now
+        if self.phase == 'settling':
+            return 0.
+        if self.phase == 'turning':
+            error = wrap_angle(self.target_heading-yaw)
+            if abs(error) <= math.radians(4.):
+                if stopped:
+                    self.phase, self.phase_started = 'observing', now
+                    self.capture_stamp = ros_time
+                return 0.
+        elif self.phase == 'observing':
+            if now-self.phase_started < 1.2 and (self.frames < 3 or now-self.phase_started < .6):
+                return 0.
+            self.phase, self.phase_started = 'returning', now
+            return 0.
+        elif self.phase == 'returning':
+            error = wrap_angle(self.heading-yaw)
+            if stopped and abs(error) <= math.radians(4.):
+                self.phase = 'complete'
+                return 0.
+            if now-self.phase_started >= self.angle/self.rate+3.:
+                self.phase = 'blocked'
+                return 0.
+            if abs(error) <= math.radians(4.):
+                return 0.
+        else:
+            return 0.
+        return max(-self.rate, min(self.rate, 1.5*error)) if clearance else 0.
+
+
+@dataclass
+class RecessInspection:
+    """Enter a recessed wall segment, take a side view, and rejoin the wall."""
+    origin: tuple
+    heading: float
+    lead: float
+    entry: float
+    angle: float
+    rate: float
+    speed: float
+    started: float
+    phase: str = 'lead_in'
+    camera: CornerCameraView | None = None
+    camera_seconds: float = 0.
+    rejoin_started: float = 0.
+    blocked_since: float | None = None
+
+    @property
+    def entry_heading(self):
+        return self.heading-math.pi/2
+
+    def record_frame(self, stamp, yaw):
+        if self.phase == 'photographing':
+            self.camera.record_frame(stamp, yaw)
+
+    def _leg(self):
+        x, y = self.origin
+        if self.phase == 'lead_in':
+            return x, y, self.heading, self.lead
+        return (x+self.lead*math.cos(self.heading), y+self.lead*math.sin(self.heading),
+                self.entry_heading, self.entry)
+
+    def remaining_drive(self, position):
+        if self.phase not in ('lead_in', 'entering'):
+            return 0.
+        x, y, heading, length = self._leg()
+        return length-(position[0]-x)*math.cos(heading)-(position[1]-y)*math.sin(heading)
+
+    def _rejoin(self, now):
+        self.phase, self.rejoin_started = 'rejoining', now
+
+    def _turn(self, error):
+        return max(-self.rate, min(self.rate, 1.5*error))
+
+    def command(self, position, yaw, now, ros_time, *, linear_stopped, stopped, rotation_clear, drive_clear):
+        tolerance = math.radians(5.)
+        if self.phase in ('lead_in', 'turning_in', 'entering'):
+            if now-self.started >= (self.lead+self.entry)/self.speed+math.pi/(2*self.rate)+6.:
+                self._rejoin(now)
+                return 0., 0.
+        if self.phase in ('lead_in', 'entering'):
+            x, y, heading, length = self._leg()
+            if self.remaining_drive(position) <= .035:
+                if stopped:
+                    if self.phase == 'lead_in':
+                        self.phase = 'turning_in'
+                    else:
+                        self.phase = 'photographing'
+                        self.camera = CornerCameraView(self.entry_heading, self.angle, self.rate, now)
+                return 0., 0.
+            error = wrap_angle(math.atan2(y+length*math.sin(heading)-position[1],
+                                          x+length*math.cos(heading)-position[0])-yaw)
+            if abs(error) > tolerance:
+                return 0., self._turn(error) if linear_stopped and rotation_clear else 0.
+            if not drive_clear:
+                if self.blocked_since is None:
+                    self.blocked_since = now
+                elif now-self.blocked_since >= 2.:
+                    self._rejoin(now)
+                return 0., 0.
+            self.blocked_since = None
+            speed = min(self.speed, max(.045, self.remaining_drive(position)))
+            return speed, self._turn(error)
+        if self.phase == 'turning_in':
+            error = wrap_angle(self.entry_heading-yaw)
+            if abs(error) <= tolerance:
+                if stopped:
+                    self.phase = 'entering'
+                return 0., 0.
+            return 0., self._turn(error) if linear_stopped and rotation_clear else 0.
+        if self.phase == 'photographing':
+            turn = self.camera.command(yaw, now, ros_time, stopped=stopped, clearance=rotation_clear)
+            if self.camera.phase in ('complete', 'blocked'):
+                self.camera_seconds = now-self.camera.started
+                self._rejoin(now)
+                return 0., 0.
+            return 0., turn
+        if self.phase == 'rejoining':
+            error = wrap_angle(self.heading-yaw)
+            if abs(error) <= tolerance and stopped:
+                self.phase = 'complete'
+            elif now-self.rejoin_started >= (math.pi/2+self.angle)/self.rate+4.:
+                self.phase = 'blocked'
+            elif abs(error) > tolerance and linear_stopped and rotation_clear:
+                return 0., self._turn(error)
+        return 0., 0.
 
 
 @dataclass(frozen=True)
@@ -281,7 +442,9 @@ def observe_walls(scan, translation, rotation, robot_radius, target_distance, le
                 right_wall = candidate
                 break
     virtual_blocked = any(link.distance_to((0., 0.)) <= robot_radius+.04 for link in links+rounded)
-    return WallObservation(front_distance, front_wall, right_wall, outside_corner, len(links), virtual_blocked)
+    rotation_clear = not virtual_blocked and not np.any(x*x+y*y <= (robot_radius+.06)**2)
+    return WallObservation(front_distance, front_wall, right_wall, outside_corner, len(links), virtual_blocked,
+                           rotation_clear)
 
 
 class RightWallFollower:

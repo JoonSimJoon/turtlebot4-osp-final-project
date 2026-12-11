@@ -9,3 +9,4 @@ explorer:
     wall_leg_gap_m: 0.55
     wall_search_max_deg: 110.0
     wall_alignment_timeout_sec: 30.0
+    wall_corner_view_budget_sec: 30.0

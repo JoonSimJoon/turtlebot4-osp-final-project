@@ -592,6 +592,37 @@ def test_right_wall_aligns_tracks_and_recovers_a_missing_wall_without_nav_goals(
     assert explorer.reason == 'sensor_recovery:wall_follow_scan_stale'
 
 
+def test_right_wall_camera_check_enters_recess_and_restores_heading(runtime, monkeypatch):
+    from tb4_mission.visual_coverage import RecessView
+
+    explorer, robot, executor, _ = runtime(limit=45., initial_spin=False, right_wall=True)
+    robot.right_wall_map = robot.fully_known = True
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: explorer.phase == 'running')
+    explorer.wall_follower.state = 'following'
+    explorer.visual_camera_frame = 'camera'
+    explorer.wall_corner_exit = (robot.position[0]-.82, robot.position[1]), time.monotonic()
+    monkeypatch.setattr(explorer.visual_coverage, 'right_corner_view',
+                        lambda *args, **kwargs: RecessView(.12, .33, math.pi/12, frozenset({(1, 2, 1, 0)})))
+    spin_until(executor, lambda: explorer.wall_camera_view is not None)
+    view = explorer.wall_camera_view
+    first_command = len(robot.wall_velocities)
+    spin_until(executor, lambda: view.phase == 'entering' and robot.wall_velocity[0] > 0., timeout=12.)
+    assert robot.heading == pytest.approx(view.entry_heading, abs=.1)
+    spin_until(executor, lambda: view.camera is not None and view.camera.phase == 'observing')
+    assert robot.heading == pytest.approx(view.camera.target_heading, abs=.08)
+    assert robot.wall_velocity == (0., 0.)
+    spin_until(executor, lambda: explorer.wall_camera_view is None, timeout=10.)
+    assert view.phase == 'complete'
+    assert robot.heading == pytest.approx(view.heading, abs=.08)
+    commands = robot.wall_velocities[first_command:]
+    assert min(robot.position[1], 0.) < -.23
+    assert any(linear > 0. for linear, _ in commands)
+    assert any(angular < 0. for _, angular in commands)
+    assert any(angular > 0. for _, angular in commands)
+    spin_until(executor, lambda: robot.wall_velocity[0] > 0.)
+
+
 def test_observed_frontier_cancels_before_next_goal_and_finishes_without_spins(runtime):
     explorer, robot, executor, output = runtime(mapping_only=True)
     # Exercise the real 3s observation gate and 5s completion window without

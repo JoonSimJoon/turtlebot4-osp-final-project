@@ -216,3 +216,28 @@ def test_visual_coverage_uses_calibrated_horizontal_fov_for_recording():
     coverage.observe(grid, *position)
     assert min(coverage.camera_angles) < -.45 and max(coverage.camera_angles) > .45
     assert original < coverage.observed
+
+
+def test_right_corner_view_waits_until_the_recess_is_visible():
+    from types import SimpleNamespace
+
+    width, height = 80, 60
+    grid = GridMap(width, height, .1, 0., 0., 0.,
+                   tuple(100 if row <= 18 or (24 <= col < 32 and row <= 23) else 0
+                         for row in range(height) for col in range(width)))
+    coverage = VisualCoverage()
+    coverage.set_camera_info(SimpleNamespace(width=1280, height=720,
+        k=[806., 0., 639.5, 0., 806., 359.5, 0., 0., 1.], d=[], distortion_model='plumb_bob'))
+    options = dict(standoff=.8, robot_radius=.22, attempted=set(), max_angle=math.radians(75))
+    assert coverage.right_corner_view(grid, 2.60, 3.22, 0., **options) is None
+    assert coverage.right_corner_view(grid, 2.85, 3.22, 0., **dict(options, max_angle=.2)) is None
+    plan = coverage.right_corner_view(grid, 2.85, 3.22, 0., **options)
+    assert plan.lead > .6 and plan.entry == pytest.approx(.52)
+    assert plan.angle > 0. and len(plan.patches) >= 2
+    assert all((nx, ny) == (1, 0) for _, _, nx, ny in plan.patches)
+    blocked = GridMap(width, height, .1, 0., 0., 0.,
+                      tuple(100 if i//width == 28 and i%width >= 32 else value
+                            for i, value in enumerate(grid.data)))
+    assert coverage.right_corner_view(blocked, 2.85, 3.22, 0., **options) is None
+    coverage.observed.update(coverage.surface_patches(grid))
+    assert coverage.right_corner_view(grid, 3.55, 3.22, 0., **options) is None

@@ -4,8 +4,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from tb4_mission.right_wall import (RightWallFollower, WallCorner, WallLine, WallObservation,
-                                   WallSettings, _rounded_links, _segment, observe_walls)
+from tb4_mission.right_wall import (CornerCameraView, RecessInspection, RightWallFollower, WallCorner, WallLine,
+                                   WallObservation, WallSettings, _rounded_links, _segment, observe_walls, wrap_angle)
 
 
 def laser_scan(*, yaw=0., wall_x=math.inf, wall_y=-math.inf, mounting=0.):
@@ -78,6 +78,63 @@ def test_straight_approach_aligns_once_then_continuously_tracks_right_wall():
     assert follower.command(ahead, 0., 1.2) == (0., .30)
     assert follower.command(aligned, math.pi/2, 7.) == pytest.approx((.14, -.015))
     assert follower.state == 'following'
+
+
+def test_corner_camera_view_waits_for_fresh_frames_and_restores_heading():
+    travel_yaw = -math.pi+.1
+    view = CornerCameraView(travel_yaw, math.pi/3, .30, 0.)
+    assert view.command(travel_yaw, 0., 100., stopped=False, clearance=True) == 0.
+    assert view.command(travel_yaw, .2, 100.2, stopped=True, clearance=False) == 0.
+    assert view.command(travel_yaw, .4, 100.4, stopped=True, clearance=True) == -.30
+    target = wrap_angle(view.target_heading)
+    assert view.command(target, 4., 104., stopped=False, clearance=True) == 0.
+    assert view.phase == 'turning'
+    assert view.command(target, 4.2, 104.2, stopped=True, clearance=True) == 0.
+    assert view.phase == 'observing'
+    view.record_frame(104.1, target)
+    view.record_frame(104.3, travel_yaw)
+    view.record_frame(104.4, target)
+    view.record_frame(104.4, target)
+    assert view.frames == 1
+    assert view.command(target, 4.6, 104.6, stopped=True, clearance=True) == 0.
+    for stamp in (104.6, 104.8):
+        view.record_frame(stamp, target)
+    assert view.command(target, 5., 105., stopped=True, clearance=True) == 0.
+    assert view.phase == 'returning'
+    assert view.command(target, 5.2, 105.2, stopped=True, clearance=False) == 0.
+    assert view.command(target, 5.4, 105.4, stopped=True, clearance=True) == .30
+    assert view.command(travel_yaw, 9., 109., stopped=True, clearance=True) == 0.
+    assert view.phase == 'complete'
+
+
+def test_corner_camera_view_times_out_if_it_cannot_restore_heading():
+    view = CornerCameraView(.1, math.pi/4, .30, 0.)
+    assert view.command(.1, 0., 100., stopped=True, clearance=True) < 0.
+    yaw = view.target_heading
+    view.command(yaw, 3., 103., stopped=True, clearance=True)
+    view.command(yaw, 4.4, 104.4, stopped=True, clearance=True)
+    assert view.phase == 'returning'
+    assert view.command(yaw, 11., 111., stopped=True, clearance=False) == 0.
+    assert view.phase == 'blocked'
+
+
+def test_recess_inspection_stops_a_blocked_entry_before_rejoining():
+    view = RecessInspection((0., 0.), 0., .3, .55, math.pi/4, .30, .12, 0.)
+    options = dict(linear_stopped=True, stopped=True, rotation_clear=True, drive_clear=True)
+    assert view.command((0., 0.), 0., 0., 100., **options) == (.12, 0.)
+    view.command((.3, 0.), 0., 3., 103., **options)
+    assert view.phase == 'turning_in'
+    assert view.command((.3, 0.), 0., 3.2, 103.2, **options) == (0., -.30)
+    view.command((.3, 0.), -math.pi/2, 9., 109., **options)
+    assert view.phase == 'entering'
+    assert view.command((.3, -.14), -math.pi/2, 10., 110., **options) == pytest.approx((.12, 0.))
+    blocked = dict(options, drive_clear=False)
+    assert view.command((.3, -.14), -math.pi/2, 10.2, 110.2, **blocked) == (0., 0.)
+    assert view.command((.3, -.14), -math.pi/2, 12.3, 112.3, **blocked) == (0., 0.)
+    assert view.phase == 'rejoining' and view.camera is None
+    assert view.command((.3, -.14), -math.pi/2, 12.5, 112.5, **blocked) == (0., .30)
+    assert view.command((.3, -.14), 0., 18., 118., **blocked) == (0., 0.)
+    assert view.phase == 'complete'
 
 
 def test_far_right_wall_gets_gradual_correction_then_loss_starts_right_search():
