@@ -1,0 +1,11 @@
+explorer:
+  ros__parameters:
+    wall_approach_speed_m_s: 0.18
+    wall_follow_speed_m_s: 0.14
+    wall_approach_distance_m: 0.85
+    wall_corner_distance_m: 0.72
+    wall_target_distance_m: 0.80
+    wall_max_turn_rad_s: 0.30
+    wall_leg_gap_m: 0.55
+    wall_search_max_deg: 110.0
+    wall_alignment_timeout_sec: 30.0

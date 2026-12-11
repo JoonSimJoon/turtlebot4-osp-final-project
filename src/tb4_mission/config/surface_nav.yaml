@@ -1,0 +1,5 @@
+# Applied only by ./start.sh explore --surface-view.
+explorer:
+  ros__parameters:
+    surface_view: true
+    preferred_goal_distance: 1.75

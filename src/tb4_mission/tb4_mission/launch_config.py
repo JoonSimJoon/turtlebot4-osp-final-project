@@ -4,8 +4,8 @@ import math
 import xml.etree.ElementTree as ET
 
 
-def replanning_tree(source_xml, interval_sec=3.0):
-    """Retain the installed recovery tree, changing only periodic path refresh."""
+def replanning_tree(source_xml, interval_sec=3.0, *, forward_only=False):
+    """Adjust periodic replanning and optionally omit reverse recovery motions."""
     if not math.isfinite(interval_sec) or not 0.5 <= interval_sec <= 5.0:
         raise ValueError('Path replanning interval must be between 0.5 and 5 seconds')
     root = ET.fromstring(source_xml)
@@ -14,6 +14,11 @@ def replanning_tree(source_xml, interval_sec=3.0):
     if len(planners) != 1:
         raise ValueError('Expected one rate-controlled ComputePathToPose in installed Nav2 tree')
     planners[0].set('hz', str(1.0 / interval_sec))
+    if forward_only:
+        for parent in root.iter():
+            for child in list(parent):
+                if child.tag == 'BackUp':
+                    parent.remove(child)
     return ET.tostring(root, encoding='unicode')
 
 
@@ -33,7 +38,7 @@ def slam_parameters(source, *, map_frame='map', odom_frame='mission_odom',
 
 def nav2_parameters(source, *, linear=0.2, angular=0.6, radius=0.2,
                     inflation=0.45, scan_topic='/scan', map_frame='map',
-                    odom_frame='odom', base_frame='base_link', mapping_only=False):
+                    odom_frame='odom', base_frame='base_link', mapping_only=False, surface_view=False):
     if not all(math.isfinite(x) and x > 0 for x in (linear, angular, radius, inflation)):
         raise ValueError('speed, radius and inflation must be finite and positive')
     if linear > 0.5 or angular > 1.9 or inflation < radius:
@@ -42,8 +47,14 @@ def nav2_parameters(source, *, linear=0.2, angular=0.6, radius=0.2,
     controller = result['controller_server']['ros__parameters']['FollowPath']
     if controller.get('plugin') != 'nav2_mppi_controller::MPPIController':
         raise ValueError('Expected official Jazzy MPPI configuration; update turtlebot4_navigation')
-    controller.update(vx_max=linear, vx_min=-linear / 2, vy_max=0.0,
-                      wz_max=angular, visualize=False)
+    controller.update(plugin='nav2_rotation_shim_controller::RotationShimController',
+                      primary_controller='nav2_mppi_controller::MPPIController',
+                      vx_max=linear, vx_min=0.0, vy_max=0.0, wz_max=angular, visualize=False,
+                      angular_dist_threshold=0.75, angular_disengage_threshold=0.35,
+                      forward_sampling_distance=0.3, rotate_to_heading_angular_vel=angular,
+                      max_angular_accel=0.6, simulate_ahead_time=1.0,
+                      rotate_to_goal_heading=not mapping_only, rotate_to_heading_once=True,
+                      closed_loop=True, use_path_orientations=False)
     # Keep the vendor's prediction dynamics. Applying the actuator's gentle
     # ramp limits here clips MPPI samples so severely that forward optimization
     # can stagnate even in free space. Limit physical command ramps below.
@@ -66,7 +77,7 @@ def nav2_parameters(source, *, linear=0.2, angular=0.6, radius=0.2,
         required_movement_radius=0.15, movement_time_allowance=12.0 if mapping_only else 30.0)
     smoother = result['velocity_smoother']['ros__parameters']
     smoother.update(max_velocity=[linear, 0.0, angular],
-                    min_velocity=[-linear / 2, 0.0, -angular],
+                    min_velocity=[0.0, 0.0, -angular],
                     smoothing_frequency=50.0, scale_velocities=True,
                     max_accel=[0.25, 0.0, 0.6], max_decel=[-0.5, 0.0, -1.0])
     behavior = result['behavior_server']['ros__parameters']
@@ -119,6 +130,32 @@ def nav2_parameters(source, *, linear=0.2, angular=0.6, radius=0.2,
         controller.setdefault('GoalAngleCritic', {})['enabled'] = False
         controller['transform_tolerance'] = 1.0
         behavior['transform_tolerance'] = 1.0
+    if surface_view:
+        params = result['controller_server']['ros__parameters']
+        plugins = params.setdefault('controller_plugins', ['FollowPath'])
+        plugins.append('SurfaceWave')
+        local = result['local_costmap']['local_costmap']['ros__parameters']
+        params['SurfaceWave'] = {
+            'plugin': 'nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController',
+            'desired_linear_vel': linear,
+            'lookahead_dist': .24,
+            'use_velocity_scaled_lookahead_dist': False,
+            'use_regulated_linear_velocity_scaling': True,
+            'regulated_linear_scaling_min_radius': .6,
+            'regulated_linear_scaling_min_speed': min(linear, .05),
+            'min_approach_linear_velocity': min(linear, .06),
+            'approach_velocity_scaling_dist': .28,
+            'use_cost_regulated_linear_velocity_scaling': True,
+            'cost_scaling_dist': inflation,
+            'inflation_cost_scaling_factor': float(local['inflation_layer'].get('cost_scaling_factor', 10.)),
+            'use_collision_detection': True,
+            'max_allowed_time_to_collision_up_to_carrot': 1.,
+            'allow_reversing': False,
+            'use_rotate_to_heading': True,
+            'rotate_to_heading_min_angle': .65,
+            'rotate_to_heading_angular_vel': angular,
+            'max_angular_accel': .6,
+        }
     replace_frames(result, map_frame=map_frame, odom_frame=odom_frame, base_frame=base_frame)
     return result
 

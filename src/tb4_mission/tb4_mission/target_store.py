@@ -9,7 +9,7 @@ from pathlib import Path
 import statistics
 import tempfile
 
-from .marker_geometry import transform_point
+from .marker_geometry import rotate_vector, transform_point
 
 
 @dataclass
@@ -18,6 +18,7 @@ class Track:
     observations: int = 0
     confirmed: bool = False
     last_stamp: float = -math.inf
+    normal: tuple[float, float] | None = None
 
     @property
     def point(self):
@@ -36,7 +37,7 @@ class TargetStore:
         self.max_samples = max_samples
         self.tracks = {}
 
-    def observe(self, marker_id, point, stamp):
+    def observe(self, marker_id, point, stamp, *, normal=None):
         """Return True when accepted; repeated/stale stamps and outliers are ignored."""
         if not isinstance(marker_id, int) or marker_id < 0:
             return False
@@ -53,17 +54,22 @@ class TargetStore:
         track.samples.append((stamp, tuple(point)))
         track.samples = track.samples[-self.max_samples:]
         track.last_stamp = stamp
+        track.normal = normal
         track.observations += 1
         track.confirmed = track.observations >= self.confirmations
         return True
 
-    def project(self, translation, quaternion):
+    def project(self, translation, quaternion, *, include_unconfirmed=False):
         targets = []
         for marker_id, track in sorted(self.tracks.items()):
-            if not track.confirmed:
+            if not include_unconfirmed and not track.confirmed:
                 continue
             x, y, z = transform_point(track.point, translation, quaternion)
-            targets.append(dict(id=marker_id, x=x, y=y, z=z, observations=track.observations))
+            target = dict(id=marker_id, x=x, y=y, z=z, observations=track.observations)
+            if track.normal is not None:
+                nx, ny, _ = rotate_vector((*track.normal, 0.), quaternion)
+                target['normal'] = [nx, ny]
+            targets.append(target)
         return targets
 
     def clear(self):

@@ -8,6 +8,11 @@ TurtleBot4 OSP 프로젝트 (Ubuntu 24.04 / ROS 2 Jazzy)
   ./start.sh build                    변경 코드 빌드
   ./start.sh doctor [--camera] [--navigation] [--timeout 20]
   ./start.sh explore [--no-rviz]       SLAM + Nav2 + 자율 탐사 + 마커 (시작 명령)
+  ./start.sh explore --camera-view     RViz에 ArUco 영상 추가 (기본은 영상 표시 안 함)
+  ./start.sh explore --surface-view    카메라로 볼 수 있는 면을 고려해 탐사 목표 선택
+  ./start.sh explore --right-wall     우수법 주행 + 별도 ArUco 영상 창 + 직각 코너 기록
+  ./start_visual_coverage.sh          카메라 벽면 관측을 반영한 프런티어 탐사
+  ./start_visual_coverage.sh --target-count 32
   ./start.sh explore --map-only        SLAM + Nav2 지도 전체 탐색 (카메라 대기 없음)
   ./start.sh slam [--no-rviz]          SLAM + RViz (자율 이동 없음)
   ./start.sh navigate /abs/map.yaml   저장 지도 + Nav2 + RViz (초기 위치 지정 필요)

@@ -17,6 +17,8 @@ class SurfaceEstimate:
     distance: float
     residual: float
     support: int
+    normal: tuple[float, float]
+    incidence: float
 
 
 def marker_center(corners):
@@ -30,20 +32,77 @@ def marker_center(corners):
     return p[0]+fraction*first[0], p[1]+fraction*first[1]
 
 
-def detect_original_markers(image):
-    """Support both OpenCV 4.5 (Ubuntu) and the newer ArucoDetector API."""
+def detect_original_markers(image, *, diagnostics=None, ignored_ids=()):
+    """Decode ORIGINAL markers with either OpenCV API and skip excluded IDs."""
     import cv2
     dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_ARUCO_ORIGINAL)
     if hasattr(cv2.aruco, "ArucoDetector"):
         detector = cv2.aruco.ArucoDetector(dictionary, cv2.aruco.DetectorParameters())
-        corners, ids, _ = detector.detectMarkers(image)
+        corners, ids, undecoded = detector.detectMarkers(image)
     else:
-        corners, ids, _ = cv2.aruco.detectMarkers(
+        corners, ids, undecoded = cv2.aruco.detectMarkers(
             image, dictionary, parameters=cv2.aruco.DetectorParameters_create())
+    if diagnostics is not None:
+        diagnostics.update(decoded=[], undecoded_quads=len(undecoded))
     if ids is None:
         return []
-    return [(int(marker_id), corner.reshape(4, 2))
-            for marker_id, corner in zip(ids.flatten(), corners)]
+    accepted = []
+    for marker_id, corner in zip(ids.flatten(), corners):
+        marker_id = int(marker_id)
+        if marker_id in ignored_ids:
+            continue
+        quad = corner.reshape(4, 2)
+        reason = ('geometry' if not valid_marker_quad(quad) else
+                  'border' if not valid_marker_border(image, quad) else '')
+        if diagnostics is not None:
+            diagnostics['decoded'].append({'id': marker_id, 'corners': quad.tolist(), 'rejection': reason})
+        if not reason:
+            accepted.append((marker_id, quad))
+    return accepted
+
+
+def valid_marker_quad(corners):
+    """Reject subpixel/line artifacts without restricting which IDs are allowed.
+
+    Allow a short edge down to five pixels for distant/oblique markers, while
+    requiring a convex area instead of the
+    near-collinear chair edges observed in saved 250 px camera frames.
+    """
+    if len(corners) != 4 or any(len(p) != 2 for p in corners):
+        return False
+    points = [tuple(float(v) for v in p) for p in corners]
+    if not all(math.isfinite(v) for p in points for v in p):
+        return False
+    edges = [(b[0]-a[0], b[1]-a[1]) for a, b in zip(points, points[1:]+points[:1])]
+    lengths = [math.hypot(*edge) for edge in edges]
+    if min(lengths) < 5.0 or max(lengths)/min(lengths) > 6.0:
+        return False
+    turns = [_cross(a, b) for a, b in zip(edges, edges[1:]+edges[:1])]
+    if not (all(v > 0 for v in turns) or all(v < 0 for v in turns)):
+        return False
+    area = abs(sum(_cross(a, b) for a, b in zip(points, points[1:]+points[:1])))/2
+    return area >= 36.0 and area/max(lengths)**2 >= 0.08
+
+
+def valid_marker_border(image, corners):
+    """Verify ORIGINAL's black perimeter after rectifying the quadrilateral.
+
+    Some chair/wall edges decode as ID 0 despite a missing side of the border.
+    Sample cell centers to tolerate interpolation at an oblique marker's edges.
+    """
+    import cv2
+    import numpy as np
+    gray = image if image.ndim == 2 else cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    transform = cv2.getPerspectiveTransform(np.asarray(corners, dtype=np.float32),
+        np.asarray([[0,0],[55,0],[55,55],[0,55]], dtype=np.float32))
+    pixels = cv2.warpPerspective(gray, transform, (56,56))
+    if pixels.std() < 6.0:
+        return False
+    threshold, _ = cv2.threshold(pixels, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)
+    cells = pixels.reshape(7,8,7,8)[:,2:6,:,2:6].mean(axis=(1,3)) > threshold
+    border = np.concatenate([cells[0,:], cells[-1,:], cells[1:-1,0], cells[1:-1,-1]])
+    # Up to 4/24 sampled border cells may be damaged by blur or perspective.
+    return int(border.sum()) <= 4
 
 
 def rotate_vector(vector, quaternion):
@@ -169,4 +228,7 @@ def intersect_support_surface(origin: Sequence[float], direction: Sequence[float
     z = origin[2] + distance*direction[2]/horizontal_norm
     if not min_height <= z <= max_height:
         return None
-    return SurfaceEstimate(x, y, z, distance, residual, len(support))
+    # Use the side visible to the camera, even if the fitted line is reversed.
+    if incidence > 0:
+        normal = (-normal[0], -normal[1])
+    return SurfaceEstimate(x, y, z, distance, residual, len(support), normal, abs(incidence))

@@ -7,6 +7,7 @@ Run with TB4_RUN_ROS_TESTS=1 in a ROS Jazzy Python environment.
 
 import inspect
 import json
+import math
 import os
 from contextlib import ExitStack
 from pathlib import Path
@@ -20,11 +21,11 @@ os.environ.setdefault('ROS_DOMAIN_ID', '88')
 os.environ.setdefault('ROS_LOCALHOST_ONLY', '1')
 rclpy = pytest.importorskip('rclpy')
 pytest.importorskip('nav2_msgs')
-from geometry_msgs.msg import TransformStamped
+from geometry_msgs.msg import PoseStamped, TransformStamped, TwistStamped
 from lifecycle_msgs.msg import State
 from lifecycle_msgs.srv import GetState
-from nav2_msgs.action import NavigateToPose, Spin
-from nav_msgs.msg import OccupancyGrid
+from nav2_msgs.action import FollowPath, NavigateToPose, Spin
+from nav_msgs.msg import OccupancyGrid, Odometry
 from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
@@ -51,6 +52,21 @@ class RobotDouble(Node):
         self.occupied_start = False
         self.fully_known = False
         self.reveal_on_navigation = False
+        self.corner_map = False
+        self.complete_navigation = False
+        self.position = (0., 0.)
+        self.right_wall_map = False
+        self.front_wall_map = False
+        self.right_wall_corner_map = False
+        self.follow_duration = .70
+        self.heading = 0.
+        self.wall_paths = []
+        self.wall_velocities = []
+        self.wall_velocity = (0., 0.)
+        self.wall_command_received = 0.
+        self.publish_scan = True
+        self.wall_visible_to_scan = True
+        self.spins_before_wall_paths = []
         self.last_navigation_goal = None
         self.acceptance_delay = acceptance_delay
         self.reset_count = self.accepted = self.cancelled = self.completed = 0
@@ -59,13 +75,18 @@ class RobotDouble(Node):
                              durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.map_pub = self.create_publisher(OccupancyGrid, 'map', latched)
         self.scan_pub = self.create_publisher(LaserScan, 'scan', qos_profile_sensor_data)
+        self.odom_pub = self.create_publisher(Odometry, 'odom', qos_profile_sensor_data)
+        self.create_subscription(TwistStamped, 'cmd_vel_nav', self.wall_command, 10)
         self.perception_pub = self.create_publisher(Bool, 'mission/perception_ready', 10)
+        self.camera_pose_pub = self.create_publisher(PoseStamped, 'mission/camera_view_pose', qos_profile_sensor_data)
         self.target_pub = self.create_publisher(String, 'mission/targets', latched)
         self.tf = TransformBroadcaster(self)
         self.create_service(GetState, 'bt_navigator/get_state', self.lifecycle,
                             callback_group=self.group)
         self.create_service(GetState, 'behavior_server/get_state', self.lifecycle,
                             callback_group=self.group)
+        for name in ('velocity_smoother', 'collision_monitor'):
+            self.create_service(GetState, f'{name}/get_state', self.lifecycle, callback_group=self.group)
         self.create_service(Trigger, 'mission/reset_targets', self.reset,
                             callback_group=self.group)
         self.spin_server = ActionServer(
@@ -74,12 +95,20 @@ class RobotDouble(Node):
         self.nav_server = ActionServer(
             self, NavigateToPose, 'navigate_to_pose', self.nav_execute,
             callback_group=self.group, goal_callback=self.accept, cancel_callback=self.cancel)
+        self.path_server = ActionServer(
+            self, FollowPath, 'follow_path', self.follow_execute,
+            callback_group=self.group, goal_callback=self.accept, cancel_callback=self.cancel)
         self.create_timer(0.05, self.publish, callback_group=self.group)
 
     def lifecycle(self, _request, response):
         response.current_state.id = State.PRIMARY_STATE_ACTIVE
         response.current_state.label = 'active'
         return response
+
+    def wall_command(self, msg):
+        self.wall_velocity = msg.twist.linear.x, msg.twist.angular.z
+        self.wall_velocities.append(self.wall_velocity)
+        self.wall_command_received = time.monotonic()
 
     def reset(self, _request, response):
         self.reset_count += 1
@@ -121,6 +150,7 @@ class RobotDouble(Node):
             self.completed += 1
             return result
         if self.complete_spins:
+            self.heading += handle.request.target_yaw
             handle.succeed()
             self.completed += 1
             return Spin.Result()
@@ -131,19 +161,53 @@ class RobotDouble(Node):
         self.last_navigation_goal = handle.request.pose
         if self.reveal_on_navigation:
             self.fully_known = True
+        if self.complete_navigation:
+            position = self.last_navigation_goal.pose.position
+            self.position = (position.x, position.y)
+            time.sleep(.2)  # Stream the reached pose before returning the action result.
+            handle.succeed()
+            self.completed += 1
+            return NavigateToPose.Result()
         return self.execute(handle, NavigateToPose)
+
+    def follow_execute(self, handle):
+        request = handle.request
+        self.wall_paths.append(request)
+        self.spins_before_wall_paths.append(self.spin_executions)
+        goal = request.path.poses[-1].pose
+        self.position = (goal.position.x, goal.position.y)
+        self.heading = 2*math.atan2(goal.orientation.z, goal.orientation.w)
+        time.sleep(self.follow_duration)
+        handle.succeed()
+        self.completed += 1
+        return FollowPath.Result()
 
     def publish(self):
         if not self.enabled:
             return
         stamp = self.get_clock().now().to_msg()
+        wall_station = self.right_wall_map or self.front_wall_map
+        velocity, angular = (self.wall_velocity if time.monotonic()-self.wall_command_received < .5
+                             else (0., 0.))
+        if wall_station:
+            self.heading += angular*.05
+            x, y = self.position
+            self.position = (x + .05*velocity*math.cos(self.heading), y + .05*velocity*math.sin(self.heading))
+            odom = Odometry()
+            odom.header.stamp, odom.header.frame_id = stamp, 'odom'
+            odom.pose.pose.position.x, odom.pose.pose.position.y = self.position
+            odom.pose.pose.orientation.z = math.sin(self.heading/2)
+            odom.pose.pose.orientation.w = math.cos(self.heading/2)
+            odom.twist.twist.linear.x, odom.twist.twist.angular.z = velocity, angular
+            self.odom_pub.publish(odom)
         grid = OccupancyGrid()
         grid.header.frame_id, grid.header.stamp = 'map', stamp
-        grid.info.width, grid.info.height, grid.info.resolution = 40, 30, 0.1
+        width = 100 if self.right_wall_map or self.front_wall_map else 40
+        grid.info.width, grid.info.height, grid.info.resolution = width, 30, 0.1
         grid.info.origin.position.x = grid.info.origin.position.y = -1.0
         grid.info.origin.orientation.w = 1.0
-        grid.data = [0 if self.fully_known or index % 40 < 30 else -1
-                     for index in range(1200)]
+        grid.data = [0 if self.fully_known or index % width < 30 else -1
+                     for index in range(width*30)]
         if self.unknown_start:
             for row in (9, 10):
                 for col in (9, 10):
@@ -154,21 +218,56 @@ class RobotDouble(Node):
             for row in (9, 10):
                 for col in (9, 10):
                     grid.data[row * 40 + col] = 100
+        if self.corner_map:
+            for col in range(20, 27):
+                grid.data[16 * 40 + col] = 100
+            for row in range(16, 23):
+                grid.data[row * 40 + 20] = 100
+        if self.right_wall_map:
+            for col in range(width):
+                grid.data[2*width+col] = 100
+        if self.front_wall_map:
+            for row in range(grid.info.height):
+                grid.data[row*width+23] = 100
+        if self.right_wall_corner_map:
+            for row in range(20, 24):
+                for col in range(21, 25):
+                    grid.data[row*width+col] = 100
         self.map_pub.publish(grid)
         scan = LaserScan()
         scan.header.frame_id, scan.header.stamp = 'laser', stamp
         scan.range_min, scan.range_max = 0.1, 10.0
         scan.angle_min, scan.angle_max, scan.angle_increment = -3.0, 3.0, 0.1
         scan.ranges = [2.0] * 61
-        self.scan_pub.publish(scan)
+        if wall_station:
+            scan.header.frame_id = 'base_link'
+            scan.angle_min, scan.angle_max, scan.angle_increment = -math.pi, math.pi, math.tau/360
+            x, y = self.position
+            ranges = []
+            for index in range(361):
+                angle = self.heading + scan.angle_min + index*scan.angle_increment
+                component = math.cos(angle) if self.front_wall_map else math.sin(angle)
+                displacement = 1.3-x if self.front_wall_map else -.75-y
+                distance = displacement/component if abs(component) > 1e-6 else math.inf
+                ranges.append(distance if .1 <= distance <= 10. else math.inf)
+            scan.ranges = ranges if self.wall_visible_to_scan else [math.inf]*len(ranges)
+        if self.publish_scan:
+            self.scan_pub.publish(scan)
         ready = Bool()
         ready.data = self.perception_enabled
         self.perception_pub.publish(ready)
         transform = TransformStamped()
         transform.header.frame_id, transform.child_frame_id = 'map', 'base_link'
         transform.header.stamp = stamp
-        transform.transform.rotation.w = 1.0
+        transform.transform.rotation.w = math.cos(self.heading/2)
+        transform.transform.rotation.z = math.sin(self.heading/2)
+        transform.transform.translation.x, transform.transform.translation.y = self.position
         self.tf.sendTransform(transform)
+        if self.right_wall_map:
+            frame = PoseStamped()
+            frame.header.frame_id, frame.header.stamp = 'odom', stamp
+            frame.pose.orientation.w = 1.
+            self.camera_pose_pub.publish(frame)
 
     def send_targets(self):
         message = String()
@@ -180,6 +279,7 @@ class RobotDouble(Node):
     def destroy_node(self):
         self.spin_server.destroy()
         self.nav_server.destroy()
+        self.path_server.destroy()
         super().destroy_node()
 
 
@@ -221,12 +321,17 @@ def runtime(tmp_path):
     resources = ExitStack()
 
     def create(*, limit=2.0, acceptance_delay=0.0, mapping_only=False,
-               initial_spin=True, no_goal_timeout=20.0):
+               initial_spin=True, no_goal_timeout=20.0, surface_view=False,
+               approach_markers=False, visual_coverage=False, right_wall=False):
         args = ['--ros-args', '-p', f'output_dir:={tmp_path}',
                 '-p', f'time_limit_sec:={float(limit)}',
                 '-p', 'cancel_timeout_sec:=3.0',
                 '-p', f'no_goal_timeout_sec:={float(no_goal_timeout)}',
-                '-p', f'mapping_only:={str(mapping_only).lower()}']
+                '-p', f'mapping_only:={str(mapping_only).lower()}',
+                '-p', f'surface_view:={str(surface_view).lower()}',
+                '-p', f'visual_coverage:={str(visual_coverage).lower()}',
+                '-p', f'right_wall:={str(right_wall).lower()}',
+                '-p', f'approach_markers:={str(approach_markers).lower()}']
         if initial_spin is not None:
             args += ['-p', f'initial_spin:={str(initial_spin).lower()}']
         rclpy.init(args=args)
@@ -422,6 +527,71 @@ def test_mapping_starts_navigation_without_camera_or_panorama(runtime):
     assert (output / 'map.yaml').exists()
 
 
+def test_mapping_inspects_a_corner_once_without_requiring_a_frontier(runtime):
+    explorer, robot, executor, output = runtime(mapping_only=True)
+    robot.fully_known = robot.corner_map = robot.complete_navigation = True
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: explorer.reason == 'checking_frontier_completion')
+    assert len(explorer.inspected_corners) == 1
+    assert robot.accepted == robot.nav_executions == 1
+    assert robot.spin_executions == robot.cancelled == 0
+    explorer._finish('test_corner_inspected')
+    spin_until(executor, lambda: explorer.phase == 'finished')
+    summary = json.loads((output/'summary.json').read_text())
+    assert len(summary['mapping_metrics']['inspected_corners']) == 1
+
+
+def test_right_wall_drives_straight_and_keeps_recording_corners(runtime):
+    explorer, robot, executor, output = runtime(limit=20., initial_spin=False, right_wall=True)
+    robot.right_wall_map = robot.fully_known = robot.complete_spins = True
+    robot.right_wall_corner_map = True
+    robot.follow_duration = 1.3
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: robot.position[0] > .12)
+    assert not robot.wall_paths
+    assert explorer.wall_follower.state == 'straight'
+    assert any(v == pytest.approx(.18) and w == 0. for v, w in robot.wall_velocities)
+    assert robot.spin_executions == 0
+    assert robot.reset_count == 1
+    spin_until(executor, lambda: bool(explorer.wall_detected_corners))
+    explorer._finish('test_corner_recording')
+    spin_until(executor, lambda: explorer.phase == 'finished')
+    summary = json.loads((output/'summary.json').read_text())['right_wall']
+    state = json.loads((output/'state.json').read_text())['right_wall']
+    assert state['detected_corners'] == summary['detected_corners']
+    assert summary['corner_frame'] == 'map'
+    assert any(1.1 <= c['x'] <= 1.5 and 1.0 <= c['y'] <= 1.4 and c['first_seen_sec'] >= 0.
+               for c in summary['detected_corners'])
+    assert json.loads((output/'summary.json').read_text())['stop_confirmed']
+
+
+def test_right_wall_aligns_tracks_and_recovers_a_missing_wall_without_nav_goals(runtime):
+    explorer, robot, executor, _ = runtime(limit=20., initial_spin=False, right_wall=True)
+    robot.front_wall_map = robot.fully_known = True
+    start_when_ready(explorer, robot, executor)
+
+    spin_until(executor, lambda: robot.position[0] > .20)
+    assert explorer.wall_start is None
+    assert explorer.wall_travel == 0.
+    assert robot.position[1] == pytest.approx(0.)
+
+    spin_until(executor, lambda: explorer.wall_start is not None, timeout=14.)
+    assert explorer.wall_start[0] == pytest.approx(.45, abs=.08)
+    assert explorer.wall_start[2] == pytest.approx(math.pi/2, abs=.15)
+    assert not robot.wall_paths
+    assert any(v == 0. and w > 0. for v, w in robot.wall_velocities)
+    spin_until(executor, lambda: robot.position[1] > .12)
+    assert robot.spin_executions == 0
+    robot.wall_visible_to_scan = False
+    spin_until(executor, lambda: explorer.wall_follower.state == 'searching_right_wall' and
+               robot.wall_velocity[0] == 0. and robot.wall_velocity[1] < 0.)
+    robot.wall_visible_to_scan = True
+    spin_until(executor, lambda: explorer.wall_follower.state == 'following' and robot.wall_velocity[0] > 0.)
+    robot.publish_scan = False
+    spin_until(executor, lambda: explorer.phase == 'recovering' and robot.wall_velocity == (0., 0.))
+    assert explorer.reason == 'sensor_recovery:wall_follow_scan_stale'
+
+
 def test_observed_frontier_cancels_before_next_goal_and_finishes_without_spins(runtime):
     explorer, robot, executor, output = runtime(mapping_only=True)
     # Exercise the real 3s observation gate and 5s completion window without
@@ -556,7 +726,7 @@ def test_explore_prefers_far_frontier_but_keeps_near_fallback(runtime, monkeypat
         x = 1.2 if distance == 1.0 else .4
         return [FrontierGoal(x, 0., 0., x, 5, 1.)]
     monkeypatch.setattr(module, 'find_frontiers', candidates)
-    monkeypatch.setattr(explorer, '_send_navigation', sent.append)
+    monkeypatch.setattr(explorer, '_send_navigation', lambda goal, **kwargs: sent.append(goal))
     explorer._exploration_tick(time.monotonic())
     assert calls == ([1.0] if far_available else [1.0, .35])
     assert sent[0].x == (1.2 if far_available else .4)
@@ -564,7 +734,8 @@ def test_explore_prefers_far_frontier_but_keeps_near_fallback(runtime, monkeypat
 
 
 @pytest.mark.parametrize('distance,coverage,expect_spin', [(.4, False, False),
-                                                          (.9, False, True),
+                                                          (.9, False, False),
+                                                          (3.1, False, True),
                                                           (.4, True, True)])
 def test_short_frontier_hops_do_not_force_panorama_but_coverage_still_does(
         runtime, monkeypatch, distance, coverage, expect_spin):
@@ -615,10 +786,26 @@ def test_translation_watchdog_ignores_slam_progress_and_resets_on_odom_motion(ru
     monkeypatch.setattr(explorer, '_motion_position', lambda: (.10, 0.))
     assert not explorer._translation_stalled(111.)
     assert explorer.translation_checkpoint_time == 111.
+    assert explorer.last_progress == 111.
     monkeypatch.setattr(explorer, '_motion_position', lambda: None)
     assert not explorer._translation_stalled(200.)
     monkeypatch.setattr(explorer, '_motion_position', lambda: (.10, 0.))
     assert not explorer._translation_stalled(201.)
+
+
+def test_initial_zero_distance_feedback_does_not_poison_progress(runtime):
+    from types import SimpleNamespace
+    explorer,_,_,_=runtime(initial_spin=None)
+    explorer.action_kind='navigate'
+    explorer.last_progress=0.
+    for invalid in [0.,-1.,float('nan')]:
+        explorer._feedback(SimpleNamespace(feedback=SimpleNamespace(distance_remaining=invalid)),explorer.action_token)
+        assert explorer.last_progress==0. and math.isinf(explorer.best_remaining)
+    explorer._feedback(SimpleNamespace(feedback=SimpleNamespace(distance_remaining=5.)),explorer.action_token)
+    assert explorer.best_remaining==5. and explorer.last_progress>0.
+    explorer.last_progress=0.
+    explorer._feedback(SimpleNamespace(feedback=SimpleNamespace(distance_remaining=4.)),explorer.action_token)
+    assert explorer.best_remaining==4. and explorer.last_progress>0.
 
 
 @pytest.mark.parametrize('motion,growth,expected', [(0.,0.,False),(.1,0.,True),(0.,.1,True)])
@@ -820,3 +1007,261 @@ def test_recovery_cancel_timeout_never_allows_another_goal(runtime, monkeypatch)
     assert explorer.reason == 'sensor_recovery_cancel_unconfirmed'
     assert robot.accepted == 0
     assert not json.loads((output/'summary.json').read_text())['stop_confirmed']
+
+
+def test_marker_candidate_is_prioritized_only_if_fresh_unconfirmed_and_safe(runtime, monkeypatch):
+    from tb4_mission import explorer as module
+    from tb4_mission.frontier import GridMap, FrontierGoal
+    from std_msgs.msg import String
+    explorer, _, _, _ = runtime(initial_spin=None, approach_markers=True)
+    explorer.grid = GridMap(40, 30, .1, -1., -1., 0., tuple([0]*1200))
+    monkeypatch.setattr(explorer, '_robot_pose', lambda: (0., 0., 0.))
+    payload = {'frame_id': 'map', 'targets': [{'id': 817, 'x': 2., 'y': 0.,
+                                             'observations': 1, 'stamp': 100.}]}
+    explorer._marker_candidates(String(data=json.dumps(payload)))
+    goal = FrontierGoal(.9,0.,0.,.9,0,1.)
+    monkeypatch.setattr(module, 'find_marker_approach', lambda *a, **k: goal)
+    sent=[]
+    monkeypatch.setattr(explorer, '_send_navigation', lambda goal, **kwargs: sent.append(goal))
+    monkeypatch.setattr(module, 'find_frontiers', lambda *a, **k: [])
+    monkeypatch.setattr(module, 'find_coverage_goal', lambda *a, **k: None)
+    now=time.monotonic()
+    explorer._exploration_tick(now)
+    assert sent == [goal]
+    assert explorer.exploration_metrics['marker_approach_id']==817
+    explorer.next_plan=0.
+    explorer._exploration_tick(now+.1)
+    assert sent==[goal]  # cooldown prevents repeated candidate goals
+    explorer.marker_candidates_seen = now + 31.
+    assert explorer._available_markers(now + 31.) == []  # Republishing the same frame cannot retry.
+    payload['targets'][0]['stamp'] = 101.
+    explorer._marker_candidates(String(data=json.dumps(payload)))
+    assert explorer._available_markers(now + 31.) == []  # Stale topic delivery is still rejected.
+    explorer.marker_candidates_seen = now + 31.
+    assert explorer._available_markers(now + 31.) == payload['targets']
+    explorer.marker_candidates_seen = now
+    explorer.marker_approach_attempts.clear()
+    explorer.target_ids.add(817)
+    explorer.next_plan=0.
+    explorer._exploration_tick(now+.2)
+    assert sent==[goal]
+    explorer.target_ids.clear()
+    explorer.next_plan=0.
+    explorer._exploration_tick(now+5.)
+    assert sent==[goal]  # stale input does not drive the robot
+
+
+def test_single_marker_frame_interrupts_immediately_but_waits_for_old_action_to_end(runtime, monkeypatch):
+    from tb4_mission import explorer as module
+    from tb4_mission.frontier import FrontierGoal
+    explorer, robot, executor, _ = runtime(limit=20., initial_spin=None, approach_markers=True)
+    monkeypatch.setattr(explorer, '_motion_position', lambda: (0., 0.))
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: explorer.goal_handle is not None and explorer.action_kind == 'navigate')
+    approach = FrontierGoal(1.2, .2, 0., 1.3, 0, 1.)
+
+    def frontal_approach(*args, surface_normal, **kwargs):
+        assert surface_normal == [-1., 0.]
+        return approach
+
+    monkeypatch.setattr(module, 'find_marker_approach', frontal_approach)
+    assert time.monotonic()-explorer.action_started < 2.
+    explorer._marker_candidates(String(data=json.dumps({'frame_id':'map','targets':[
+        {'id':817,'x':2.4,'y':.2,'observations':1,'normal':[-1.,0.]}]})))
+    spin_until(executor, lambda: robot.nav_executions == 2)
+    assert robot.cancelled == robot.completed == 1
+    assert explorer.navigation_marker_id == 817
+    assert robot.last_navigation_goal.pose.position.x == 1.2
+    assert explorer.blacklist.entries == []  # Redirects are not failed exploration goals.
+    explorer.action_started = time.monotonic()-3.
+    assert not explorer._interrupt_for_marker(time.monotonic())
+
+
+def test_marker_arrival_verifies_without_panorama_and_resumes_when_confirmed(runtime, monkeypatch):
+    explorer, _, _, _ = runtime(limit=20., initial_spin=None, approach_markers=True)
+    explorer.phase, explorer.started = 'running', time.monotonic()
+    explorer.action_kind, explorer.navigation_marker_id = 'navigate', 7
+    explorer.navigation_start_position = (0., 0.)
+    monkeypatch.setattr(explorer, '_motion_position', lambda: (1., 0.))
+    monkeypatch.setattr(explorer, '_readiness', lambda now: (True, 'ready'))
+    monkeypatch.setattr(explorer, '_poll_lifecycle', lambda now: None)
+    monkeypatch.setattr(explorer, '_publish_state', lambda: None)
+    explorer._action_complete(True)
+    assert explorer.marker_verify_id == 7 and not explorer.need_spin
+    assert explorer._state()['marker_verify_id'] == 7 and explorer._state()['marker_verify_stamp'] > 0.
+    planned = []
+    monkeypatch.setattr(explorer, '_exploration_tick', planned.append)
+    explorer._tick()
+    assert not planned and explorer.reason == 'verifying_marker:7'
+    explorer.target_ids.add(7)
+    explorer._tick()
+    assert planned and explorer.marker_verify_id is None
+
+
+def test_unreachable_marker_never_dispatches_a_navigation_goal(runtime, monkeypatch):
+    from tb4_mission import explorer as module
+    from tb4_mission.frontier import GridMap
+    explorer, _, _, _ = runtime(initial_spin=None, approach_markers=True)
+    explorer.grid = GridMap(40,30,.1,-1.,-1.,0.,tuple([0]*1200))
+    monkeypatch.setattr(explorer, '_robot_pose', lambda: (0.,0.,0.))
+    explorer._marker_candidates(String(data=json.dumps({'frame_id':'map','targets':[
+        {'id':7,'x':2.,'y':0.,'observations':3}]})))
+    monkeypatch.setattr(module, 'find_marker_approach', lambda *a, **k: None)
+    monkeypatch.setattr(module, 'find_frontiers', lambda *a, **k: [])
+    monkeypatch.setattr(module, 'find_coverage_goal', lambda *a, **k: None)
+    sent=[]
+    monkeypatch.setattr(explorer, '_send_navigation', lambda *a, **k: sent.append(a))
+    explorer._exploration_tick(time.monotonic())
+    assert not sent and 7 in explorer.marker_approach_attempts
+
+
+def test_visual_coverage_prefers_a_near_wall_over_frontiers_and_exports_metrics(runtime, monkeypatch):
+    from tb4_mission import explorer as module
+    from tb4_mission.frontier import GridMap
+
+    explorer, _, _, output = runtime(limit=20., visual_coverage=True)
+    explorer.phase, explorer.started = 'running', time.monotonic()
+    width, height = 72, 60
+    cells = tuple(100 if i//width in (19, 40) else 0 for i in range(width*height))
+    explorer.grid = GridMap(width, height, .1, 0., 0., 0., cells)
+    monkeypatch.setattr(explorer, '_robot_pose', lambda: (1.5, 3., 0.))
+    def unexpected_frontier(*args, **kwargs):
+        pytest.fail('A nearby wall viewpoint should precede frontier selection')
+    monkeypatch.setattr(module, 'find_frontiers', unexpected_frontier)
+    dispatched = []
+    monkeypatch.setattr(explorer, '_dispatch', lambda client, action, kind, pos: dispatched.append(
+        (client, action, kind, pos)))
+    explorer._exploration_tick(time.monotonic())
+    assert len(dispatched) == 1
+    client, action, kind, position = dispatched[0]
+    assert client is explorer.nav and isinstance(action, NavigateToPose.Goal) and kind == 'navigate'
+    assert explorer.surface_path_client is None and explorer.navigation_surface_path is None
+    assert explorer.exploration_metrics['visual_coverage']['phase'] == 'nearest_wall'
+    assert not explorer.need_spin
+    explorer.action_kind, explorer.action_goal = kind, position
+    explorer._action_complete(True)
+    assert not explorer.need_spin
+    assert explorer.visual_arrived is not None
+
+    explorer._targets(String(data=json.dumps({'targets': [{'id': 7, 'x': 1., 'y': 4., 'observations': 3}]})))
+    assert explorer.target_ids == {7}
+    explorer._finish('test_visual_coverage')
+    report = json.loads((output/'visual_coverage.json').read_text())
+    summary = json.loads((output/'summary.json').read_text())
+    assert report['metrics'] == summary['visual_coverage']
+    assert (output/'wall-coverage.png').read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
+    assert len(report['partial']) + len(report['unseen']) == len(report['unobserved'])
+    assert report['metrics']['marker_first_confirmed_sec']['7'] >= 0.
+    assert report['metrics']['unseen_wall_goals'] == 1
+    assert report['plans'][0]['predicted_new_patches'] > 0
+
+
+@pytest.mark.parametrize('all_observed', [False, True])
+def test_visual_coverage_ignores_marker_quota_and_reports_whether_all_faces_were_seen(
+        runtime, monkeypatch, all_observed):
+    from tb4_mission import explorer as module
+    from tb4_mission.frontier import GridMap
+
+    explorer, _, _, output = runtime(limit=.1, visual_coverage=True)
+    now = time.monotonic()
+    explorer.phase, explorer.started = 'running', now-20.
+    explorer.target_ids = {7, 18, 41}
+    fake_handle = object()
+    explorer.pending_goal = fake_handle
+    explorer.action_started = explorer.last_progress = now
+    monkeypatch.setattr(explorer, '_poll_lifecycle', lambda now: None)
+    monkeypatch.setattr(explorer, '_readiness', lambda now: (True, 'ready'))
+    monkeypatch.setattr(explorer, '_publish_visual_coverage', lambda now: None)
+    explorer._tick()
+    assert explorer.phase == 'running' and explorer.pending_goal is fake_handle
+    assert not explorer.cancel_requested
+
+    width, height = 40, 30
+    cells = tuple(100 if i%width == 15 else 0 for i in range(width*height))
+    explorer.grid = GridMap(width, height, .1, 0., 0., 0., cells)
+    explorer.pending_goal = None
+    explorer.empty_since = now-30.
+    explorer.map_updates = 10
+    monkeypatch.setattr(explorer, '_robot_pose', lambda: (.75, 1.35, 0.))
+    monkeypatch.setattr(module, 'find_frontiers', lambda *args, **kwargs: [])
+    monkeypatch.setattr(explorer.visual_coverage, 'find_viewpoint', lambda *args, **kwargs: (None, 0))
+    if all_observed:
+        explorer.visual_coverage.observed.update(explorer.visual_coverage.surface_patches(explorer.grid))
+    explorer._exploration_tick(now)
+    summary = json.loads((output/'summary.json').read_text())
+    assert summary['reason'] == ('visual_coverage_complete' if all_observed else 'visual_coverage_incomplete')
+    assert (summary['visual_coverage']['unobserved_patches'] == 0) == all_observed
+
+
+@pytest.mark.parametrize('event,approach_markers,cancel_reason', [
+    ('obstacle', False, 'surface_path_blocked'),
+    ('marker', True, 'marker_candidate'),
+    ('marker', False, None),
+])
+def test_surface_route_continues_past_markers_by_default(runtime, monkeypatch, event, approach_markers, cancel_reason):
+    from types import SimpleNamespace
+
+    from nav2_msgs.action import FollowPath
+    from tb4_mission import explorer as module
+    from tb4_mission.frontier import FrontierGoal, GridMap
+
+    explorer, _, _, _ = runtime(limit=20., initial_spin=None, surface_view=True,
+                                 approach_markers=approach_markers)
+    explorer.phase, explorer.started = 'running', time.monotonic()
+    width, height = 80, 60
+    cells = tuple(100 if i//width in (19, 40) else 0 for i in range(width*height))
+    explorer.grid = GridMap(width, height, .1, 0., 0., 0., cells)
+    explorer.surface_path_client = SimpleNamespace(server_is_ready=lambda: True)
+    sent = []
+
+    def dispatch(client, goal, kind, position):
+        sent.append((client, goal))
+        explorer.action_kind, explorer.action_goal = kind, position
+        explorer.action_started = explorer.last_progress = time.monotonic()
+        explorer.pending_goal = object()
+
+    frontier = FrontierGoal(6., 3., 0., 4.5, 8, 1.)
+    monkeypatch.setattr(module, 'find_frontiers', lambda *a, **kw: [frontier])
+    monkeypatch.setattr(explorer, '_robot_pose', lambda: (1.5, 3., 0.))
+    monkeypatch.setattr(explorer, '_readiness', lambda now: (True, 'ready'))
+    monkeypatch.setattr(explorer, '_poll_lifecycle', lambda now: None)
+    monkeypatch.setattr(explorer, '_dispatch', dispatch)
+    explorer._exploration_tick(time.monotonic())
+    client, action = sent[-1]
+    assert client is explorer.surface_path_client and isinstance(action, FollowPath.Goal)
+    assert action.path.header.frame_id == 'map' and action.controller_id == 'SurfaceWave'
+    assert len(action.path.poses) > 16
+    assert explorer.exploration_metrics['surface_wall_gain_m'] > 0.
+
+    if event == 'obstacle':
+        blocked = list(cells)
+        position = action.path.poses[len(action.path.poses)//2].pose.position
+        col, row = explorer.grid.world_to_cell(position.x, position.y)
+        blocked[row*width+col] = 100
+        explorer.grid = GridMap(width, height, .1, 0., 0., 0., tuple(blocked))
+        explorer.map_updates += 1
+    else:
+        candidate = {'id': 817, 'x': 2.4, 'y': 4., 'observations': 1, 'normal': [0., -1.]}
+        explorer._marker_candidates(String(data=json.dumps({'frame_id': 'map', 'targets': [candidate]})))
+    explorer._tick()
+    assert explorer.action_cancel_reason == cancel_reason and len(sent) == 1
+    if cancel_reason is None:
+        explorer._targets(String(data=json.dumps({'targets': [dict(candidate, observations=3)]})))
+        explorer._tick()
+        assert explorer.target_ids == {817}
+        assert not explorer.cancel_requested and len(sent) == 1 and explorer.navigation_surface_path is not None
+        explorer.pending_goal = None
+        explorer._action_complete(True)
+        assert explorer.marker_verify_id is None
+        return
+    explorer._tick()
+    assert len(sent) == 1
+
+    explorer.pending_goal = None
+    explorer._action_complete(False)
+    explorer._exploration_tick(time.monotonic())
+    assert explorer.navigation_surface_path is None and len(sent) == 2
+    assert sent[-1][0] is explorer.nav
+    assert explorer.navigation_marker_id == (817 if event == 'marker' else None)
+    assert explorer.blacklist.entries == []
+    explorer.pending_goal = None

@@ -27,6 +27,52 @@ def test_exploration_is_explicit_start():
     command = session.launch_command(args, Path('/tmp/run'))
     assert 'autostart:=true' in command
     assert 'rviz:=false' in command
+    assert 'camera_view:=false' in command
+
+
+def test_camera_view_is_an_explicit_rviz_option():
+    args = session.arguments(['run', 'explore', '--camera-view'])
+    command = session.launch_command(args, Path('/tmp/run'))
+    assert 'camera_view:=true' in command
+
+
+def test_surface_navigation_is_opt_in():
+    output = Path('/tmp/run')
+    baseline = session.arguments(['run', 'explore'])
+    surface = session.arguments(['run', 'explore', '--surface-view'])
+    assert 'surface_view:=true' not in session.launch_command(baseline, output)
+    assert 'surface_view:=true' in session.launch_command(surface, output)
+    with pytest.raises(SystemExit):
+        session.arguments(['run', 'explore', '--map-only', '--surface-view'])
+
+
+def test_visual_coverage_entry_point_uses_standard_navigation(tmp_path):
+    command = session.launch_command(session.arguments(['run', 'explore', '--visual-coverage']), tmp_path)
+    assert 'visual_coverage:=true' in command
+    assert 'surface_view:=true' not in command
+    with pytest.raises(SystemExit):
+        session.arguments(['run', 'explore', '--surface-view', '--visual-coverage'])
+    with pytest.raises(SystemExit):
+        session.arguments(['run', 'explore', '--map-only', '--visual-coverage'])
+
+
+def test_visual_coverage_target_count_reaches_ros_launch(tmp_path):
+    result = subprocess.run([str(ROOT/'start_visual_coverage.sh'), '--target-count', '32', '--dry-run'],
+                            capture_output=True, text=True, cwd=tmp_path, env=dict(os.environ, ROS_DISTRO='jazzy'))
+    assert result.returncode == 0, result.stderr
+    assert 'target_count:=32' in result.stdout
+    assert 'target_count:=' not in session.launch_command(session.arguments(['run', 'explore']), tmp_path)
+
+
+@pytest.mark.parametrize('args', [
+    ['run', 'slam', '--target-count', '32'],
+    ['run', 'explore', '--map-only', '--target-count', '32'],
+    ['run', 'explore', '--target-count', '0'],
+    ['run', 'explore', '--target-count', '1025'],
+])
+def test_target_count_requires_a_marker_mission(args):
+    with pytest.raises(SystemExit):
+        session.arguments(args)
 
 
 @pytest.mark.parametrize('args', [[], ['run'], ['run', 'navigate'], ['run', 'slam', 'bad-map'], ['run', 'bogus']])
@@ -49,6 +95,43 @@ def test_existing_wrong_ros_distro_rejected():
                             capture_output=True, text=True, env=dict(os.environ, ROS_DISTRO='humble'))
     assert result.returncode != 0
     assert 'ROS_DISTRO=humble' in result.stderr
+
+
+@pytest.mark.parametrize(('options', 'prepare_camera', 'check_camera'), [
+    (['explore', '--right-wall'], True, True),
+    (['explore', '--map-only'], False, False),
+    (['slam'], False, False),
+])
+def test_camera_profile_precedes_marker_preflight(monkeypatch, options, prepare_camera, check_camera):
+    commands = []
+    monkeypatch.setenv('OAKD_PREVIEW_SIZE', '1280x720')
+
+    def checked(command, timeout):
+        commands.append(command)
+        return ''
+
+    monkeypatch.setattr(session, 'checked', checked)
+    session.preflight(session.arguments(['run', *options]))
+    assert commands[0] == ['ros2', 'node', 'list']
+    if prepare_camera:
+        assert commands[1] == [sys.executable, str(ROOT / 'scripts/oakd_preview.py')]
+    assert len(commands) == 2 + prepare_camera
+    assert commands[-1][:4] == ['ros2', 'run', 'tb4_mission', 'doctor']
+    assert ('--camera' in commands[-1]) == check_camera
+
+
+def test_duplicate_mission_rejected_before_camera_preparation(monkeypatch):
+    commands = []
+    monkeypatch.setenv('OAKD_PREVIEW_SIZE', '1280x720')
+
+    def checked(command, timeout):
+        commands.append(command)
+        return '/explorer\n'
+
+    monkeypatch.setattr(session, 'checked', checked)
+    with pytest.raises(RuntimeError, match='/explorer'):
+        session.preflight(session.arguments(['run', 'explore']))
+    assert commands == [['ros2', 'node', 'list']]
 
 
 def test_cancel_waits_for_actual_terminal_confirmation(tmp_path, monkeypatch):

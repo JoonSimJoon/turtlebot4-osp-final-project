@@ -1,20 +1,25 @@
 """Detect variable-size ArUco targets using calibrated RGB + 2-D LiDAR."""
 
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+import csv
 import json
 import math
 from pathlib import Path
+import shutil
+import subprocess
 import time
 
 import cv2
 import numpy as np
 import rclpy
+from geometry_msgs.msg import PoseStamped
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy, qos_profile_sensor_data
 from rclpy.time import Time
 from cv_bridge import CvBridge, CvBridgeError
-from sensor_msgs.msg import CameraInfo, Image, LaserScan
-from std_msgs.msg import Bool, String
+from sensor_msgs.msg import CameraInfo, CompressedImage, Image, LaserScan
+from std_msgs.msg import Bool, Header, String
 from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformListener, TransformException
 from visualization_msgs.msg import Marker, MarkerArray
@@ -22,6 +27,7 @@ from visualization_msgs.msg import Marker, MarkerArray
 from .marker_geometry import (detect_original_markers, intersect_support_surface,
                               marker_center, rotate_vector, scan_points)
 from .target_store import TargetStore, write_finalized_receipt, write_targets_csv
+from .marker_debug import MarkerSnapshots
 
 
 def _stamp(stamp):
@@ -32,6 +38,19 @@ def _rigid(transform):
     translation, rotation = transform.transform.translation, transform.transform.rotation
     return ((translation.x, translation.y, translation.z),
             (rotation.x, rotation.y, rotation.z, rotation.w))
+
+
+MIN_VERIFICATION_INCIDENCE = math.cos(math.radians(25))
+EXPLORATION_CANDIDATE_LIFETIME_SEC = 90.0
+IGNORED_MARKER_IDS = frozenset({0, 1023})
+
+
+def _recent_fps(samples, now):
+    while samples and now-samples[0] > 3.0:
+        samples.popleft()
+    if len(samples) < 2 or samples[-1] == samples[0]:
+        return 0.
+    return (len(samples)-1)/(samples[-1]-samples[0])
 
 
 class MarkerDetector(Node):
@@ -49,14 +68,36 @@ class MarkerDetector(Node):
             "surface_max_residual_m": 0.035, "surface_min_support": 5,
             "max_target_distance_m": 6.0, "max_confirmation_distance_m": 1.8,
             "tracking_enabled": True,
+            'verify_on_arrival': False,
+            'save_detection_images': True,
+            'visualization_hz': 2.0,
+            'preview_max_width': 640,
+            'play_marker_sound': True,
         }
         for name, value in defaults.items():
             self.declare_parameter(name, value)
         self.p = {name: self.get_parameter(name).value for name in defaults}
         if self.p["processing_hz"] <= 0 or self.p["sensor_max_age_sec"] <= 0:
             raise ValueError("processing_hz and sensor_max_age_sec must be positive")
+        if self.p['visualization_hz'] <= 0 or self.p['preview_max_width'] <= 0:
+            raise ValueError('visualization_hz and preview_max_width must be positive')
         self.store = TargetStore(self.p["confirmations"], self.p["confirmation_spread_m"],
                                  self.p["confirmation_interval_sec"], self.p["confirmation_window_sec"])
+        self.candidates = TargetStore(2, self.p['confirmation_spread_m'],
+                                     self.p['confirmation_interval_sec'], self.p['confirmation_window_sec'])
+        directory = Path(self.p['output_dir']).expanduser()
+        directory.mkdir(parents=True, exist_ok=True)
+        self.event_stream = (directory / 'marker_events.csv').open('w', newline='')
+        self.event_writer = csv.writer(self.event_stream)
+        self.event_writer.writerow(['image_stamp_sec', 'id', 'status', 'distance_m', 'odom_x', 'odom_y'])
+        self.quality_stream = (directory / 'marker_quality.csv').open('w', newline='')
+        self.quality_writer = csv.writer(self.quality_stream)
+        self.quality_writer.writerow(['image_stamp_sec', 'frame_id', 'width', 'height',
+                                     'opencv_ids', 'accepted_ids', 'undecoded_quads', 'rejections_json'])
+        self.last_quality_log = -math.inf
+        self.create_timer(1.0, self.flush_events)
+        self.snapshots = MarkerSnapshots(directory)
+        self.verification_snapshots = MarkerSnapshots(directory, interval=0., directory='marker_verifications')
         self.bridge = CvBridge()
         self.tf = Buffer()
         self.tf_listener = TransformListener(self.tf, self)
@@ -65,8 +106,21 @@ class MarkerDetector(Node):
         self.image = None
         self.camera_info = None
         self.last_image_stamp = -math.inf
+        self.last_detected_ids = ()
+        self.last_detection_log = 0.0
+        self.last_preview = -math.inf
+        self.last_preview_stamp = -math.inf
+        self.camera_arrivals = deque(maxlen=240)
+        self.detection_times = deque(maxlen=240)
+        self.last_counted_detection = -math.inf
         self.last_ready = -math.inf
+        self.visible_estimates = []
+        self.verifying_marker_id = None
+        self.verification_stamp = math.inf
+        self.last_map_markers = None
         self.last_warning = {}
+        self.marker_sound = (ThreadPoolExecutor(max_workers=1, thread_name_prefix='marker-sound')
+                             if self.p['play_marker_sound'] else None)
         self.last_export = None
         self.tracking_active = self.p["tracking_enabled"]
         self.finalize_pending = False
@@ -76,13 +130,20 @@ class MarkerDetector(Node):
         transient = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
                                durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.targets_pub = self.create_publisher(String, "mission/targets", transient)
+        self.candidates_pub = self.create_publisher(String, 'mission/marker_candidates', transient)
         self.detected_ids_pub = self.create_publisher(String, "mission/detected_ids", transient)
         self.image_pub = self.create_publisher(Image, "mission/marker_image", qos_profile_sensor_data)
+        self.camera_header_pub = self.create_publisher(Header, 'mission/camera_header', qos_profile_sensor_data)
+        self.camera_view_pub = self.create_publisher(PoseStamped, 'mission/camera_view_pose', qos_profile_sensor_data)
         self.markers_pub = self.create_publisher(MarkerArray, "mission/markers", transient)
         self.ready_pub = self.create_publisher(Bool, "mission/perception_ready", 1)
         self.create_subscription(LaserScan, self.p["scan_topic"], self.on_scan,
                                  qos_profile_sensor_data)
-        self.create_subscription(Image, self.p["image_topic"], self.on_image, qos_profile_sensor_data)
+        image_topic = self.p["image_topic"]
+        if image_topic.endswith('/compressed'):
+            self.create_subscription(CompressedImage, image_topic, self.on_compressed_image, qos_profile_sensor_data)
+        else:
+            self.create_subscription(Image, image_topic, self.on_image, qos_profile_sensor_data)
         self.create_subscription(CameraInfo, self.p["camera_info_topic"], self.on_info,
                                  qos_profile_sensor_data)
         self.create_subscription(String, "mission/state", self.on_state, transient)
@@ -94,8 +155,24 @@ class MarkerDetector(Node):
         self.get_logger().info("ArUco ORIGINAL + LiDAR surface localization ready; waiting for camera, scan and TF")
 
     def on_image(self, message):
+        self.camera_arrivals.append(time.monotonic())
         self.image = message
         self.images.append(message)
+        self.camera_header_pub.publish(message.header)
+
+    def on_compressed_image(self, message):
+        try:
+            pixels = self.bridge.compressed_imgmsg_to_cv2(message, desired_encoding='bgr8')
+            image = self.bridge.cv2_to_imgmsg(pixels, encoding='bgr8')
+        except (CvBridgeError, cv2.error, ValueError) as error:
+            self.warn('Compressed camera image could not be decoded: ' + str(error), key='compressed_image')
+            return
+        image.header = message.header
+        self.on_image(image)
+
+    def flush_events(self):
+        self.event_stream.flush()
+        self.quality_stream.flush()
 
     def on_scan(self, message):
         self.scans.append(message)
@@ -105,9 +182,17 @@ class MarkerDetector(Node):
 
     def on_state(self, message):
         try:
-            state = json.loads(message.data).get("state")
+            payload = json.loads(message.data)
+            state = payload.get('state')
         except (ValueError, TypeError, AttributeError):
             return
+        self.verifying_marker_id = None
+        self.verification_stamp = math.inf
+        if state == 'running' and self.p['verify_on_arrival']:
+            marker_id = payload.get('marker_verify_id')
+            stamp = payload.get('marker_verify_stamp')
+            if type(marker_id) is int and type(stamp) in (int, float) and math.isfinite(stamp):
+                self.verifying_marker_id, self.verification_stamp = marker_id, stamp
         if state == "stopping":
             self.tracking_active = False
         elif state in ("finished", "error") and self.frozen_targets is None:
@@ -115,11 +200,12 @@ class MarkerDetector(Node):
             self.finalize_pending = True
             self.publish()
 
-    def warn(self, reason):
+    def warn(self, reason, key=None):
         now = time.monotonic()
-        if now - self.last_warning.get(reason, -math.inf) > 10.0:
+        key = reason if key is None else key
+        if now - self.last_warning.get(key, -math.inf) > 10.0:
             self.get_logger().warning(reason)
-            self.last_warning[reason] = now
+            self.last_warning[key] = now
 
     def reset_targets(self, request, response):
         del request
@@ -130,6 +216,11 @@ class MarkerDetector(Node):
             response.message = "Unable to remove stale finalization receipt: " + str(exc)
             return response
         self.store.clear()
+        self.candidates.clear()
+        self.visible_estimates = []
+        self.verifying_marker_id = None
+        self.verification_stamp = math.inf
+        self.candidates_pub.publish(String(data=json.dumps({'frame_id': self.p['map_frame'], 'targets': []})))
         self.tracking_active = self.p["tracking_enabled"]
         self.finalize_pending = False
         self.frozen_targets = None
@@ -150,31 +241,77 @@ class MarkerDetector(Node):
         if not eligible:
             return
         image = eligible[-1]
+        # Camera delivery may lead odom TF by several hundred milliseconds.
+        # Prefer the newest unprocessed frame with synchronized scan and exact
+        # capture-time transforms, rather than continually failing on the newest
+        # frame. Never substitute latest TF for a historical observation.
+        if info is not None and self.scans:
+            for candidate in reversed(eligible):
+                candidate_stamp = _stamp(candidate.header.stamp)
+                if candidate_stamp <= self.last_image_stamp:
+                    break
+                if not 0 <= now-candidate_stamp <= self.p['sensor_max_age_sec']:
+                    continue
+                scan_candidate = min(self.scans, key=lambda s: abs(_stamp(s.header.stamp)-candidate_stamp))
+                if abs(_stamp(scan_candidate.header.stamp)-candidate_stamp) > self.p['sync_tolerance_sec']:
+                    continue
+                transforms = [(candidate.header.frame_id, candidate.header.stamp),
+                              (self.p['base_frame'], candidate.header.stamp),
+                              (scan_candidate.header.frame_id, scan_candidate.header.stamp)]
+                if all(frame and self.tf.can_transform(self.p['odom_frame'], frame, Time.from_msg(stamp))
+                       for frame, stamp in transforms):
+                    image = candidate
+                    break
         stamp = _stamp(image.header.stamp)
         if stamp <= self.last_image_stamp:
             return
-        self.last_image_stamp = stamp
         if stamp <= 0 or not -0.1 <= now-stamp <= self.p["sensor_max_age_sec"]:
             self.last_ready = -math.inf
             self.warn("Camera timestamp is stale or clocks differ; synchronize laptop and robot clocks")
             return
         try:
             gray = self.bridge.imgmsg_to_cv2(image, desired_encoding="mono8")
-            detections = detect_original_markers(gray)
+            quality = {}
+            detections = detect_original_markers(gray, diagnostics=quality, ignored_ids=IGNORED_MARKER_IDS)
+            ids = tuple(sorted({marker_id for marker_id, _ in detections}))
+            decoded = quality['decoded']
+            quality_now = time.monotonic()
+            if stamp > self.last_counted_detection:
+                self.detection_times.append(quality_now)
+                self.last_counted_detection = stamp
+            if decoded or quality_now-self.last_quality_log >= 1.0:
+                self.quality_writer.writerow([stamp, image.header.frame_id, image.width, image.height,
+                    json.dumps([d['id'] for d in decoded]), json.dumps(ids), quality['undecoded_quads'],
+                    json.dumps([{'id': d['id'], 'reason': d['rejection']} for d in decoded if d['rejection']])])
+                self.last_quality_log = quality_now
+            for record in decoded:
+                if record['rejection']:
+                    self.event_writer.writerow([stamp, record['id'], 'id_rejected_'+record['rejection'], '', '', ''])
+            if ids != self.last_detected_ids or (ids and time.monotonic()-self.last_detection_log >= 5.0):
+                self.get_logger().info(f'Camera ArUco IDs: {list(ids)}; image {image.width}x{image.height}; '
+                                       'ID detection alone is not a confirmed map position')
+                self.last_detected_ids = ids
+                self.last_detection_log = time.monotonic()
             self.detected_ids_pub.publish(String(data=json.dumps({
                 "frame_id": image.header.frame_id, "stamp": stamp,
                 "ids": sorted({marker_id for marker_id, _ in detections}),
             })))
-            if self.image_pub.get_subscription_count():
-                annotated = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
-                if detections:
-                    corners = [corner.astype(np.float32).reshape(1, 4, 2)
-                               for _, corner in detections]
-                    ids = np.asarray([marker_id for marker_id, _ in detections], dtype=np.int32)
-                    cv2.aruco.drawDetectedMarkers(annotated, corners, ids.reshape(-1, 1))
-                preview = self.bridge.cv2_to_imgmsg(annotated, encoding="bgr8")
-                preview.header = image.header
-                self.image_pub.publish(preview)
+            for marker_id, _ in detections:
+                self.event_writer.writerow([stamp, marker_id, 'id_detected', '', '', ''])
+            raw_detections = [(d['id'], np.asarray(d['corners'])) for d in decoded]
+            if self.p['save_detection_images'] and self.snapshots.can_submit(raw_detections, allow_empty=True):
+                try:
+                    self.snapshots.submit(self.bridge.imgmsg_to_cv2(image, desired_encoding='bgr8'),
+                        raw_detections, {'image_stamp_sec': stamp, 'frame_id': image.header.frame_id,
+                                     'camera_k': list(info.k) if info else [],
+                                     'camera_d': list(info.d) if info else [],
+                                     'camera_distortion_model': info.distortion_model if info else '',
+                                     'accepted_ids': list(ids), 'filter_diagnostics': quality,
+                                     'sample_kind': 'decoded' if decoded else 'periodic_no_marker'},
+                        allow_empty=True)
+                except (OSError, ValueError, CvBridgeError, cv2.error) as exc:
+                    self.warn('Unable to save marker image evidence: ' + str(exc))
+            self.publish_preview(gray, detections, image.header)
         except (CvBridgeError, cv2.error, ValueError) as exc:
             self.last_ready = -math.inf
             self.warn("Marker image processing failed: " + str(exc))
@@ -220,10 +357,20 @@ class MarkerDetector(Node):
             points = scan_points(scan.ranges, scan.angle_min, scan.angle_increment,
                                  scan.range_min, scan.range_max, scan_translation, scan_rotation)
             self.last_ready = time.monotonic()
+            self.last_image_stamp = stamp
             if not self.tracking_active:
                 return
+            if self.camera_view_pub.get_subscription_count():
+                view = PoseStamped()
+                view.header.frame_id = self.p['odom_frame']
+                view.header.stamp = image.header.stamp
+                t = camera_transform.transform.translation
+                view.pose.position.x, view.pose.position.y, view.pose.position.z = t.x, t.y, t.z
+                view.pose.orientation = camera_transform.transform.rotation
+                self.camera_view_pub.publish(view)
             camera_matrix = np.asarray(info.k, dtype=np.float64).reshape(3, 3)
             distortion = np.asarray(info.d, dtype=np.float64)
+            new_pin = False
             for marker_id, corners in detections:
                 pixel = np.asarray(marker_center(corners), dtype=np.float64).reshape(1, 1, 2)
                 if info.distortion_model == "equidistant":
@@ -236,14 +383,115 @@ class MarkerDetector(Node):
                     origin, ray, points, max_gap=self.p["surface_max_gap_m"],
                     max_residual=self.p["surface_max_residual_m"],
                     min_support=self.p["surface_min_support"],
-                    max_distance=self.p["max_target_distance_m"])
-                if (estimate is not None and math.hypot(estimate.x-base_origin[0],
-                                                       estimate.y-base_origin[1]) <=
-                        self.p["max_confirmation_distance_m"]):
-                    self.store.observe(marker_id, (estimate.x, estimate.y, estimate.z), stamp)
-        except (TransformException, ValueError, CvBridgeError, cv2.error) as exc:
+                    max_distance=self.p["max_target_distance_m"],
+                    # Hardware odom Z need not put the floor at zero. Apply
+                    # physical height limits relative to capture-time base_link.
+                    min_height=base_origin[2]-0.05, max_height=base_origin[2]+3.0)
+                if estimate is None:
+                    self.event_writer.writerow([stamp, marker_id, 'no_lidar_surface', '', '', ''])
+                    continue
+                distance = math.hypot(estimate.x-base_origin[0], estimate.y-base_origin[1])
+                point = (estimate.x, estimate.y, estimate.z)
+                if self.candidates.observe(marker_id, point, stamp, normal=estimate.normal):
+                    new_pin |= self.candidates.tracks[marker_id].observations <= self.candidates.confirmations
+                status = 'candidate_far'
+                if distance <= self.p['max_confirmation_distance_m']:
+                    if self.p['verify_on_arrival'] and (marker_id != self.verifying_marker_id or
+                            stamp < self.verification_stamp or estimate.incidence < MIN_VERIFICATION_INCIDENCE):
+                        self.event_writer.writerow([stamp, marker_id, 'candidate_awaiting_frontal_view',
+                                                    distance, estimate.x, estimate.y])
+                        continue
+                    was_confirmed = marker_id in self.store.tracks and self.store.tracks[marker_id].confirmed
+                    accepted = self.store.observe(marker_id, point, stamp)
+                    status = 'observation_accepted' if accepted else 'observation_rejected'
+                    if accepted and self.store.tracks[marker_id].confirmed:
+                        status = 'confirmed'
+                        if not was_confirmed:
+                            new_pin = True
+                            if self.marker_sound is not None:
+                                self.marker_sound.submit(self.play_confirmation_sound)
+                            if self.p['verify_on_arrival'] and self.p['save_detection_images']:
+                                self.save_verification_image(image, marker_id, corners, distance, estimate.incidence)
+                            self.get_logger().info(f'Marker ID {marker_id} confirmed at {distance:.2f} m; exporting map position')
+                self.event_writer.writerow([stamp, marker_id, status, distance, estimate.x, estimate.y])
+            if new_pin:
+                self.publish()
+        except TransformException as exc:
+            # Preserve the timestamp of the last successful synchronized frame;
+            # publish() already expires readiness after sensor_max_age_sec.
+            self.warn('Perception waiting: ' + str(exc), key='perception_tf')
+        except (ValueError, CvBridgeError, cv2.error) as exc:
             self.last_ready = -math.inf
             self.warn("Perception waiting: " + str(exc))
+
+    def play_confirmation_sound(self):
+        sound = Path('/usr/share/sounds/freedesktop/stereo/complete.oga')
+        player = shutil.which('pw-play') or shutil.which('paplay')
+        if player is None or not sound.is_file():
+            self.warn('Marker alert needs a local audio player and the freedesktop sound theme.',
+                      key='marker_sound')
+            return
+        try:
+            subprocess.run([player, str(sound)], check=True, timeout=3.,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except (OSError, subprocess.SubprocessError) as exc:
+            self.warn('Marker alert could not play on the local audio output: ' + str(exc),
+                      key='marker_sound')
+
+    def save_verification_image(self, image, marker_id, corners, distance, incidence):
+        try:
+            self.verification_snapshots.submit(
+                self.bridge.imgmsg_to_cv2(image, desired_encoding='bgr8'), [(marker_id, corners)],
+                {'sample_kind': 'frontal_verification', 'image_stamp_sec': _stamp(image.header.stamp),
+                 'frame_id': image.header.frame_id, 'distance_m': distance,
+                 'incidence_deg': math.degrees(math.acos(min(1., incidence)))})
+        except (OSError, ValueError, CvBridgeError, cv2.error) as exc:
+            self.warn('Unable to save frontal verification image: ' + str(exc))
+
+    def publish_preview(self, gray, detections, header):
+        now = time.monotonic()
+        stamp = _stamp(header.stamp)
+        if (not self.image_pub.get_subscription_count() or
+                stamp <= self.last_preview_stamp):
+            return
+        preview_rate = self.p['visualization_hz']
+        if preview_rate < self.p['processing_hz'] and now-self.last_preview < 1.0/preview_rate:
+            return
+        try:
+            height, width = gray.shape
+            preview_width = min(width, self.p['preview_max_width'])
+            preview_height = max(1, round(height*preview_width/width))
+            if preview_width != width:
+                annotated = cv2.resize(gray, (preview_width, preview_height), interpolation=cv2.INTER_AREA)
+            else:
+                annotated = gray.copy()
+            font = cv2.FONT_HERSHEY_SIMPLEX
+            scale_xy = np.array((preview_width/width, preview_height/height), dtype=np.float32)
+            for marker_id, corners in detections:
+                outline = np.rint(corners.reshape(4, 2)*scale_xy).astype(np.int32)
+                label_origin = tuple(outline[0]+(3, -5))
+                cv2.polylines(annotated, [outline], True, 0, 4, cv2.LINE_AA)
+                cv2.polylines(annotated, [outline], True, 255, 2, cv2.LINE_AA)
+                cv2.putText(annotated, str(marker_id), label_origin, font, .6, 0, 4, cv2.LINE_AA)
+                cv2.putText(annotated, str(marker_id), label_origin, font, .6, 255, 1, cv2.LINE_AA)
+            received_fps = _recent_fps(self.camera_arrivals, now)
+            detection_fps = _recent_fps(self.detection_times, now)
+            captions = (
+                f'Input {width}x{height}   {received_fps:.1f} FPS',
+                f'ArUco {detection_fps:.1f} FPS   |   View {preview_width}x{preview_height}',
+            )
+            scale = .65 if preview_width >= 480 else .44
+            for row, caption in enumerate(captions, 1):
+                origin = (10, round(row * 34 * scale))
+                cv2.putText(annotated, caption, origin, font, scale, 0, 5, cv2.LINE_AA)
+                cv2.putText(annotated, caption, origin, font, scale, 255, 1, cv2.LINE_AA)
+            preview = self.bridge.cv2_to_imgmsg(annotated, encoding='mono8')
+            preview.header = header
+            self.image_pub.publish(preview)
+            self.last_preview = now
+            self.last_preview_stamp = stamp
+        except (CvBridgeError, cv2.error, ValueError) as exc:
+            self.warn('Camera preview failed: ' + str(exc), key='camera_preview')
 
     def write_export(self, targets):
         # Export updates after loop closure even if there are no new detections.
@@ -261,32 +509,50 @@ class MarkerDetector(Node):
     def publish_targets(self, targets):
         self.targets_pub.publish(String(data=json.dumps({"frame_id": self.p["map_frame"],
                                                         "targets": targets})))
+        states = {t['id']: (t['x'], t['y'], False) for t in self.visible_estimates}
+        states.update({t['id']: (t['x'], t['y'], True) for t in targets})
+        previous = self.last_map_markers
+        if previous == states:
+            return
         message = MarkerArray()
-        clear = Marker()
-        clear.action = Marker.DELETEALL
-        message.markers.append(clear)
-        for target in targets:
+        if previous is None:
+            clear = Marker()
+            clear.header.frame_id = self.p['map_frame']
+            clear.action = Marker.DELETEALL
+            message.markers.append(clear)
+        for marker_id, (_, _, confirmed) in (previous or {}).items():
+            if marker_id not in states or states[marker_id][2] != confirmed:
+                for namespace in (('targets', 'target_labels') if confirmed else ('candidates', 'candidate_labels')):
+                    deleted = Marker()
+                    deleted.header.frame_id = self.p['map_frame']
+                    deleted.ns, deleted.id, deleted.action = namespace, marker_id, Marker.DELETE
+                    message.markers.append(deleted)
+        for marker_id, (x, y, confirmed) in states.items():
             for label in (False, True):
                 marker = Marker()
                 marker.header.frame_id = self.p["map_frame"]
-                marker.header.stamp = self.get_clock().now().to_msg()
-                marker.ns = "target_labels" if label else "targets"
-                marker.id = target["id"]
+                marker.ns = ("target_labels" if label else "targets") if confirmed else (
+                    'candidate_labels' if label else 'candidates')
+                marker.id = marker_id
                 marker.type = Marker.TEXT_VIEW_FACING if label else Marker.SPHERE
                 marker.action = Marker.ADD
-                marker.pose.position.x = target["x"]
-                marker.pose.position.y = target["y"]
-                marker.pose.position.z = 0.35 if label else 0.12
+                marker.pose.position.x = x
+                marker.pose.position.y = y + 0.3 if label else y
+                marker.pose.position.z = 0.36 if label else 0.18
                 marker.pose.orientation.w = 1.0
-                marker.scale.x = marker.scale.y = marker.scale.z = 0.22 if label else 0.16
-                marker.color.r = 1.0 if label else 0.1
+                marker.scale.x = marker.scale.y = marker.scale.z = 0.32 if label else 0.36
+                marker.color.r = 0.1
                 marker.color.g = 0.9
                 marker.color.b = 0.1
+                if not confirmed:
+                    marker.color.r, marker.color.g, marker.color.b = 1.0, .5, 0.0
                 marker.color.a = 1.0
                 if label:
-                    marker.text = f'ID {target["id"]}'
+                    marker.color.r, marker.color.g, marker.color.b = 0.03, 0.09, 0.23
+                    marker.text = f'ID {marker_id}' + ('' if confirmed else ' (estimate)')
                 message.markers.append(marker)
         self.markers_pub.publish(message)
+        self.last_map_markers = states
 
     def finalize(self, targets):
         if not self.write_export(targets):
@@ -299,6 +565,7 @@ class MarkerDetector(Node):
 
     def publish(self):
         self.ready_pub.publish(Bool(data=time.monotonic()-self.last_ready <= self.p["sensor_max_age_sec"]))
+        self.publish_candidates()
         if self.frozen_targets is not None:
             self.publish_targets(self.frozen_targets)
             return
@@ -318,6 +585,45 @@ class MarkerDetector(Node):
                 self.write_export(targets)
         except TransformException as exc:
             self.warn("Confirmed targets waiting for map->odom TF: " + str(exc))
+
+    def publish_candidates(self):
+        now = self.get_clock().now().nanoseconds * 1e-9
+        estimates = []
+        if self.tracking_active and self.candidates.tracks:
+            try:
+                translation, rotation = _rigid(self.tf.lookup_transform(
+                    self.p['map_frame'], self.p['odom_frame'], Time()))
+                for target in self.candidates.project(translation, rotation, include_unconfirmed=True):
+                    marker_id = target['id']
+                    confirmed = self.store.tracks.get(marker_id)
+                    if confirmed is not None and confirmed.confirmed:
+                        continue
+                    stamp = self.candidates.tracks[marker_id].last_stamp
+                    if self.p['verify_on_arrival']:
+                        lifetime = EXPLORATION_CANDIDATE_LIFETIME_SEC
+                    elif target['observations'] >= self.candidates.confirmations:
+                        lifetime = 30.0
+                    else:
+                        lifetime = self.p['confirmation_window_sec']
+                    if 0 <= now-stamp <= lifetime:
+                        estimates.append(dict(target, stamp=stamp))
+            except TransformException:
+                pass
+        self.visible_estimates = estimates
+        self.candidates_pub.publish(String(data=json.dumps({'frame_id': self.p['map_frame'],
+                                                            'targets': estimates})))
+
+    def destroy_node(self):
+        if self.marker_sound is not None:
+            self.marker_sound.shutdown(wait=True, cancel_futures=True)
+        for snapshots in (self.snapshots, self.verification_snapshots):
+            try:
+                snapshots.close()
+            except (OSError, ValueError, cv2.error) as exc:
+                self.get_logger().warning('Unable to finish marker image evidence: ' + str(exc))
+        self.event_stream.close()
+        self.quality_stream.close()
+        return super().destroy_node()
 
 
 def main(args=None):

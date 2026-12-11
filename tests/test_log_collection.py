@@ -48,6 +48,18 @@ def test_archive_contains_run_evidence_without_credentials_or_external_files(wor
     (run / 'targets.csv').write_text('id,x,y\n')
     (run / 'velocity.csv').write_text('topic,linear_m_s\ncmd_vel,0.1\n')
     (run / 'paths.csv').write_text('end_x,end_y\n1,2\n')
+    (run / 'marker_events.csv').write_text('id,status\n817,confirmed\n')
+    (run / 'marker_quality.csv').write_text('opencv_ids,accepted_ids\n[],[]\n')
+    (run / 'sensor_tf.csv').write_text('kind,z\ntf,-0.11\n')
+    (run / 'robot_safety.csv').write_text('kind,source\nrosout,motion_control\n')
+    snapshots = run / 'marker_snapshots'
+    snapshots.mkdir()
+    for name in ('0001-raw.png', '0001-annotated.png', '0001.json'):
+        (snapshots / name).write_bytes(b'marker image evidence')
+    (snapshots / 'private.png').write_bytes(b'secret')
+    verifications = run / 'marker_verifications'
+    verifications.mkdir()
+    (verifications / '0001-raw.png').write_bytes(b'frontal verification')
     (run / 'map.yaml').write_text('image: /external/private.pgm\n')
     (run / 'map.pgm').write_bytes(b'P5\n1 1\n255\n\x00')
     config = run / 'config'
@@ -71,6 +83,14 @@ def test_archive_contains_run_evidence_without_credentials_or_external_files(wor
     assert 'run/state.json' in names
     assert 'run/targets.csv' in names
     assert 'run/velocity.csv' in names and 'run/paths.csv' in names
+    assert 'run/marker_events.csv' in names
+    assert 'run/marker_quality.csv' in names
+    assert 'run/sensor_tf.csv' in names
+    assert 'run/robot_safety.csv' in names
+    assert 'run/marker_snapshots/0001-raw.png' in names
+    assert 'run/marker_snapshots/0001-annotated.png' in names
+    assert 'run/marker_snapshots/0001.json' in names
+    assert 'run/marker_verifications/0001-raw.png' in names
     assert 'run/map.pgm' in names
     assert 'run/ros_logs/launch one/launch.log.1' in names
     assert manifest['incomplete'] is False
@@ -206,6 +226,25 @@ def test_symlink_files_and_directories_never_escape_run(workspace):
 def test_missing_logs_error_explains_execution_computer(workspace, capsys):
     assert logs.main([]) == 1
     assert '실행했던 컴퓨터' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize('link_directory', [False, True])
+def test_snapshot_symlinks_are_excluded(workspace, link_directory):
+    root, home = workspace
+    run = make_run(root / 'results' / 'run')
+    secret = home / 'secret'
+    secret.mkdir()
+    (secret / '0001-raw.png').write_bytes(b'private content')
+    snapshots = run / 'marker_snapshots'
+    if link_directory:
+        snapshots.symlink_to(secret, target_is_directory=True)
+    else:
+        snapshots.mkdir()
+        (snapshots / '0001-raw.png').symlink_to(secret / '0001-raw.png')
+    output, _ = logs.collect(run, home / 'safe.tar.gz')
+    names, manifest, _ = read_archive(output)
+    assert names == ['run/console.log', 'collection.json']
+    assert len(manifest['warnings']) == 1
 
 
 def test_existing_archive_is_not_overwritten(workspace):

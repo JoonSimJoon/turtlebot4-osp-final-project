@@ -38,11 +38,26 @@ def arguments(argv):
     parser.add_argument('mode', nargs='?', choices=['explore', 'slam', 'navigate'])
     parser.add_argument('map', nargs='?')
     parser.add_argument('--no-rviz', action='store_true')
+    parser.add_argument('--camera-view', action='store_true', help='Show one ArUco image display in RViz')
+    parser.add_argument('--target-count', type=int, help='Number of distinct confirmed markers required to finish')
+    profiles = parser.add_mutually_exclusive_group()
+    profiles.add_argument('--surface-view', action='store_true', help='Use the experimental surface routes')
+    profiles.add_argument('--visual-coverage', action='store_true', help='Rank standard Nav2 goals by unseen surfaces')
+    profiles.add_argument('--right-wall', action='store_true', help='Follow the right wall and scan for markers')
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--map-only', action='store_true', help='Explore until reachable frontier goals are exhausted')
     args = parser.parse_args(argv)
     if args.map_only and args.mode != 'explore':
         parser.error('--map-only is available with explore')
+    if args.surface_view and (args.action != 'run' or args.mode != 'explore' or args.map_only):
+        parser.error('--surface-view requires explore with marker detection')
+    if args.visual_coverage and (args.action != 'run' or args.mode != 'explore' or args.map_only):
+        parser.error('--visual-coverage requires explore with marker detection')
+    if args.right_wall and (args.action != 'run' or args.mode != 'explore' or args.map_only):
+        parser.error('--right-wall requires explore with marker detection')
+    if args.target_count is not None and (args.action != 'run' or args.mode != 'explore' or
+                                          args.map_only or not 1 <= args.target_count <= 1024):
+        parser.error('--target-count requires explore with markers and an integer from 1 to 1024')
     if args.action == 'run' and not args.mode:
         parser.error('run requires a mode')
     if args.mode == 'navigate':
@@ -61,9 +76,18 @@ def launch_command(args, output):
     command = ['ros2', 'launch', 'tb4_mission', 'mission.launch.py',
                f'mode:={args.mode}', f'output_dir:={output}',
                f'autostart:={str(args.mode == "explore").lower()}',
-               f'rviz:={"false" if args.no_rviz else os.getenv("RVIZ", "true")}']
+               f'rviz:={"false" if args.no_rviz else os.getenv("RVIZ", "true")}',
+               f'camera_view:={str(args.camera_view).lower()}']
     if args.map_only:
         command.append('mapping_only:=true')
+    if args.surface_view:
+        command.append('surface_view:=true')
+    if args.visual_coverage:
+        command.append('visual_coverage:=true')
+    if args.right_wall:
+        command.append('right_wall:=true')
+    if args.target_count is not None:
+        command.append(f'target_count:={args.target_count}')
     if args.map:
         command.append(f'map:={args.map}')
     settings = {
@@ -139,16 +163,18 @@ def checked(command, timeout=25):
 
 def preflight(args):
     timeout = float(os.getenv('PREFLIGHT_TIMEOUT', '20'))
-    command = ['ros2', 'run', 'tb4_mission', 'doctor', '--timeout', str(timeout)]
-    if args.mode == 'explore' and not args.map_only:
-        command.append('--camera')
-    print(checked(command, timeout=timeout + 10), end='')
     nodes = checked(['ros2', 'node', 'list'], timeout=15).splitlines()
     exclusive = {'slam_toolbox', 'amcl', 'map_server', 'bt_navigator',
                  'explorer', 'marker_detector', 'origin_anchor'}
     duplicates = [name for name in nodes if name.strip().rsplit('/', 1)[-1] in exclusive]
     if duplicates:
         raise RuntimeError('이미 실행 중인 지도/주행 노드를 먼저 종료하세요: ' + ', '.join(duplicates))
+    command = ['ros2', 'run', 'tb4_mission', 'doctor', '--timeout', str(timeout)]
+    if args.mode == 'explore' and not args.map_only:
+        if os.getenv('OAKD_PREVIEW_SIZE'):
+            print(checked([sys.executable, str(ROOT / 'scripts/oakd_preview.py')], timeout=95), end='')
+        command.append('--camera')
+    print(checked(command, timeout=timeout + 10), end='')
 
 
 def cancel_mission(mode, output, mapping_only=False):

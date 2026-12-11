@@ -288,3 +288,33 @@ def test_long_frontier_keeps_viewpoints_along_the_boundary():
         cx, cy = value.world_to_cell(goal.x, goal.y)
         assert safe[cy*value.width+cx]
         assert math.hypot(goal.x-robot[0], goal.y-robot[1]) >= 1.
+
+
+def test_marker_approach_faces_wall_and_never_crosses_it():
+    from tb4_mission.frontier import find_marker_approach
+    value = grid(['...............#...............'] * 30, resolution=.1)
+    robot = value.cell_to_world(3, 15)
+    marker = value.cell_to_world(15, 15)
+    goal = find_marker_approach(value, *robot, *marker)
+    assert goal is not None
+    assert goal.x < 1.5
+    assert .9 <= math.hypot(goal.x-marker[0], goal.y-marker[1]) <= 1.5
+    assert goal.yaw == pytest.approx(math.atan2(marker[1]-goal.y, marker[0]-goal.x))
+    assert find_marker_approach(value, *robot, 2.95, marker[1]) is None
+    assert find_marker_approach(value, *robot, *marker, blacklist=[(1.,1.5,10.)]) is None
+
+
+def test_oblique_sighting_gets_a_frontal_goal_on_the_visible_side():
+    from tb4_mission.frontier import find_marker_approach
+
+    value = grid(['....................#...................'] * 40, resolution=.1)
+    marker = (2., 2.05)
+    goal = find_marker_approach(value, .75, .55, *marker, surface_normal=(-1., 0.))
+    assert goal is not None
+    assert .9 <= math.dist((goal.x, goal.y), marker) <= 1.5
+    assert abs(goal.yaw) <= math.radians(20)
+    assert find_marker_approach(value, 3.45, 2.05, *marker, surface_normal=(-1., 0.)) is None
+
+    # When the robot already occupies the frontal pose, Nav2 can just align yaw.
+    aligned = find_marker_approach(value, .85, 2.05, *marker, surface_normal=(-1., 0.))
+    assert (aligned.x, aligned.y, aligned.yaw) == pytest.approx((.85, 2.05, 0.))

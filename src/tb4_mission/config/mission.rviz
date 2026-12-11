@@ -10,8 +10,26 @@ Visualization Manager:
   Global Options:
     Background Color: 35; 38; 42
     Fixed Frame: map
-    Frame Rate: 20
+    Frame Rate: 10
   Displays:
+    - Class: rviz_default_plugins/Image
+      Name: Camera Raw
+      Enabled: false
+      Topic:
+        Value: /oakd/rgb/preview/image_raw
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Depth: 1
+      Transport Hint: raw
+    - Class: rviz_default_plugins/Image
+      Name: ArUco Detection
+      Enabled: false
+      Topic:
+        Value: /mission/marker_image
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Depth: 1
+      Transport Hint: raw
     - Class: rviz_default_plugins/Grid
       Name: Grid
       Enabled: true
@@ -29,7 +47,7 @@ Visualization Manager:
       Color Scheme: map
     - Class: rviz_default_plugins/TF
       Name: Robot TF
-      Enabled: true
+      Enabled: false
       Show Arrows: true
       Show Axes: true
       Show Names: false
@@ -49,8 +67,16 @@ Visualization Manager:
     - Class: rviz_default_plugins/MarkerArray
       Name: Target IDs and Positions
       Enabled: true
-      Marker Topic:
+      Topic:
         Value: /mission/markers
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+        Depth: 1
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Visual Coverage
+      Enabled: false
+      Topic:
+        Value: /mission/visual_coverage
         Reliability Policy: Reliable
         Durability Policy: Transient Local
         Depth: 1
@@ -63,6 +89,17 @@ Visualization Manager:
         Durability Policy: Volatile
         Depth: 5
       Color: 60; 220; 255
+      Line Style: Lines
+      Line Width: 0.03
+    - Class: rviz_default_plugins/Path
+      Name: Surface Exploration Path
+      Enabled: false
+      Topic:
+        Value: /mission/wave_path
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+        Depth: 1
+      Color: 255; 160; 60
       Line Style: Lines
       Line Width: 0.03
     - Class: rviz_default_plugins/Map

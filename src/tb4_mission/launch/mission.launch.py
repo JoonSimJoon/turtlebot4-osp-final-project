@@ -5,12 +5,14 @@ import os
 from pathlib import Path
 
 import yaml
-from ament_index_python.packages import get_package_share_directory
+from ament_index_python.packages import get_package_share_directory, PackageNotFoundError
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, EmitEvent, GroupAction, IncludeLaunchDescription, OpaqueFunction, RegisterEventHandler
+from launch.actions import (DeclareLaunchArgument, EmitEvent, GroupAction, IncludeLaunchDescription,
+                            OpaqueFunction, RegisterEventHandler)
 from launch.event_handlers import OnProcessExit
 from launch.events import Shutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.logging import get_logger
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node, SetRemap
 from tb4_mission.launch_config import nav2_parameters, replace_frames, slam_parameters, replanning_tree
@@ -31,8 +33,29 @@ def launch_setup(context):
         return LaunchConfiguration(name).perform(context)
     if os.environ.get('ROS_DISTRO') != 'jazzy':
         raise RuntimeError('This project requires ROS 2 Jazzy (Ubuntu 24.04)')
+    logger = get_logger('tb4_mission')
     mode = value('mode')
     mapping_only = value('mapping_only') == 'true'
+    surface_view = value('surface_view') == 'true'
+    visual_coverage = value('visual_coverage') == 'true'
+    right_wall = value('right_wall') == 'true'
+    target_count_override = value('target_count')
+    target_profile = {}
+    if target_count_override:
+        try:
+            target_count = int(target_count_override)
+        except ValueError as exc:
+            raise ValueError('target_count must be an integer from 1 to 1024') from exc
+        if mode != 'explore' or mapping_only or not 1 <= target_count <= 1024:
+            raise ValueError('target_count requires explore with markers and an integer from 1 to 1024')
+        target_profile['target_count'] = target_count
+    approach_markers = mode == 'explore' and not mapping_only and value('approach_markers') == 'true'
+    if surface_view and (mode != 'explore' or mapping_only):
+        raise ValueError('surface_view requires explore with marker detection')
+    if visual_coverage and (mode != 'explore' or mapping_only or surface_view or approach_markers):
+        raise ValueError('visual_coverage requires explore with passive marker detection and standard Nav2')
+    if right_wall and (mode != 'explore' or mapping_only or surface_view or visual_coverage or approach_markers):
+        raise ValueError('right_wall requires explore with passive marker detection')
     simulated = value('use_sim_time') == 'true'
     package = Path(get_package_share_directory('tb4_mission'))
     vendor = Path(get_package_share_directory('turtlebot4_navigation'))
@@ -83,7 +106,7 @@ def launch_setup(context):
         nav = nav2_parameters(read_config('nav2.yaml'), linear=float(value('max_linear_speed')),
                               angular=float(value('max_angular_speed')), radius=float(value('robot_radius')),
                               inflation=float(value('inflation_radius')), scan_topic=scan,
-                              mapping_only=mapping_only, **frames)
+                              mapping_only=mapping_only, surface_view=surface_view, **frames)
         navigator = nav.setdefault('bt_navigator', {}).setdefault('ros__parameters', {})
         tree_name = 'default_nav_to_pose_bt_xml'
         original_tree = navigator.get(tree_name)
@@ -93,20 +116,31 @@ def launch_setup(context):
         original_xml = Path(original_tree).read_text()
         (config_dir / 'navigation-original.xml').write_text(original_xml)
         tree_path = config_dir / 'navigation.xml'
-        tree_path.write_text(replanning_tree(original_xml, float(value('path_replan_interval_sec'))))
+        tree_path.write_text(replanning_tree(original_xml, float(value('path_replan_interval_sec')),
+                                             forward_only=True))
         navigator[tree_name] = str(tree_path)
         actions.append(Node(package='tb4_mission', executable='velocity_logger',
                             name='velocity_logger', parameters=[{
-                                'use_sim_time': simulated, 'output_dir': str(output)}],
+                                'use_sim_time': simulated, 'output_dir': str(output),
+                                'scan_topic': scan, **frames}],
                             output='screen'))
         actions.append(include('nav2.launch.py', {'params_file': save_config('nav2.yaml', nav),
                                                   'use_sim_time': value('use_sim_time')}))
-    if (mode == 'explore' and not mapping_only) or value('marker_detection') == 'true':
+    markers_enabled = (mode == 'explore' and not mapping_only) or value('marker_detection') == 'true'
+    marker_window = None
+    if markers_enabled:
         actions.append(Node(package='tb4_mission', executable='marker_detector', name='marker_detector',
                             parameters=[str(package / 'config' / 'mission.yaml'), shared,
-                                        {'image_topic': value('image_topic'), 'camera_info_topic': value('camera_info_topic')}],
+                                        {'image_topic': value('image_topic'), 'camera_info_topic': value('camera_info_topic'),
+                                         'verify_on_arrival': approach_markers}],
                             output='screen'))
     if mode == 'explore':
+        explorer_config = [str(package / 'config' / 'mission.yaml')]
+        if surface_view or right_wall:
+            profile = package / 'config' / ('right_wall.yaml' if right_wall else 'surface_nav.yaml')
+            applied_profile = config_dir / profile.name
+            applied_profile.write_text(profile.read_text())
+            explorer_config.append(str(applied_profile))
         mapping_profile = ({'planning_interval_sec': 0.4, 'progress_timeout_sec': 15.0,
                             'blacklist_ttl_sec': 12.0, 'scan_after_goal': False,
                             'mapping_linear_speed': float(value('max_linear_speed')),
@@ -114,24 +148,55 @@ def launch_setup(context):
                            if mapping_only else {})
         # Explorer waits for live map, scan, TF, perception heartbeat and Nav2 lifecycle.
         actions.append(Node(package='tb4_mission', executable='explorer', name='explorer',
-                            parameters=[str(package / 'config' / 'mission.yaml'), shared,
-                                        mapping_profile,
+                            parameters=[*explorer_config, shared,
+                                        mapping_profile, target_profile,
                                         {'autostart': value('autostart') == 'true',
                                          'mapping_only': mapping_only,
+                                         'visual_coverage': visual_coverage,
+                                         'right_wall': right_wall,
+                                         'camera_info_topic': value('camera_info_topic'),
+                                         'approach_markers': approach_markers,
                                          'mapping_linear_speed': float(value('max_linear_speed')),
                                          'mapping_angular_speed': float(value('max_angular_speed')),
                                          'robot_radius': float(value('robot_radius'))}], output='screen'))
     if value('rviz') == 'true':
-        rviz_text = (package / 'config' / 'mission.rviz').read_text()
-        rviz_text = rviz_text.replace('Fixed Frame: map', 'Fixed Frame: ' + frames['map_frame'])
-        rviz_text = rviz_text.replace('Value: /scan', 'Value: ' + scan)
+        if right_wall:
+            try:
+                get_package_share_directory('rqt_image_view')
+            except PackageNotFoundError:
+                logger.warning('ArUco camera window requires ros-jazzy-rqt-image-view.')
+            else:
+                marker_window = Node(package='rqt_image_view', executable='rqt_image_view', name='marker_camera',
+                                     arguments=['/mission/marker_image'], output='screen')
+                actions.append(marker_window)
+        rviz_config = yaml.safe_load((package / 'config' / 'mission.rviz').read_text())
+        manager = rviz_config['Visualization Manager']
+        manager['Global Options']['Fixed Frame'] = frames['map_frame']
+        for display in manager['Displays']:
+            if display['Name'] == 'Camera Raw':
+                display['Enabled'] = False
+                display['Topic']['Value'] = '/' + value('image_topic').lstrip('/').removesuffix('/compressed')
+            elif display['Name'] == 'ArUco Detection':
+                display['Enabled'] = markers_enabled and marker_window is None and value('camera_view') == 'true'
+                if display['Enabled']:
+                    manager['Global Options']['Frame Rate'] = 30
+            elif display['Name'] == 'Surface Exploration Path':
+                display['Enabled'] = surface_view
+            elif display['Name'] == 'Visual Coverage':
+                display['Enabled'] = visual_coverage or right_wall
+            elif display['Name'] == 'LiDAR':
+                display['Topic']['Value'] = scan
         rviz_path = config_dir / 'mission.rviz'
-        rviz_path.write_text(rviz_text)
+        rviz_path.write_text(yaml.safe_dump(rviz_config, sort_keys=False))
         actions.append(Node(package='rviz2', executable='rviz2', name='mission_rviz',
                             arguments=['-d', str(rviz_path)], parameters=[{'use_sim_time': simulated}], output='screen'))
 
     def process_exit(event, _context):
         if _context.is_shutdown:
+            return []
+        if event.action is marker_window:
+            if event.returncode:
+                logger.warning(f'ArUco camera window exited ({event.returncode}).')
             return []
         (output / 'failure.json').write_text(json.dumps({'returncode': event.returncode, 'reason': 'A ROS process exited unexpectedly'}))
         return [EmitEvent(event=Shutdown(reason=f'Process exited ({event.returncode}); shutting down whole mission'))]
@@ -144,7 +209,8 @@ def generate_launch_description():
         'mode': 'explore', 'map': '',
         'output_dir': str(Path.home() / 'tb4-runs' / datetime.now().strftime('%Y%m%d-%H%M%S-%f')),
         'autostart': 'false', 'rviz': 'true', 'use_sim_time': 'false', 'marker_detection': 'false',
-        'mapping_only': 'false',
+        'mapping_only': 'false', 'camera_view': 'false', 'surface_view': 'false',
+        'visual_coverage': 'false', 'right_wall': 'false', 'approach_markers': 'false', 'target_count': '',
         'image_topic': 'oakd/rgb/preview/image_raw', 'camera_info_topic': 'oakd/rgb/preview/camera_info',
         'scan_topic': 'scan', 'map_frame': 'map', 'odom_frame': 'odom', 'base_frame': 'base_link',
         'slam_odom_frame': 'mission_odom', 'max_linear_speed': '0.20', 'max_angular_speed': '0.60',
@@ -154,7 +220,8 @@ def generate_launch_description():
     arguments = []
     for name, default in defaults.items():
         choices = ['slam', 'explore', 'navigate'] if name == 'mode' else None
-        if name in ('autostart', 'rviz', 'use_sim_time', 'marker_detection', 'mapping_only'):
+        if name in ('autostart', 'rviz', 'use_sim_time', 'marker_detection', 'mapping_only', 'camera_view',
+                    'surface_view', 'visual_coverage', 'right_wall', 'approach_markers'):
             choices = ['true', 'false']
         arguments.append(DeclareLaunchArgument(name, default_value=default, choices=choices))
     return LaunchDescription([*arguments, OpaqueFunction(function=launch_setup)])

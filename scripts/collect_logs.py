@@ -6,6 +6,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import subprocess
 import sys
@@ -18,9 +19,13 @@ MAX_BYTES = 100 * 1024 * 1024
 RUN_FILES = {
     'console.log', 'session.json', 'state.json', 'summary.json', 'shutdown.json',
     'failure.json', 'cancel_unconfirmed.json', 'targets.csv', 'targets_finalized.json',
-    'map.yaml', 'map.pgm', 'map.png', 'velocity.csv', 'paths.csv',
+    'map.yaml', 'map.pgm', 'map.png', 'velocity.csv', 'paths.csv', 'marker_events.csv',
+    'sensor_tf.csv',
+    'robot_safety.csv',
+    'marker_quality.csv',
+    'visual_coverage.json', 'wall-coverage.png',
 }
-CONFIG_FILES = {'nav2.yaml', 'slam.yaml', 'localization.yaml', 'mission.rviz',
+CONFIG_FILES = {'nav2.yaml', 'slam.yaml', 'localization.yaml', 'mission.rviz', 'surface_nav.yaml',
                 'navigation.xml', 'navigation-original.xml'}
 MAP_FILES = {'map.yaml', 'map.pgm', 'map.png'}
 
@@ -130,6 +135,14 @@ def diagnostic_files(run, warnings):
             path = config / name
             if path.exists() or path.is_symlink():
                 add(path)
+    for name in ('marker_snapshots', 'marker_verifications'):
+        snapshots = run / name
+        if snapshots.is_symlink():
+            warnings.append(f'심볼릭 링크 디렉터리를 제외했습니다: {name}')
+        elif snapshots.is_dir():
+            for path in sorted(snapshots.iterdir()):
+                if re.fullmatch(r'\d{4}(?:-(?:raw|annotated)\.png|\.json)', path.name):
+                    add(path)
     logs = run / 'ros_logs'
     if logs.is_symlink():
         warnings.append('심볼릭 링크 디렉터리를 제외했습니다: ros_logs')

@@ -1,6 +1,7 @@
 """Atomic export of ROS-independent map data in Nav2 map_server format."""
 
 import json
+import math
 import os
 from pathlib import Path
 import tempfile
@@ -49,3 +50,45 @@ def save_map(grid, output_dir, name='map'):
                 'occupied_thresh: 0.65\nfree_thresh: 0.196\n')
     atomic_write(yaml_path, metadata)
     return image_path, yaml_path
+
+
+def save_wall_coverage_map(grid, path, layers, *, title='Wall camera coverage'):
+    """Render the saved occupancy map with wall coverage and a small legend."""
+    import cv2
+    import numpy as np
+
+    cells = np.asarray(grid.data, dtype=np.int16).reshape(grid.height, grid.width)[::-1]
+    values = np.where(cells >= 65, 0, np.where((cells >= 0) & (cells <= 25), 250, 219))
+    scale = max(1, min(4, 1600//max(grid.width, grid.height)))
+    image = cv2.cvtColor(values.astype(np.uint8), cv2.COLOR_GRAY2BGR)
+    image = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_NEAREST)
+    c, s = math.cos(grid.origin_yaw), math.sin(grid.origin_yaw)
+    pixels_per_m = scale/grid.resolution
+
+    def pixel(position):
+        dx, dy = position[0]-grid.origin_x, position[1]-grid.origin_y
+        return (round((c*dx+s*dy)*pixels_per_m-.5),
+                round(image.shape[0]-(c*dy-s*dx)*pixels_per_m-.5))
+
+    legend_colors = {}
+    for state, rgb, segments in layers:
+        color = rgb[::-1]
+        legend_colors[state] = color
+        if state == 'unseen':
+            continue
+        for start, end in segments:
+            cv2.line(image, pixel(start), pixel(end), color, max(2, scale), cv2.LINE_AA)
+
+    width = max(390, image.shape[1])
+    output = np.full((image.shape[0]+60, width, 3), 250, dtype=np.uint8)
+    left = (width-image.shape[1])//2
+    output[60:, left:left+image.shape[1]] = image
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    cv2.putText(output, title, (12, 22), font, .57, (35, 35, 35), 1, cv2.LINE_AA)
+    for x, state, label in ((12, 'observed', 'Observed'), (136, 'partial', 'Partial view'), (270, 'unseen', 'Unseen')):
+        cv2.line(output, (x, 42), (x+17, 42), legend_colors[state], 4, cv2.LINE_AA)
+        cv2.putText(output, label, (x+24, 47), font, .49, (35, 35, 35), 1, cv2.LINE_AA)
+    encoded, payload = cv2.imencode('.png', output)
+    if not encoded:
+        raise OSError('Could not encode wall coverage PNG')
+    atomic_write(path, payload.tobytes())

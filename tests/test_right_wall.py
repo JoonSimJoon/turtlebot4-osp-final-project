@@ -1,0 +1,375 @@
+import math
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from tb4_mission.right_wall import (RightWallFollower, WallCorner, WallLine, WallObservation,
+                                   WallSettings, _rounded_links, _segment, observe_walls)
+
+
+def laser_scan(*, yaw=0., wall_x=math.inf, wall_y=-math.inf, mounting=0.):
+    ranges = []
+    for index in range(360):
+        angle = math.radians(index)+yaw+mounting
+        c, s = math.cos(angle), math.sin(angle)
+        front = wall_x/c if c > 1e-6 else math.inf
+        right = wall_y/s if s < -1e-6 else math.inf
+        distance = min(front, right)
+        ranges.append(distance if .1 <= distance <= 10. else math.inf)
+    return SimpleNamespace(angle_min=0., angle_increment=math.tau/360, range_min=.1,
+                           range_max=10., ranges=ranges)
+
+
+def scan_outline(position, yaw, vertices, *, legs=()):
+    ranges = []
+    for index in range(720):
+        angle = yaw + index*math.tau/720
+        dx, dy = math.cos(angle), math.sin(angle)
+        hits = []
+        for a, b in zip(vertices, vertices[1:]):
+            sx, sy = b[0]-a[0], b[1]-a[1]
+            cross = dx*sy-dy*sx
+            if abs(cross) < 1e-9:
+                continue
+            ox, oy = a[0]-position[0], a[1]-position[1]
+            distance, along = (ox*sy-oy*sx)/cross, (ox*dy-oy*dx)/cross
+            if .05 < distance <= 8. and 0. <= along <= 1.:
+                hits.append(distance)
+        for x, y, radius in legs:
+            ox, oy = x-position[0], y-position[1]
+            along = ox*dx+oy*dy
+            discriminant = along**2-(ox**2+oy**2-radius**2)
+            if discriminant >= 0.:
+                hit = along-math.sqrt(discriminant)
+                if .05 < hit <= 8.:
+                    hits.append(hit)
+        ranges.append(min(hits, default=math.inf))
+    return SimpleNamespace(angle_min=0., angle_increment=math.tau/720, range_min=.05,
+                           range_max=8., ranges=ranges)
+
+
+@pytest.mark.parametrize('mounting', [0., math.pi])
+def test_front_and_right_lines_are_measured_in_base_frame(mounting):
+    scan = laser_scan(wall_x=.84, wall_y=-.92, mounting=mounting)
+    rotation = (0., 0., math.sin(mounting/2), math.cos(mounting/2))
+    observed = observe_walls(scan, (0., 0., 0.), rotation, .22, .80)
+
+    assert observed.front_distance == pytest.approx(.84)
+    assert observed.front_wall.heading == pytest.approx(math.pi/2)
+    assert observed.right_wall.heading == pytest.approx(0., abs=.005)
+    assert observed.right_wall.distance == pytest.approx(.92, abs=.005)
+
+
+def test_unobserved_front_cannot_be_used_as_free_space():
+    scan = laser_scan()
+    for index in (*range(0, 17), *range(343, 360)):
+        scan.ranges[index] = math.nan
+    assert observe_walls(scan, (0., 0., 0.), (0., 0., 0., 1.), .22, .80) is None
+
+
+def test_straight_approach_aligns_once_then_continuously_tracks_right_wall():
+    follower = RightWallFollower(WallSettings())
+    ahead = WallObservation(.82, WallLine(math.pi/2, .82), None)
+    aligned = WallObservation(math.inf, None, WallLine(0., .82))
+
+    assert follower.command(WallObservation(2., None, None), 0., 0.) == (.18, 0.)
+    assert follower.command(ahead, 0., 1.) == (0., 0.)
+    assert follower.command(ahead, 0., 1.2) == (0., .30)
+    assert follower.command(aligned, math.pi/2, 7.) == pytest.approx((.14, -.015))
+    assert follower.state == 'following'
+
+
+def test_far_right_wall_gets_gradual_correction_then_loss_starts_right_search():
+    follower = RightWallFollower(WallSettings())
+    follower.state = 'following'
+    far = WallObservation(math.inf, None, WallLine(0., .94))
+    tilted = WallObservation(math.inf, None, WallLine(.1, .94))
+    lost = WallObservation(math.inf, None, None)
+
+    assert follower.command(far, 0., 0.) == pytest.approx((.14, -.105))
+    assert follower.command(tilted, 0., 1.) == pytest.approx((.14, .045))
+    assert follower.command(lost, 0., 2.) == (0., -.24)
+    assert follower.state == 'searching_right_wall'
+    assert follower.command(lost, math.radians(-110), 10.) == (0., 0.)
+    assert follower.failure == 'search_exhausted'
+
+
+def test_small_obstacle_blocks_forward_motion_without_starting_alignment():
+    scan = laser_scan()
+    scan.ranges[:3] = [.5]*3
+    observed = observe_walls(scan, (0., 0., 0.), (0., 0., 0., 1.), .22, .80)
+    assert observed.front_wall is None
+    follower = RightWallFollower(WallSettings())
+    assert follower.command(observed, 0., 0.) == (0., 0.)
+    assert follower.state == 'straight'
+
+
+def test_robot_stays_parallel_when_it_starts_farther_from_the_wall():
+    follower = RightWallFollower(WallSettings())
+    follower.state = 'following'
+    x, y, yaw = 0., .95, 0.
+    for step in range(150):
+        scan = laser_scan(yaw=yaw, wall_y=-y)
+        observation = observe_walls(scan, (0., 0., 0.), (0., 0., 0., 1.), .22, .80)
+        speed, turn = follower.command(observation, yaw, step*.2)
+        yaw += .2*turn
+        x += .2*speed*math.cos(yaw)
+        y += .2*speed*math.sin(yaw)
+    assert follower.state == 'following'
+    assert x > 4.
+    assert y == pytest.approx(.8, abs=.03)
+    assert yaw == pytest.approx(0., abs=.03)
+
+
+def test_pillar_turns_follow_the_connected_faces_with_forward_motion():
+    vertices = [(-.65, 0.), (0., 0.), (0., -.65), (-.65, -.65), (-.65, 0.)]
+    follower = RightWallFollower(WallSettings())
+    follower.state = 'following'
+    x, y, yaw = -.35, .80, 0.
+    exits = []
+    for step in range(300):
+        scan = scan_outline((x, y), yaw, vertices)
+        observation = observe_walls(scan, (0., 0., 0.), (0., 0., 0., 1.), .22, .80)
+        previous = follower.state
+        speed, turn = follower.command(observation, yaw, step*.2, position=(x, y))
+        if follower.state == 'rounding_corner':
+            assert speed > 0.
+        if previous == 'rounding_corner' and follower.state == 'following':
+            exits.append((x, y, yaw))
+        yaw += .2*turn
+        x += .2*speed*math.cos(yaw)
+        y += .2*speed*math.sin(yaw)
+
+    assert follower.failure is None
+    assert len(exits) == 4
+    assert [angle for _, _, angle in exits] == pytest.approx(
+        [-math.pi/2, -math.pi, -3*math.pi/2, -2*math.pi], abs=math.radians(13))
+    assert [exits[0][0], -exits[1][1]-.65, -exits[2][0]-.65, exits[3][1]] == pytest.approx([.8]*4, abs=.08)
+
+
+def test_wall_end_without_a_connected_face_starts_a_stationary_right_search():
+    follower = RightWallFollower(WallSettings())
+    follower.state = 'following'
+    scan = scan_outline((.55, .8), 0., [(-2., 0.), (0., 0.)])
+    observed = observe_walls(scan, (0., 0., 0.), (0., 0., 0., 1.), .22, .80)
+
+    assert observed.outside_corner is None
+    assert follower.command(observed, 0., 0., position=(.55, .8)) == (0., -.24)
+    assert follower.state == 'searching_right_wall'
+
+
+def test_wall_search_finds_a_wall_behind_and_restarts_forward_motion():
+    follower = RightWallFollower(WallSettings())
+    follower.state = 'following'
+    vertices = [(-.80, 2.), (-.80, -3.)]
+    x = y = yaw = 0.
+    resumed = False
+    for step in range(85):
+        scan = scan_outline((x, y), yaw, vertices)
+        observed = observe_walls(scan, (0., 0., 0.), (0., 0., 0., 1.), .22, .80)
+        speed, turn = follower.command(observed, yaw, step*.2, position=(x, y))
+        if follower.state == 'searching_right_wall':
+            assert speed == 0. and turn <= 0.
+        if follower.state == 'following' and speed > 0.:
+            resumed = True
+        yaw += .2*turn
+        x += .2*speed*math.cos(yaw)
+        y += .2*speed*math.sin(yaw)
+
+    assert resumed and follower.failure is None
+    assert y < -1.5 and x == pytest.approx(0., abs=.13)
+    assert yaw == pytest.approx(-math.pi/2, abs=.12)
+
+
+def test_wall_search_times_out_if_rotation_is_prevented():
+    follower = RightWallFollower(WallSettings())
+    follower.state = 'following'
+    lost = WallObservation(math.inf, None, None)
+    assert follower.command(lost, 0., 0.) == (0., -.24)
+    assert follower.command(lost, 0., 15.) == (0., 0.)
+    assert follower.failure == 'search_exhausted'
+
+
+def test_corner_exit_without_a_wall_switches_to_right_search():
+    follower = RightWallFollower(WallSettings())
+    follower.state = 'following'
+    inside = WallObservation(.70, WallLine(math.pi/2, .70), WallLine(0., .80))
+    assert follower.command(inside, 0., 0.) == (0., 0.)
+    assert follower.state == 'aligning_corner'
+    lost = WallObservation(math.inf, None, None)
+    assert follower.command(lost, math.pi/2, 6., position=(.36, .36)) == (0., -.24)
+    assert follower.state == 'searching_right_wall'
+
+
+def test_corner_alignment_times_out_after_thirty_seconds():
+    follower = RightWallFollower(WallSettings())
+    follower.state = 'following'
+    inside = WallObservation(.70, WallLine(math.pi/2, .70), WallLine(0., .80))
+
+    follower.command(inside, 0., 10.)
+    assert follower.command(inside, 0., 22.) == (0., .30)
+    assert follower.command(inside, 0., 39.9) == (0., .30)
+    assert follower.command(inside, 0., 40.) == (0., 0.)
+    assert follower.failure == 'alignment_timeout'
+
+
+def test_obstacle_stops_the_corner_arc():
+    follower = RightWallFollower(WallSettings())
+    follower.state = 'following'
+    corner = WallCorner((-.1, -.8), -math.pi/2)
+    clear = WallObservation(math.inf, None, WallLine(0., .8), corner)
+    assert follower.command(clear, 0., 0.)[0] > 0.
+
+    obstructed = WallObservation(.4, None, None)
+    assert follower.command(obstructed, -.2, 1.) == (0., 0.)
+    assert follower.command(obstructed, -.2, 6.) == (0., 0.)
+    assert follower.failure == 'corner_path_obstructed'
+
+
+def test_close_inside_corner_aligns_to_the_observed_face_in_place():
+    follower = RightWallFollower(WallSettings())
+    follower.state = 'following'
+    observed = observe_walls(laser_scan(wall_x=.40, wall_y=-.80),
+                             (0., 0., 0.), (0., 0., 0., 1.), .22, .80)
+
+    assert follower.command(observed, 0., 0.) == (0., 0.)
+    assert follower.state == 'aligning_corner'
+    assert follower.command(observed, 0., .2) == (0., .30)
+    assert follower.turn_heading == pytest.approx(math.pi/2)
+
+
+def test_close_obstacle_without_a_wall_face_waits():
+    follower = RightWallFollower(WallSettings())
+    follower.state = 'following'
+    observed = WallObservation(.55, None, WallLine(0., .80))
+    assert follower.command(observed, 0., 0.) == (0., 0.)
+    assert follower.state == 'following'
+
+
+def test_robot_aligns_at_a_left_corner_then_drives_parallel_to_the_next_face():
+    follower = RightWallFollower(WallSettings())
+    follower.state = 'following'
+    x = y = yaw = 0.
+    turn_start = turn_end = None
+    vertices = [(-3., -.80), (1.6, -.80), (1.6, 5.)]
+    for step in range(130):
+        scan = scan_outline((x, y), yaw, vertices)
+        observed = observe_walls(scan, (0., 0., 0.), (0., 0., 0., 1.), .22, .80)
+        previous = follower.state
+        speed, turn = follower.command(observed, yaw, step*.2, position=(x, y))
+        if follower.state == 'aligning_corner':
+            assert speed == 0.
+            if previous != follower.state:
+                turn_start = (x, y)
+        elif previous == 'aligning_corner' and follower.state == 'following':
+            turn_end = (x, y)
+        yaw += .2*turn
+        x += .2*speed*math.cos(yaw)
+        y += .2*speed*math.sin(yaw)
+
+    assert follower.failure is None
+    assert turn_start is not None and turn_end is not None
+    assert turn_end == pytest.approx(turn_start)
+    assert y > 2.0
+    assert x == pytest.approx(.80, abs=.06)
+    assert yaw == pytest.approx(math.pi/2, abs=.05)
+
+
+def test_robot_rounds_a_wall_protrusion_and_resumes_original_direction():
+    follower = RightWallFollower(WallSettings())
+    follower.state = 'following'
+    vertices = [(-3., -.8), (1.6, -.8), (1.6, .25), (2.2, .25), (2.2, -.8), (5., -.8)]
+    x = y = yaw = 0.
+    turns = []
+    for step in range(300):
+        scan = scan_outline((x, y), yaw, vertices)
+        observed = observe_walls(scan, (0., 0., 0.), (0., 0., 0., 1.), .22, .80)
+        previous = follower.state
+        speed, turn = follower.command(observed, yaw, step*.2, position=(x, y))
+        if follower.state == 'aligning_corner':
+            assert speed == 0.
+            if previous != follower.state:
+                turns.append(1.)
+        elif follower.state == 'rounding_corner':
+            assert speed > 0.
+            if previous != follower.state:
+                turns.append(math.copysign(1, turn))
+        yaw += .2*turn
+        x += .2*speed*math.cos(yaw)
+        y += .2*speed*math.sin(yaw)
+        if x > 3.8:
+            break
+
+    assert follower.failure is None
+    assert turns == [1., -1., -1., 1.]
+    assert x > 3.7 and y == pytest.approx(0., abs=.08)
+    assert yaw == pytest.approx(0., abs=.08)
+
+
+def test_chair_legs_across_the_front_are_treated_as_a_wall():
+    scan = scan_outline((0., 0.), 0., (), legs=((.80, -.295, .04), (.80, .295, .04)))
+    observed = observe_walls(scan, (0., 0., 0.), (0., 0., 0., 1.), .22, .80)
+
+    assert observed.virtual_links == 1
+    assert observed.front_distance == pytest.approx(.71, abs=.025)
+    assert observed.front_wall.heading == pytest.approx(math.pi/2, abs=.05)
+    follower = RightWallFollower(WallSettings())
+    assert follower.command(observed, 0., 0.) == (0., 0.)
+    assert follower.state == 'aligning'
+
+
+def test_chair_legs_do_not_join_across_a_wide_gap():
+    scan = scan_outline((0., 0.), 0., (), legs=((.80, -.43, .04), (.80, .43, .04)))
+    observed = observe_walls(scan, (0., 0., 0.), (0., 0., 0., 1.), .22, .80)
+
+    assert observed.virtual_links == 0
+    assert math.isinf(observed.front_distance)
+
+
+def test_chair_leg_extends_a_wall_endpoint():
+    scan = scan_outline((0., 0.), 0., ((-2., -.8), (-.55, -.8)), legs=((-0.12, -.83, .04),))
+    observed = observe_walls(scan, (0., 0., 0.), (0., 0., 0., 1.), .22, .80)
+
+    assert observed.virtual_links == 1
+    assert observed.right_wall.distance == pytest.approx(.74, abs=.035)
+
+
+def test_virtual_wall_joint_is_rounded_on_the_exposed_side():
+    a, corner, b = np.array([[-.65, -.8], [-.10, -.8], [-.10, -1.35]])
+    rounded = _rounded_links([_segment(a, corner), _segment(corner, b)])
+
+    joint = [segment for segment in rounded if segment.distance_to(corner) < .09]
+    assert joint
+    assert all(segment.virtual and segment.distance_to(corner) > .035 for segment in joint)
+    assert any(math.radians(-80) < segment.line.heading < math.radians(-10) for segment in joint)
+    assert any(segment.distance_to(corner + (.04, .04)) < .02 for segment in joint)
+
+
+def test_robot_follows_chair_leg_row_even_with_a_farther_wall_visible():
+    legs = [(i*.5, 0., .035) for i in range(-3, 12)]
+    background = [(-5., -.75), (8., -.75)]
+    follower = RightWallFollower(WallSettings())
+    follower.state = 'following'
+    x, y, yaw = 0., .84, 0.
+    for step in range(100):
+        scan = scan_outline((x, y), yaw, background, legs=legs)
+        observed = observe_walls(scan, (0., 0., 0.), (0., 0., 0., 1.), .22, .80)
+        assert observed.virtual_links >= 2
+        speed, turn = follower.command(observed, yaw, step*.2, position=(x, y))
+        yaw += .2*turn
+        x += .2*speed*math.cos(yaw)
+        y += .2*speed*math.sin(yaw)
+
+    assert follower.state == 'following'
+    assert x > 2.6 and y == pytest.approx(.84, abs=.06)
+
+
+def test_virtual_wall_inside_the_safety_margin_stops_wall_following():
+    scan = scan_outline((0., 0.), 0., (), legs=((-0.20, -.24, .035), (.20, -.24, .035)))
+    observed = observe_walls(scan, (0., 0., 0.), (0., 0., 0., 1.), .22, .80)
+
+    assert observed.virtual_blocked
+    follower = RightWallFollower(WallSettings())
+    follower.state = 'following'
+    assert follower.command(observed, 0., 0.) == (0., 0.)

@@ -27,7 +27,8 @@ sudo apt-get install -y \
   ros-jazzy-ros-base ros-jazzy-turtlebot4-desktop ros-jazzy-turtlebot4-navigation \
   ros-jazzy-navigation2 ros-jazzy-nav2-bringup ros-jazzy-slam-toolbox \
   ros-jazzy-cv-bridge ros-jazzy-tf2-ros-py ros-jazzy-rmw-fastrtps-cpp \
-  ros-jazzy-rmw-cyclonedds-cpp ros-jazzy-rviz2 \
+  ros-jazzy-rmw-cyclonedds-cpp ros-jazzy-rviz2 ros-jazzy-rqt-image-view \
+  ros-jazzy-nav2-rotation-shim-controller ros-jazzy-irobot-create-msgs \
   python3-colcon-common-extensions python3-numpy python3-scipy python3-opencv \
   python3-yaml python3-pytest python3-setuptools
 /usr/bin/python3 -c 'import cv2; assert hasattr(cv2, "aruco"), "OpenCV aruco module missing"'

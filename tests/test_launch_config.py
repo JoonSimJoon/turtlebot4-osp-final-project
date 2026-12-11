@@ -28,8 +28,13 @@ def test_tuning_preserves_collision_pipeline_and_matches_speed_limits():
     assert result['collision_monitor']['ros__parameters']['cmd_vel_out_topic'] == 'cmd_vel'
     assert result['collision_monitor']['ros__parameters']['scan']['topic'] == '/laser'
     follow = result['controller_server']['ros__parameters']['FollowPath']
+    assert follow['plugin'] == 'nav2_rotation_shim_controller::RotationShimController'
+    assert follow['primary_controller'] == 'nav2_mppi_controller::MPPIController'
+    assert follow['vx_min'] == 0.
+    assert follow['rotate_to_heading_once'] is True
     smoother = result['velocity_smoother']['ros__parameters']
     assert smoother['max_velocity'] == [follow['vx_max'], 0.0, follow['wz_max']]
+    assert smoother['min_velocity'][0] == 0.
     assert follow['critics'] == ['CostCritic']
     for name in ('local_costmap', 'global_costmap'):
         config = result[name][name]['ros__parameters']
@@ -141,6 +146,15 @@ def test_unrecognized_vendor_tree_is_not_silently_modified():
     from tb4_mission.launch_config import replanning_tree
     with pytest.raises(ValueError, match='one rate-controlled'):
         replanning_tree('<root><ComputePathToPose/></root>')
+
+
+def test_forward_navigation_omits_only_backup_recovery():
+    import xml.etree.ElementTree as ET
+    from tb4_mission.launch_config import replanning_tree
+    source = '<root><RateController hz="1"><ComputePathToPose/></RateController><RoundRobin><Spin/><Wait/><BackUp backup_dist="0.30"/></RoundRobin></root>'
+    tree = ET.fromstring(replanning_tree(source, forward_only=True))
+    assert tree.find('.//BackUp') is None
+    assert tree.find('.//Spin') is not None and tree.find('.//Wait') is not None
 
 
 def test_velocity_interpolation_softens_acceleration_without_weakening_braking():

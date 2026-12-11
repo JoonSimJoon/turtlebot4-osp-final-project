@@ -12,6 +12,7 @@ from scipy import ndimage
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 
+from .corner_inspection import corner_viewpoints, right_angle_corners
 from .frontier import FrontierGoal, known_line_of_sight
 
 
@@ -21,6 +22,8 @@ class MappingPlan:
     frontier_cells: int
     reachable_cells: int
     candidate_count: int
+    corner_goals: tuple = ()
+    uninspected_corners: int = 0
 
 
 class StartPositionBlocked(ValueError):
@@ -115,7 +118,8 @@ def frontier_near(grid, x, y, radius=0.85):
 def plan_mapping(grid, robot_x, robot_y, *, robot_yaw=0.0, robot_radius=0.22,
                  standoff=0.35, min_cluster_cells=4, min_goal_distance=0.35,
                  max_cells=200000, blacklist=(), linear_speed=0.2,
-                 angular_speed=0.6, sensor_range=3.0, max_candidates=48):
+                 angular_speed=0.6, sensor_range=3.0, max_candidates=48,
+                 inspected_corners=None):
     """Rank safe viewpoints by occlusion-aware information / estimated seconds.
 
     The entire connected free component is searched, without a local distance
@@ -131,7 +135,8 @@ def plan_mapping(grid, robot_x, robot_y, *, robot_yaw=0.0, robot_radius=0.22,
         raise ValueError('Map too large for bounded mapping search')
     data = np.asarray(grid.data, dtype=np.int16).reshape(grid.height, grid.width)
     free = (data >= 0) & (data <= 25)
-    clearance = _distance(data < 65) * grid.resolution
+    occupied = data >= 65
+    clearance = _distance(~occupied) * grid.resolution
     safe = free & (clearance > robot_radius + math.sqrt(0.5) * grid.resolution)
     cx, cy = grid.world_to_cell(robot_x, robot_y)
     if not grid.inside(cx, cy):
@@ -150,16 +155,13 @@ def plan_mapping(grid, robot_x, robot_y, *, robot_yaw=0.0, robot_radius=0.22,
         raise ValueError('Reachable component exceeds mapping search limit')
     frontier = reachable & ndimage.binary_dilation(data < 0)
     frontier_count = int(np.count_nonzero(frontier))
-    if not frontier_count:
+    corners = right_angle_corners(grid, occupied, inspected_corners) if inspected_corners is not None else ()
+    if not frontier_count and not corners:
         return MappingPlan((), 0, count, 0)
-    groups, _ = ndimage.label(frontier, structure=np.ones((3, 3)))
-    sizes = np.bincount(groups.ravel())
     costs = _distances(reachable, (cy, cx), grid.resolution)
     unknown_clearance = _distance(free) * grid.resolution
-    near_frontier, closest = ndimage.distance_transform_edt(~frontier, return_indices=True)
     eligible = reachable & (unknown_clearance >= max(standoff, robot_radius +
                                                    math.sqrt(0.5)*grid.resolution))
-    eligible &= near_frontier * grid.resolution <= max(standoff, robot_radius) + 0.4
     yy, xx = np.indices(data.shape)
     eligible &= np.hypot(xx-cx, yy-cy) * grid.resolution >= min_goal_distance
     # Transform blacklist coordinates into the map lattice once (origins can rotate).
@@ -169,9 +171,17 @@ def plan_mapping(grid, robot_x, robot_y, *, robot_yaw=0.0, robot_radius=0.22,
         bx = (c*dx+s*dy)/grid.resolution - 0.5
         by = (-s*dx+c*dy)/grid.resolution - 0.5
         eligible &= np.hypot(xx-bx, yy-by)*grid.resolution > radius
+    corner_goals = corner_viewpoints(grid, corners, eligible, costs, (robot_x, robot_y),
+                                    robot_yaw, linear_speed, angular_speed)
+    if not frontier_count:
+        return MappingPlan((), 0, count, 0, corner_goals, len(corners))
+    groups, _ = ndimage.label(frontier, structure=np.ones((3, 3)))
+    sizes = np.bincount(groups.ravel())
+    near_frontier, closest = ndimage.distance_transform_edt(~frontier, return_indices=True)
+    eligible &= near_frontier * grid.resolution <= max(standoff, robot_radius) + 0.4
     rows, cols = np.nonzero(eligible)
     if not rows.size:
-        return MappingPlan((), frontier_count, count, 0)
+        return MappingPlan((), frontier_count, count, 0, corner_goals, len(corners))
     fy, fx = closest[:, rows, cols]
     group_ids = groups[fy, fx]
     keep = sizes[group_ids] >= min_cluster_cells
@@ -203,4 +213,4 @@ def plan_mapping(grid, robot_x, robot_y, *, robot_yaw=0.0, robot_radius=0.22,
         yaw = math.atan2(front_y-y, front_x-x)
         goals.append(FrontierGoal(x, y, yaw, distance, int(sizes[group_ids[i]]), score))
     return MappingPlan(tuple(sorted(goals, key=lambda g: g.score, reverse=True)),
-                       frontier_count, count, len(choices))
+                       frontier_count, count, len(choices), corner_goals, len(corners))

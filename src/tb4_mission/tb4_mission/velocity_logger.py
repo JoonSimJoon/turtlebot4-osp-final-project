@@ -1,12 +1,18 @@
-"""Read-only recording of the navigation velocity pipeline and odometry."""
+"""Read-only recording of navigation velocities, sensor timing and TF."""
 import csv
 import math
+import json
 from pathlib import Path
 import time
 
 import rclpy
 from geometry_msgs.msg import TwistStamped
 from nav_msgs.msg import Odometry, Path as NavigationPath
+from sensor_msgs.msg import LaserScan
+from std_msgs.msg import Header
+from rcl_interfaces.msg import Log
+from rclpy.time import Time
+from tf2_ros import Buffer, TransformException, TransformListener
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
@@ -16,6 +22,10 @@ class VelocityLogger(Node):
     def __init__(self):
         super().__init__('velocity_logger')
         self.declare_parameter('output_dir', str(Path.home() / 'tb4_results'))
+        for name, value in [('map_frame', 'map'), ('odom_frame', 'odom'), ('base_frame', 'base_link'),
+                            ('scan_topic', 'scan')]:
+            self.declare_parameter(name, value)
+        self.frames = [self.get_parameter(k).value for k in ('map_frame', 'odom_frame', 'base_frame')]
         directory = Path(self.get_parameter('output_dir').value)
         directory.mkdir(parents=True, exist_ok=True)
         # One file per launch; no publishers and no motor commands.
@@ -27,7 +37,33 @@ class VelocityLogger(Node):
         self.path_writer = csv.writer(self.path_stream)
         self.path_writer.writerow(['receive_unix_sec', 'frame', 'poses', 'length_m',
                                    'start_x', 'start_y', 'end_x', 'end_y'])
+        self.health_stream = (directory / 'sensor_tf.csv').open('w', newline='')
+        self.health_writer = csv.writer(self.health_stream)
+        self.health_writer.writerow(['receive_unix_sec', 'kind', 'frame', 'source_frame',
+                                     'stamp_sec', 'age_sec', 'x', 'y', 'z',
+                                     'roll_rad', 'pitch_rad', 'yaw_rad', 'received_count', 'status'])
+        self.sensor_latest = {}
+        self.safety_stream = (directory / 'robot_safety.csv').open('w', newline='')
+        self.safety_writer = csv.writer(self.safety_stream)
+        self.safety_writer.writerow(['receive_unix_sec', 'kind', 'source', 'detail_json'])
+        self.last_robot_state = {}
+        self.sensor_counts = {}
+        self.tf = Buffer()
+        self.tf_listener = TransformListener(self.tf, self)
         self.subscribers = []
+        self.subscribers.append(self.create_subscription(Log, 'rosout', self.record_rosout, 100))
+        try:
+            from irobot_create_msgs.msg import HazardDetectionVector, WheelStatus
+            from rosidl_runtime_py.convert import message_to_ordereddict
+            self.robot_message_dict = message_to_ordereddict
+            for topic, kind in [('hazard_detection', HazardDetectionVector), ('wheel_status', WheelStatus)]:
+                self.subscribers.append(self.create_subscription(
+                    kind, topic, lambda msg, topic=topic: self.record_robot_state(msg, topic),
+                    qos_profile_sensor_data))
+        except ImportError:
+            self.safety_writer.writerow([time.time(), 'unavailable', 'irobot_create_msgs',
+                json.dumps({'reason': 'Install ros-jazzy-irobot-create-msgs for hazard and wheel telemetry'})])
+            self.get_logger().warning('Create3 hazard/wheel telemetry unavailable: install ros-jazzy-irobot-create-msgs; ROS warnings will still be recorded')
         for topic in ('cmd_vel_nav', 'cmd_vel_smoothed', 'cmd_vel'):
             self.subscribers.append(self.create_subscription(
                 TwistStamped, topic, lambda msg, name=topic: self.record(msg, name),
@@ -36,20 +72,89 @@ class VelocityLogger(Node):
             Odometry, 'odom', lambda msg: self.record(msg, 'odom'), qos_profile_sensor_data))
         self.subscribers.append(self.create_subscription(
             NavigationPath, 'plan', self.record_path, qos_profile_sensor_data))
+        self.subscribers.append(self.create_subscription(
+            LaserScan, self.get_parameter('scan_topic').value,
+            lambda msg: self.sensor_header(msg, 'scan'), qos_profile_sensor_data))
+        # Reuse the detector's camera reception; never receive a second full RGB stream.
+        self.subscribers.append(self.create_subscription(
+            Header, 'mission/camera_header', lambda header: self.record_header(header, 'image'),
+            qos_profile_sensor_data))
+        self.create_timer(1.0, self.record_health)
         self.create_timer(1.0, self.flush)
         self.flush()
         self.get_logger().info(f'Velocity trace: {directory / "velocity.csv"}')
+        self.get_logger().info(f'Sensor and TF trace (1 Hz): {directory / "sensor_tf.csv"}')
 
     def record(self, message, topic):
         velocity = message.twist.twist if topic == 'odom' else message.twist
         stamp = message.header.stamp
         self.writer.writerow([time.time(), time.monotonic(), stamp.sec + stamp.nanosec * 1e-9,
                               topic, velocity.linear.x, velocity.angular.z])
+        if topic == 'odom':
+            self.sensor_header(message, 'odom')
 
     def destroy_node(self):
         self.stream.close()
         self.path_stream.close()
+        self.health_stream.close()
+        self.safety_stream.close()
         return super().destroy_node()
+
+    def record_rosout(self, message):
+        # Preserve base/transport warnings, including BACKUP_LIMIT, without
+        # recording this logger's own warnings recursively.
+        if message.level >= Log.WARN and message.name != self.get_name():
+            self.safety_writer.writerow([time.time(), 'rosout', message.name,
+                json.dumps({'level': message.level, 'message': message.msg})])
+
+    def record_robot_state(self, message, topic):
+        now = time.monotonic()
+        signature = tuple((h.type, h.header.frame_id) for h in message.detections) if topic == 'hazard_detection' else None
+        previous, stamp = self.last_robot_state.get(topic, (None, -math.inf))
+        if signature == previous and now-stamp < 0.5:
+            return
+        self.last_robot_state[topic] = (signature, now)
+        try:
+            payload = json.dumps(self.robot_message_dict(message), allow_nan=False)
+        except (ValueError, TypeError) as exc:
+            payload = json.dumps({'error': str(exc)})
+        self.safety_writer.writerow([time.time(), topic, topic, payload])
+
+    def sensor_header(self, message, key):
+        self.record_header(message.header, key)
+
+    def record_header(self, header, key):
+        self.sensor_latest[key] = header
+        self.sensor_counts[key] = self.sensor_counts.get(key, 0) + 1
+
+    @staticmethod
+    def angles(q):
+        return (math.atan2(2*(q.w*q.x+q.y*q.z), 1-2*(q.x*q.x+q.y*q.y)),
+                math.asin(max(-1., min(1., 2*(q.w*q.y-q.z*q.x)))),
+                math.atan2(2*(q.w*q.z+q.x*q.y), 1-2*(q.y*q.y+q.z*q.z)))
+
+    def record_health(self):
+        now = self.get_clock().now().nanoseconds*1e-9
+        for key in ('scan', 'image', 'odom'):
+            header = self.sensor_latest.get(key)
+            stamp = header.stamp.sec + header.stamp.nanosec*1e-9 if header else None
+            self.health_writer.writerow([time.time(), key, header.frame_id if header else '', '',
+                stamp, now-stamp if stamp is not None else '', '', '', '', '', '', '',
+                self.sensor_counts.get(key, 0), 'received' if header else 'missing'])
+        scan = self.sensor_latest.get('scan')
+        pairs = [(self.frames[1], self.frames[2]), (self.frames[0], self.frames[2])]
+        if scan:
+            pairs += [(f, scan.frame_id) for f in self.frames]
+        for target, source in pairs:
+            try:
+                transform = self.tf.lookup_transform(target, source, Time())
+                stamp = transform.header.stamp.sec + transform.header.stamp.nanosec*1e-9
+                p, q = transform.transform.translation, transform.transform.rotation
+                self.health_writer.writerow([time.time(), 'tf', target, source, stamp,
+                    now-stamp if stamp else 0., p.x, p.y, p.z, *self.angles(q), '', 'ok'])
+            except TransformException as exc:
+                self.health_writer.writerow([time.time(), 'tf', target, source, '', '',
+                    '', '', '', '', '', '', '', str(exc)])
 
     def record_path(self, message):
         positions = [p.pose.position for p in message.poses]
@@ -61,6 +166,8 @@ class VelocityLogger(Node):
     def flush(self):
         self.stream.flush()
         self.path_stream.flush()
+        self.health_stream.flush()
+        self.safety_stream.flush()
 
 
 def main(args=None):

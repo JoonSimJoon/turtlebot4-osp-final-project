@@ -83,8 +83,153 @@ def test_mapping_launch_writes_profile_without_starting_ros_processes(tmp_path, 
     assert tree_path == tmp_path/'config/navigation.xml'
     actual = ET.parse(tree_path).getroot()
     original = ET.parse(tmp_path/'config/navigation-original.xml').getroot()
+    assert actual.find('.//BackUp') is None
+    for parent in original.iter():
+        for child in list(parent):
+            if child.tag == 'BackUp':
+                parent.remove(child)
     assert float(actual.find('.//RateController').get('hz')) == pytest.approx(1./3.)
     actual.find('.//RateController').set('hz', original.find('.//RateController').get('hz'))
     assert ET.tostring(actual) == ET.tostring(original)
     assert controller['controller_frequency'] == 20.0
     assert nav['collision_monitor']['ros__parameters']['FootprintApproach']['enabled']
+
+
+@pytest.mark.parametrize('mode,mapping,markers,rviz,camera,expected', [
+    ('slam','false','true','true','true',True),
+    ('slam','false','true','true','false',False),
+    ('explore','false','false','true','false',False),
+    ('explore','false','false','true','true',True),
+    ('explore','true','false','true','true',False),
+    ('explore','false','false','false','true',False),
+    ('slam','false','false','true','true',False),
+])
+def test_single_optional_rviz_camera_and_no_separate_rqt_process(
+        tmp_path, monkeypatch, mode, mapping, markers, rviz, camera, expected):
+    import yaml
+    from launch import LaunchContext
+    from launch.utilities import perform_substitutions
+    from launch_ros.actions import Node
+    monkeypatch.setenv('ROS_DISTRO', 'jazzy')
+    installed_share = mission_launch.get_package_share_directory
+    monkeypatch.setattr(mission_launch, 'get_package_share_directory',
+                        lambda name: str(ROOT/'src/tb4_mission') if name == 'tb4_mission'
+                        else installed_share(name))
+    context = LaunchContext()
+    for action in mission_launch.generate_launch_description().entities:
+        if isinstance(action, DeclareLaunchArgument):
+            context.launch_configurations[action.name] = perform_substitutions(context, action.default_value)
+    context.launch_configurations.update(mode=mode, mapping_only=mapping,
+        marker_detection=markers, rviz=rviz, camera_view=camera,
+        output_dir=str(tmp_path), image_topic='custom/image', map_frame='custom_map', scan_topic='custom/scan')
+    actions = mission_launch.launch_setup(context)
+    viewers = [a for a in actions if isinstance(a, Node) and a.node_package == 'rqt_image_view']
+    assert not viewers
+    if rviz == 'true':
+        manager = yaml.safe_load((tmp_path/'config/mission.rviz').read_text())['Visualization Manager']
+        pins = next(d for d in manager['Displays'] if d['Class'] == 'rviz_default_plugins/MarkerArray')
+        assert pins['Enabled'] and pins['Topic']['Value'] == '/mission/markers'
+        images = [d for d in manager['Displays'] if d['Class'] == 'rviz_default_plugins/Image']
+        assert sum(d['Enabled'] for d in images) == int(expected)
+        assert manager['Global Options']['Frame Rate'] == (30 if expected else 10)
+        raw = next(d for d in images if d['Name'] == 'Camera Raw')
+        assert not raw['Enabled'] and raw['Topic']['Value'] == '/custom/image'
+        assert manager['Global Options']['Fixed Frame'] == 'custom_map'
+        assert next(d for d in manager['Displays'] if d['Name'] == 'LiDAR')['Topic']['Value'] == '/custom/scan'
+    else:
+        assert not [a for a in actions if isinstance(a, Node) and a.node_package == 'rviz2']
+
+
+def test_surface_profile_adds_a_wave_controller_to_nav2(tmp_path, monkeypatch):
+    import yaml
+    from launch import LaunchContext
+    from launch.events.process import ProcessExited
+    from launch.utilities import perform_substitutions
+    from launch_ros.actions import Node
+
+    monkeypatch.setenv('ROS_DISTRO', 'jazzy')
+    share = mission_launch.get_package_share_directory
+    monkeypatch.setattr(mission_launch, 'get_package_share_directory',
+                        lambda name: str(ROOT/'src/tb4_mission') if name == 'tb4_mission' else share(name))
+    nodes = {}
+
+    def capture_node(**kwargs):
+        nodes[kwargs['name']] = kwargs
+        return Node(**kwargs)
+
+    monkeypatch.setattr(mission_launch, 'Node', capture_node)
+    context = LaunchContext()
+    for action in mission_launch.generate_launch_description().entities:
+        if isinstance(action, DeclareLaunchArgument):
+            context.launch_configurations[action.name] = perform_substitutions(context, action.default_value)
+    context.launch_configurations.update(mode='explore', rviz='true', surface_view='true',
+                                         output_dir=str(tmp_path/'surface'))
+    mission_launch.launch_setup(context)
+    profile = tmp_path/'surface/config/surface_nav.yaml'
+    assert str(profile) in nodes['explorer']['parameters']
+    assert nodes['explorer']['parameters'][-1]['approach_markers'] is False
+    assert nodes['marker_detector']['parameters'][-1]['verify_on_arrival'] is False
+    params = yaml.safe_load(profile.read_text())['explorer']['ros__parameters']
+    assert params['surface_view'] and params['preferred_goal_distance'] == 1.75
+    context.launch_configurations.update(surface_view='false', output_dir=str(tmp_path/'baseline'))
+    mission_launch.launch_setup(context)
+    assert not (tmp_path/'baseline/config/surface_nav.yaml').exists()
+    assert str(profile) not in nodes['explorer']['parameters']
+    assert nodes['explorer']['parameters'][-1]['approach_markers'] is False
+    assert nodes['marker_detector']['parameters'][-1]['verify_on_arrival'] is False
+    for path, enabled in [('baseline', False), ('surface', True)]:
+        rviz = yaml.safe_load((tmp_path/path/'config/mission.rviz').read_text())
+        wave = next(d for d in rviz['Visualization Manager']['Displays'] if d['Name'] == 'Surface Exploration Path')
+        assert wave['Enabled'] == enabled and wave['Topic']['Value'] == '/mission/wave_path'
+    def nav2(path):
+        config = yaml.safe_load((tmp_path/path/'config/nav2.yaml').read_text())
+        config['bt_navigator']['ros__parameters'].pop('default_nav_to_pose_bt_xml')
+        return config
+    surface = nav2('surface')
+    controllers = surface['controller_server']['ros__parameters']
+    assert controllers['controller_plugins'].pop() == 'SurfaceWave'
+    wave_controller = controllers.pop('SurfaceWave')
+    assert wave_controller['use_collision_detection'] and not wave_controller['allow_reversing']
+    assert nav2('baseline') == surface
+    context.launch_configurations.update(visual_coverage='true', target_count='32',
+                                         output_dir=str(tmp_path/'visual'))
+    mission_launch.launch_setup(context)
+    assert nodes['explorer']['parameters'][-1]['visual_coverage'] is True
+    assert {'target_count': 32} in nodes['explorer']['parameters']
+    assert nodes['marker_detector']['parameters'][-1]['verify_on_arrival'] is False
+    assert nav2('baseline') == nav2('visual')
+    rviz = yaml.safe_load((tmp_path/'visual/config/mission.rviz').read_text())
+    displays = {d['Name']: d for d in rviz['Visualization Manager']['Displays']}
+    assert displays['Visual Coverage']['Enabled']
+    assert not displays['Surface Exploration Path']['Enabled']
+    context.launch_configurations['visual_coverage'] = 'false'
+    context.launch_configurations.update(right_wall='true', camera_view='true',
+                                         output_dir=str(tmp_path/'right_wall'))
+    actions = mission_launch.launch_setup(context)
+    assert nodes['explorer']['parameters'][-1]['right_wall'] is True
+    profile = tmp_path/'right_wall/config/right_wall.yaml'
+    assert str(profile) in nodes['explorer']['parameters']
+    wall_profile = yaml.safe_load(profile.read_text())['explorer']['ros__parameters']
+    assert wall_profile['wall_approach_distance_m'] == .85
+    assert wall_profile['wall_follow_speed_m_s'] == .14
+    assert wall_profile['wall_target_distance_m'] == .80
+    assert wall_profile['wall_search_max_deg'] == 110.
+    assert nodes['marker_detector']['parameters'][-1]['verify_on_arrival'] is False
+    assert nodes['marker_camera']['arguments'] == ['/mission/marker_image']
+    viewer = next(a for a in actions if isinstance(a, Node) and a.node_package == 'rqt_image_view')
+    handler = actions[0].event_handler
+    closed = ProcessExited(action=viewer, name='marker_camera', cmd=[], cwd=None, env=None, pid=123, returncode=0)
+    assert not handler.handle(closed, context)
+    assert not (tmp_path/'right_wall/failure.json').exists()
+    rviz = yaml.safe_load((tmp_path/'right_wall/config/mission.rviz').read_text())
+    detection = next(d for d in rviz['Visualization Manager']['Displays'] if d['Name'] == 'ArUco Detection')
+    assert not detection['Enabled']
+    assert nav2('right_wall') == nav2('baseline')
+    context.launch_configurations.update(rviz='false', output_dir=str(tmp_path/'right_wall_headless'))
+    actions = mission_launch.launch_setup(context)
+    assert not [a for a in actions if isinstance(a, Node) and a.node_package == 'rqt_image_view']
+    context.launch_configurations['right_wall'] = 'false'
+    context.launch_configurations.update(approach_markers='true', output_dir=str(tmp_path/'approach'))
+    mission_launch.launch_setup(context)
+    assert nodes['explorer']['parameters'][-1]['approach_markers'] is True
+    assert nodes['marker_detector']['parameters'][-1]['verify_on_arrival'] is True

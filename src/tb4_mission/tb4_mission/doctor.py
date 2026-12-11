@@ -7,11 +7,13 @@ import time
 
 
 def main(args=None):
+    import cv2
     import rclpy
+    from cv_bridge import CvBridge, CvBridgeError
     from rclpy.node import Node
     from rclpy.qos import qos_profile_sensor_data, QoSProfile, DurabilityPolicy
     from rclpy.time import Time
-    from sensor_msgs.msg import CameraInfo, Image, LaserScan
+    from sensor_msgs.msg import CameraInfo, CompressedImage, Image, LaserScan
     from nav_msgs.msg import OccupancyGrid, Odometry
     from tf2_ros import Buffer, TransformListener, TransformException
 
@@ -37,12 +39,15 @@ def main(args=None):
             self.buffer = Buffer()
             self.listener = TransformListener(self.buffer, self)
             self.subscriptions_keep = []
+            self.bridge = CvBridge()
             streams = [('scan', LaserScan, options.scan_topic), ('odom', Odometry, 'odom')]
             if options.camera:
-                streams += [('image', Image, options.image_topic), ('camera_info', CameraInfo, options.camera_info_topic)]
+                compressed = options.image_topic.endswith('/compressed')
+                streams += [('image', CompressedImage if compressed else Image, options.image_topic),
+                            ('camera_info', CameraInfo, options.camera_info_topic)]
             for key, kind, topic in streams:
                 self.subscriptions_keep.append(self.create_subscription(
-                    kind, topic, lambda msg, k=key: self.received.update({k: (time.monotonic(), msg)}), qos_profile_sensor_data))
+                    kind, topic, lambda msg, k=key: self.record(k, msg), qos_profile_sensor_data))
             if options.navigation:
                 self.subscriptions_keep.append(self.create_subscription(
                     OccupancyGrid, 'map', lambda msg: self.received.update({'map': (time.monotonic(), msg)}),
@@ -56,6 +61,15 @@ def main(args=None):
                 from nav2_msgs.action import NavigateToPose, Spin
                 self.nav_client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
                 self.spin_client = ActionClient(self, Spin, 'spin')
+
+        def record(self, key, message):
+            if isinstance(message, CompressedImage):
+                try:
+                    height, width = self.bridge.compressed_imgmsg_to_cv2(message, 'mono8').shape
+                except (CvBridgeError, cv2.error, ValueError):
+                    return
+                message = Image(header=message.header, width=width, height=height)
+            self.received[key] = (time.monotonic(), message)
 
         def checks(self):
             now = time.monotonic()

@@ -9,7 +9,9 @@ explorer:
     frontier_standoff: 0.35
     min_goal_distance: 0.35
     preferred_goal_distance: 1.0
-    observation_move_distance: 0.8
+    observation_move_distance: 3.0
+    marker_verify_sec: 3.0
+    marker_retry_sec: 30.0
     coverage_spacing: 1.0
     coverage_observation_radius: 1.2
     goal_timeout_sec: 70.0
@@ -30,7 +32,9 @@ explorer:
     spin_timeout_sec: 40.0
 marker_detector:
   ros__parameters:
-    processing_hz: 5.0
+    save_detection_images: true
+    visualization_hz: 30.0
+    processing_hz: 30.0
     sync_tolerance_sec: 0.15
     sensor_max_age_sec: 1.5
     confirmations: 3

@@ -450,3 +450,55 @@ def find_coverage_goal(grid, robot_x, robot_y, *, observed=(),
     # A thin corridor may fall between lattice samples. Keep this fallback bounded
     # and nearest-first so isolated unsampled reachable pockets remain visitable.
     return select(sorted(reachable, key=reachable.get)[::max(1, len(reachable) // 2000)])
+
+
+def find_marker_approach(grid, robot_x, robot_y, target_x, target_y, *,
+                         context=None, robot_radius=.22, blacklist=(), standoff=1.2,
+                         surface_normal=None):
+    """Find a reachable, near-perpendicular view on the observed side of a surface.
+
+    The marker itself may be an occupied wall cell. Require a known-free sight
+    line up to 0.25 m before it, leaving the supporting surface intact.
+    """
+    if not all(math.isfinite(v) for v in (target_x, target_y, standoff)) or standoff <= 0:
+        raise ValueError('Invalid marker approach position')
+    if surface_normal is not None:
+        nx, ny = surface_normal
+        norm = math.hypot(nx, ny)
+        if not math.isfinite(norm) or norm < 1e-6:
+            raise ValueError('Invalid marker surface normal')
+        nx, ny = nx/norm, ny/norm
+    min_incidence = math.cos(math.radians(20))
+    context = context or planning_context(grid, robot_x, robot_y, robot_radius=robot_radius)
+    grid = context.grid
+    radius = math.ceil(robot_radius/grid.resolution) + 1
+    disk = [(dx, dy) for dx in range(-radius, radius+1) for dy in range(-radius, radius+1)
+            if math.hypot(dx, dy)*grid.resolution <= robot_radius + math.sqrt(.5)*grid.resolution]
+    best = None
+    for index, distance in context.reachable.items():
+        x, y = grid.cell_to_world(index % grid.width, index // grid.width)
+        separation = math.hypot(target_x-x, target_y-y)
+        if not .9 <= separation <= 1.5:
+            continue
+        incidence = 1.
+        if surface_normal is not None:
+            incidence = ((x-target_x)*nx+(y-target_y)*ny)/separation
+            if incidence < min_incidence:
+                continue
+        elif math.hypot(x-robot_x, y-robot_y) < .35:
+            continue
+        if any(math.hypot(x-bx, y-by) <= r for bx, by, r in blacklist):
+            continue
+        cx, cy = index % grid.width, index // grid.width
+        if any(not grid.inside(cx+dx, cy+dy) or
+               not 0 <= grid.data[(cy+dy)*grid.width+cx+dx] <= 25 for dx, dy in disk):
+            continue
+        end_x = target_x + (x-target_x)*(.25/separation)
+        end_y = target_y + (y-target_y)*(.25/separation)
+        if not known_line_of_sight(grid, x, y, end_x, end_y):
+            continue
+        score = distance*grid.resolution + 2*abs(separation-standoff) + 12*(1-incidence)
+        if best is None or score < best[0]:
+            best = (score, FrontierGoal(x, y, math.atan2(target_y-y, target_x-x),
+                                       distance*grid.resolution, 0, 1/(1+score)))
+    return best[1] if best else None

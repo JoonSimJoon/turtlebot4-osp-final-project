@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from tb4_mission.frontier import GridMap, inflated_free, reachable_distances
+from tb4_mission.corner_inspection import corner_visible, right_angle_corners
 from tb4_mission.fast_frontier import (plan_mapping, visible_unknown_area, StartPositionBlocked,
                                       frontier_near, _distances)
 
@@ -109,3 +110,37 @@ def test_heading_cost_prefers_forward_symmetric_frontier():
     assert right.goals and left.goals
     assert right.goals[0].x > 4.25
     assert left.goals[0].x < 4.25
+
+
+@pytest.mark.parametrize('attached', [False, True])
+def test_corner_goals_include_boxes_and_wall_pillars_and_skip_inspected(attached):
+    data = np.zeros((90, 100), dtype=int)
+    data[36:49, 48:60] = 100
+    if attached:
+        data[:, 60:63] = 100
+    grid = make_grid(data, resolution=.05, origin=(3., -2., .4))
+    robot = grid.cell_to_world(25, 36)
+    plan = plan_mapping(grid, *robot, inspected_corners=())
+    assert not plan.goals and plan.frontier_cells == 0
+    assert plan.corner_goals
+    corner = grid.cell_to_world(48, 36)
+    goal = next(g for g in plan.corner_goals if math.dist(g.corner, corner) < .1)
+    assert .50 <= math.dist((goal.x, goal.y), goal.corner) <= .90
+    assert corner_visible(grid, (goal.x, goal.y), goal.corner)
+    cx, cy = grid.world_to_cell(goal.x, goal.y)
+    assert inflated_free(grid, .22)[cy * grid.width + cx]
+    replanned = plan_mapping(grid, *robot, inspected_corners=(goal.corner,))
+    assert all(math.dist(g.corner, goal.corner) > .18 for g in replanned.corner_goals)
+
+
+def test_corner_detector_rejects_straight_walls_and_planner_respects_visibility_and_reachability():
+    data = np.zeros((90, 100), dtype=int)
+    data[:, 40] = 100
+    grid = make_grid(data, resolution=.05)
+    assert right_angle_corners(grid, data >= 65, ()) == []
+    data[34:51, 51:68] = 100
+    grid = make_grid(data, resolution=.05)
+    corner = grid.cell_to_world(51, 34)
+    assert not corner_visible(grid, grid.cell_to_world(32, 34), corner)
+    plan = plan_mapping(grid, *grid.cell_to_world(30, 34), inspected_corners=())
+    assert plan.uninspected_corners == 4 and not plan.corner_goals
