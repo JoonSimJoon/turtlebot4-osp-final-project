@@ -228,9 +228,9 @@ def test_right_corner_view_waits_until_the_recess_is_visible():
     coverage = VisualCoverage()
     coverage.set_camera_info(SimpleNamespace(width=1280, height=720,
         k=[806., 0., 639.5, 0., 806., 359.5, 0., 0., 1.], d=[], distortion_model='plumb_bob'))
-    options = dict(standoff=.8, robot_radius=.22, attempted=set(), max_angle=math.radians(75))
+    options = dict(standoff=.8, robot_radius=.22, speed=.12, rate=.30, time_budget=60.)
     assert coverage.right_corner_view(grid, 2.60, 3.22, 0., **options) is None
-    assert coverage.right_corner_view(grid, 2.85, 3.22, 0., **dict(options, max_angle=.2)) is None
+    assert coverage.right_corner_view(grid, 2.85, 3.22, 0., **dict(options, time_budget=25.)) is None
     plan = coverage.right_corner_view(grid, 2.85, 3.22, 0., **options)
     assert plan.lead > .6 and plan.entry == pytest.approx(.52)
     assert plan.angle > 0. and len(plan.patches) >= 2

@@ -203,16 +203,23 @@ def test_surface_profile_adds_a_wave_controller_to_nav2(tmp_path, monkeypatch):
     assert displays['Visual Coverage']['Enabled']
     assert not displays['Surface Exploration Path']['Enabled']
     context.launch_configurations['visual_coverage'] = 'false'
-    context.launch_configurations.update(right_wall='true', camera_view='true',
+    context.launch_configurations.update(right_wall='true', camera_view='true', camera_calibration_scale='0.96',
                                          output_dir=str(tmp_path/'right_wall'))
     actions = mission_launch.launch_setup(context)
     assert nodes['explorer']['parameters'][-1]['right_wall'] is True
+    assert nodes['explorer']['parameters'][-1]['camera_calibration_scale'] == .96
+    assert nodes['marker_detector']['parameters'][-1]['camera_calibration_scale'] == .96
     profile = tmp_path/'right_wall/config/right_wall.yaml'
     assert str(profile) in nodes['explorer']['parameters']
     wall_profile = yaml.safe_load(profile.read_text())['explorer']['ros__parameters']
     assert wall_profile['wall_approach_distance_m'] == .85
     assert wall_profile['wall_follow_speed_m_s'] == .14
-    assert wall_profile['wall_target_distance_m'] == .80
+    assert wall_profile['wall_straight_follow_speed_m_s'] == .20
+    assert wall_profile['wall_min_distance_m'] == .60
+    assert wall_profile['wall_max_distance_m'] == .72
+    assert wall_profile['wall_target_distance_m'] == .66
+    assert wall_profile['wall_corner_standoff_m'] == .48
+    assert wall_profile['wall_front_arc_start_distance_m'] == .76
     assert wall_profile['wall_search_max_deg'] == 110.
     assert nodes['marker_detector']['parameters'][-1]['verify_on_arrival'] is False
     assert nodes['marker_camera']['arguments'] == ['/mission/marker_image']

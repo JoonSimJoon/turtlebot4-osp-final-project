@@ -1,5 +1,6 @@
 """Verify the read-only recorder with actual ROS messages, on an isolated domain."""
 import csv
+import json
 import os
 import time
 import pytest
@@ -101,10 +102,15 @@ def test_sensor_health_reports_missing_stale_data_and_lidar_height(tmp_path):
         node = VelocityLogger()
         assert all(s.msg_type.__name__ != 'Image' for s in node.subscriptions)
         node.record_health()  # No data: distinguish missing sensors from failed TF.
+        stamp = int(node.get_clock().now().nanoseconds*1e-9)
+        previous_scan = LaserScan()
+        previous_scan.header.frame_id = 'laser'
+        previous_scan.header.stamp.sec = stamp - 6
+        node.sensor_header(previous_scan, 'scan')
+        node.sensor_receive_times['scan'] -= 3.
         scan = LaserScan()
         scan.header.frame_id = 'laser'
-        scan.header.stamp.sec = int(node.get_clock().now().nanoseconds*1e-9) - 3
-        node.sensor_header(scan, 'scan')
+        scan.header.stamp.sec = stamp - 3
         node.sensor_header(scan, 'scan')
         header = Header()
         header.frame_id, header.stamp = 'camera', scan.header.stamp
@@ -134,6 +140,12 @@ def test_sensor_health_reports_missing_stale_data_and_lidar_height(tmp_path):
         assert float(lidar['z']) == pytest.approx(-.11)
         assert float(lidar['roll_rad']) == float(lidar['pitch_rad']) == 0.
         assert any(r['kind'] == 'tf' and r['status'] != 'ok' for r in rows)
+        with (tmp_path/'robot_safety.csv').open() as stream:
+            gaps = [row for row in csv.DictReader(stream) if row['kind'] == 'sensor_receive_gap']
+        assert len(gaps) == 1 and gaps[0]['source'] == 'scan'
+        gap = json.loads(gaps[0]['detail_json'])
+        assert gap['receive_gap_sec'] == pytest.approx(3., abs=.02)
+        assert gap['stamp_gap_sec'] == 3.
     finally:
         if node is not None:
             node.destroy_node()
@@ -141,7 +153,6 @@ def test_sensor_health_reports_missing_stale_data_and_lidar_height(tmp_path):
 
 
 def test_robot_warnings_are_saved_without_recursing_into_own_logger(tmp_path):
-    import json
     from rcl_interfaces.msg import Log
     rclpy.init(args=['--ros-args', '-p', f'output_dir:={tmp_path}'])
     node = None

@@ -1,6 +1,7 @@
 """TurtleBot4 Jazzy: installed vendor stack plus assignment mission nodes."""
 from datetime import datetime
 import json
+import math
 import os
 from pathlib import Path
 
@@ -65,6 +66,10 @@ def launch_setup(context):
     frames = dict(map_frame=value('map_frame'), odom_frame=value('odom_frame'), base_frame=value('base_frame'))
     scan = '/' + value('scan_topic').lstrip('/')
     shared = dict(use_sim_time=simulated, output_dir=str(output), scan_topic=scan, **frames)
+    calibration_scale = float(value('camera_calibration_scale'))
+    if not math.isfinite(calibration_scale) or calibration_scale <= 0.0:
+        raise ValueError('camera_calibration_scale must be finite and positive')
+    camera = dict(camera_info_topic=value('camera_info_topic'), camera_calibration_scale=calibration_scale)
     actions = []
 
     def read_config(name):
@@ -131,7 +136,7 @@ def launch_setup(context):
     if markers_enabled:
         actions.append(Node(package='tb4_mission', executable='marker_detector', name='marker_detector',
                             parameters=[str(package / 'config' / 'mission.yaml'), shared,
-                                        {'image_topic': value('image_topic'), 'camera_info_topic': value('camera_info_topic'),
+                                        {**camera, 'image_topic': value('image_topic'),
                                          'verify_on_arrival': approach_markers}],
                             output='screen'))
     if mode == 'explore':
@@ -154,7 +159,7 @@ def launch_setup(context):
                                          'mapping_only': mapping_only,
                                          'visual_coverage': visual_coverage,
                                          'right_wall': right_wall,
-                                         'camera_info_topic': value('camera_info_topic'),
+                                         **camera,
                                          'approach_markers': approach_markers,
                                          'mapping_linear_speed': float(value('max_linear_speed')),
                                          'mapping_angular_speed': float(value('max_angular_speed')),
@@ -212,6 +217,7 @@ def generate_launch_description():
         'mapping_only': 'false', 'camera_view': 'false', 'surface_view': 'false',
         'visual_coverage': 'false', 'right_wall': 'false', 'approach_markers': 'false', 'target_count': '',
         'image_topic': 'oakd/rgb/preview/image_raw', 'camera_info_topic': 'oakd/rgb/preview/camera_info',
+        'camera_calibration_scale': '1.0',
         'scan_topic': 'scan', 'map_frame': 'map', 'odom_frame': 'odom', 'base_frame': 'base_link',
         'slam_odom_frame': 'mission_odom', 'max_linear_speed': '0.20', 'max_angular_speed': '0.60',
         'path_replan_interval_sec': '3.0',

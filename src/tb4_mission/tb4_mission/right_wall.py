@@ -17,20 +17,31 @@ def wrap_angle(angle):
 
 @dataclass(frozen=True)
 class WallSettings:
-    approach_speed_m_s: float = .18
+    approach_speed_m_s: float = .20
     follow_speed_m_s: float = .14
+    straight_follow_speed_m_s: float = .20
     approach_distance_m: float = .85
     corner_distance_m: float = .72
-    target_distance_m: float = .80
+    front_arc_start_distance_m: float = .76
+    corner_standoff_m: float = .48
+    outside_min_distance_m: float = .38
+    outside_max_distance_m: float = .46
+    min_distance_m: float = .60
+    max_distance_m: float = .72
+    target_distance_m: float = .66
     max_turn_rad_s: float = .30
     leg_gap_m: float = .55
     search_max_deg: float = 110.
     alignment_timeout_sec: float = 30.
-    corner_view_budget_sec: float = 30.
+    corner_view_budget_sec: float = 60.
 
     def __post_init__(self):
         if not all(math.isfinite(value) and value > 0. for value in vars(self).values()):
             raise ValueError('Right-wall settings must be finite and positive')
+        if self.min_distance_m >= self.max_distance_m:
+            raise ValueError('Minimum wall distance must be smaller than maximum wall distance')
+        if not self.outside_min_distance_m < self.outside_max_distance_m <= self.min_distance_m:
+            raise ValueError('Outside corner band must be ordered and within straight wall spacing')
         if self.search_max_deg >= 180.:
             raise ValueError('Right-wall search angle must be less than 180 degrees')
 
@@ -50,6 +61,8 @@ class WallObservation:
     virtual_links: int = 0
     virtual_blocked: bool = False
     rotation_clear: bool = True
+    protruding_side: bool = False
+    virtual_side: bool = False
 
 
 @dataclass
@@ -65,9 +78,7 @@ class CornerCameraView:
     frames: int = 0
     phase_started: float = 0.
 
-    @staticmethod
-    def estimated_seconds(angle, rate):
-        return 2.*angle/rate + 4.
+    required_frames = 3
 
     @property
     def target_heading(self):
@@ -94,7 +105,7 @@ class CornerCameraView:
                     self.capture_stamp = ros_time
                 return 0.
         elif self.phase == 'observing':
-            if now-self.phase_started < 1.2 and (self.frames < 3 or now-self.phase_started < .6):
+            if now-self.phase_started < 1.2 and (self.frames < self.required_frames or now-self.phase_started < .6):
                 return 0.
             self.phase, self.phase_started = 'returning', now
             return 0.
@@ -129,6 +140,18 @@ class RecessInspection:
     camera_seconds: float = 0.
     rejoin_started: float = 0.
     blocked_since: float | None = None
+    paused_seconds: float = 0.
+    failure: str | None = None
+
+    def resume(self, now, pause_started, ros_time):
+        self.paused_seconds += now-pause_started
+        if self.camera is not None and self.camera.phase == 'observing':
+            self.camera.capture_stamp = ros_time
+            self.camera.frames = 0
+            self.camera.phase_started = now-self.paused_seconds
+
+    def elapsed(self, now):
+        return now-self.started-self.paused_seconds
 
     @property
     def entry_heading(self):
@@ -151,17 +174,19 @@ class RecessInspection:
         x, y, heading, length = self._leg()
         return length-(position[0]-x)*math.cos(heading)-(position[1]-y)*math.sin(heading)
 
-    def _rejoin(self, now):
+    def _rejoin(self, now, failure=None):
         self.phase, self.rejoin_started = 'rejoining', now
+        self.failure = failure
 
     def _turn(self, error):
         return max(-self.rate, min(self.rate, 1.5*error))
 
     def command(self, position, yaw, now, ros_time, *, linear_stopped, stopped, rotation_clear, drive_clear):
+        now -= self.paused_seconds
         tolerance = math.radians(5.)
         if self.phase in ('lead_in', 'turning_in', 'entering'):
             if now-self.started >= (self.lead+self.entry)/self.speed+math.pi/(2*self.rate)+6.:
-                self._rejoin(now)
+                self._rejoin(now, 'entry_timeout')
                 return 0., 0.
         if self.phase in ('lead_in', 'entering'):
             x, y, heading, length = self._leg()
@@ -181,7 +206,7 @@ class RecessInspection:
                 if self.blocked_since is None:
                     self.blocked_since = now
                 elif now-self.blocked_since >= 2.:
-                    self._rejoin(now)
+                    self._rejoin(now, 'entry_obstructed')
                 return 0., 0.
             self.blocked_since = None
             speed = min(self.speed, max(.045, self.remaining_drive(position)))
@@ -197,7 +222,12 @@ class RecessInspection:
             turn = self.camera.command(yaw, now, ros_time, stopped=stopped, clearance=rotation_clear)
             if self.camera.phase in ('complete', 'blocked'):
                 self.camera_seconds = now-self.camera.started
-                self._rejoin(now)
+                failure = None
+                if self.camera.phase == 'blocked':
+                    failure = 'camera_heading_not_restored'
+                elif self.camera.frames < self.camera.required_frames:
+                    failure = 'insufficient_camera_frames'
+                self._rejoin(now, failure)
                 return 0., 0.
             return 0., turn
         if self.phase == 'rejoining':
@@ -206,6 +236,7 @@ class RecessInspection:
                 self.phase = 'complete'
             elif now-self.rejoin_started >= (math.pi/2+self.angle)/self.rate+4.:
                 self.phase = 'blocked'
+                self.failure = 'travel_heading_not_restored'
             elif abs(error) > tolerance and linear_stopped and rotation_clear:
                 return 0., self._turn(error)
         return 0., 0.
@@ -355,6 +386,24 @@ def _rounded_links(links):
     return rounded
 
 
+def _protruding_face(side, segments):
+    """Look for a parallel wall set back beyond either end of a physical face."""
+    if side.virtual:
+        return False
+    c, s = math.cos(side.line.heading), math.sin(side.line.heading)
+    for other in segments:
+        if other.virtual or abs(wrap_angle(other.line.heading-side.line.heading)) > math.radians(15):
+            continue
+        for end, near, far, sign in ((side.end, other.start, other.end, 1.),
+                                     (side.start, other.end, other.start, -1.)):
+            dx, dy = near-end
+            setback = s*dx-c*dy
+            beyond_end = sign * np.dot(far-end, (c, s))
+            if .18 <= setback <= 1.5 and abs(c*dx+s*dy) <= .35 and beyond_end >= .25:
+                return True
+    return False
+
+
 def _side_geometry(segments, target_distance):
     """Track a nearby side face and accept right turns only at connected ends."""
     side_faces = [s for s in segments if abs(s.line.heading) <= math.radians(45) and
@@ -364,15 +413,24 @@ def _side_geometry(segments, target_distance):
     side = min(side_faces, key=lambda s: abs(s.line.distance-target_distance) +
                max(float(s.start[0]), float(-s.end[0]), 0.) +
                (.15*abs(s.line.heading) if s.virtual else 0.))
-    if side.virtual or not -.38 <= side.end[0] <= .12 or side.end[1] >= -.20:
-        return side.line, None
+    if side.virtual or not -.45 <= side.end[0] <= .32 or side.end[1] >= -.20:
+        return side, None
     for outgoing in segments:
         bend = wrap_angle(outgoing.line.heading-side.line.heading)
-        if (not outgoing.virtual and math.radians(-125) <= bend <= math.radians(-35) and
-                np.linalg.norm(outgoing.start-side.end) <= .13):
-            corner = (side.end+outgoing.start)/2
-            return side.line, WallCorner((float(corner[0]), float(corner[1])), outgoing.line.heading)
-    return side.line, None
+        if outgoing.virtual or not math.radians(-125) <= bend <= math.radians(-35):
+            continue
+        # Short returns right at the tip can be dropped during line fitting.
+        # Intersect the two measured faces only within a few grid cells of both ends.
+        delta = outgoing.start-side.end
+        if np.linalg.norm(delta) > .23:
+            continue
+        h = outgoing.line.heading
+        along = (delta[0]*math.sin(h)-delta[1]*math.cos(h))/math.sin(bend)
+        vertex = side.end+along*np.array([math.cos(side.line.heading), math.sin(side.line.heading)])
+        if (abs(along) <= .21 and np.linalg.norm(vertex-outgoing.start) <= .21
+                and -.38 <= vertex[0] <= .12):
+            return side, WallCorner(tuple(vertex), h)
+    return side, None
 
 
 def _wall_line(points, anchor):
@@ -417,7 +475,9 @@ def observe_walls(scan, translation, rotation, robot_radius, target_distance, le
     right = points[(y < -.10) & (y > -1.55) & (np.abs(x) <= .45)]
     front_wall = None
     anchor = None
-    right_wall, outside_corner = _side_geometry(segments+rounded, target_distance)
+    side, outside_corner = _side_geometry(segments+rounded, target_distance)
+    right_wall = side.line if side is not None else None
+    protruding_side = side is not None and _protruding_face(side, segments)
     front_distance = math.inf
     if len(front):
         anchor = front[np.argmin(front[:, 0])]
@@ -444,7 +504,7 @@ def observe_walls(scan, translation, rotation, robot_radius, target_distance, le
     virtual_blocked = any(link.distance_to((0., 0.)) <= robot_radius+.04 for link in links+rounded)
     rotation_clear = not virtual_blocked and not np.any(x*x+y*y <= (robot_radius+.06)**2)
     return WallObservation(front_distance, front_wall, right_wall, outside_corner, len(links), virtual_blocked,
-                           rotation_clear)
+                           rotation_clear, protruding_side, side is not None and side.virtual)
 
 
 class RightWallFollower:
@@ -456,6 +516,7 @@ class RightWallFollower:
         self.failure = None
         self.corner_center = None
         self.corner_started = None
+        self.close_face = None
         self.search_origin = None
         self.search_started = None
         self.wall_seen_since = None
@@ -476,14 +537,21 @@ class RightWallFollower:
             return self._wait(now, 'corner_path_obstructed')
         heading_error = wrap_angle(self.turn_heading-yaw)
         wall = observation.right_wall
-        if (wall is not None and abs(heading_error) <= math.radians(12) and
-                abs(wrap_angle(wall.heading-heading_error)) <= math.radians(15)):
+        outgoing_visible = (wall is not None and
+                            abs(wrap_angle(wall.heading-heading_error)) <= math.radians(15))
+        # When space permits, finish looking slightly into the new face.
+        # At the inner edge of the band, transfer to line control immediately.
+        look_into_face = (outgoing_visible and wall.distance > cfg.outside_min_distance_m+.06
+                          and observation.front_distance > cfg.corner_distance_m+.06)
+        release_angle = math.radians(8 if look_into_face else -12)
+        if outgoing_visible and heading_error >= release_angle:
             self.state = 'following'
             self.blocked_since = None
-            return self._follow_line(wall)
+            return self._follow_line(wall, observation.front_distance, position, yaw,
+                                     protruding=not observation.virtual_side)
         if wall is None and heading_error >= 0.:
             return self._start_search(yaw, now)
-        if heading_error > math.radians(5):
+        if not outgoing_visible and heading_error > math.radians(5):
             return self._wait(now, 'corner_exit_not_visible')
         self.blocked_since = None
         dx, dy = self.corner_center[0]-position[0], self.corner_center[1]-position[1]
@@ -492,8 +560,13 @@ class RightWallFollower:
         if abs(tangent) >= math.radians(60):
             self.state, self.failure = 'blocked', 'corner_heading_out_of_range'
             return 0., 0.
-        speed = min(cfg.follow_speed_m_s*.8, .85*cfg.max_turn_rad_s*cfg.target_distance_m)
-        angular = -speed/cfg.target_distance_m - .75*(radius-cfg.target_distance_m) + 1.5*tangent
+        target = (cfg.outside_min_distance_m+cfg.outside_max_distance_m)/2
+        speed = min(cfg.follow_speed_m_s*.8, .80*cfg.max_turn_rad_s*target)
+        if look_into_face and heading_error >= -math.radians(25):
+            # Continue advancing slowly while bringing the short outgoing face
+            # into the forward camera before a subsequent inside turn hides it.
+            return min(speed, .06), -cfg.max_turn_rad_s
+        angular = -speed/target - 1.5*(radius-target) + 1.5*tangent
         return speed, max(-cfg.max_turn_rad_s, min(cfg.max_turn_rad_s, angular))
 
     def _corner_clearance(self):
@@ -505,22 +578,60 @@ class RightWallFollower:
         self.corner_center = (position[0]+c*x-s*y, position[1]+s*x+c*y)
         self.turn_heading = wrap_angle(yaw+corner.outgoing_heading)
         self.corner_started, self.blocked_since = now, None
+        self.close_face = None
         self.state = 'rounding_corner'
+
+    @staticmethod
+    def _front_wall_can_turn(wall):
+        return wall is not None and math.radians(20) <= abs(wall.heading) <= math.radians(115)
 
     def _align_to_front_wall(self, observation, yaw, now):
         wall = observation.front_wall
-        if wall is None or not math.radians(20) <= abs(wall.heading) <= math.radians(115):
+        if not self._front_wall_can_turn(wall):
             return self._wait(now, 'obstacle_without_clear_wall')
+        self.close_face = None
         self.state = 'aligning' if self.state == 'straight' else 'aligning_corner'
         self.blocked_since = now
         self.turn_heading = wrap_angle(yaw+wall.heading)
+        if self.state == 'aligning_corner':
+            return self._alignment_command(observation, wall.heading)
         return 0., 0.
 
-    def _follow_line(self, wall):
+    def _alignment_command(self, observation, heading_error):
         cfg = self.settings
-        angular = 1.5*wall.heading - .75*(wall.distance-cfg.target_distance_m)
-        limit = cfg.max_turn_rad_s
-        return cfg.follow_speed_m_s, max(-limit, min(limit, angular))
+        turn = max(-cfg.max_turn_rad_s, min(cfg.max_turn_rad_s, 1.3*heading_error))
+        speed = 0.
+        if self.state == 'aligning_corner':
+            # Keep the arc radius within the space available before the wall.
+            radius = max(0., observation.front_distance-cfg.corner_standoff_m)
+            speed = min(.10, .4*abs(turn), abs(turn)*radius)
+        return speed, turn
+
+    def _follow_line(self, wall, front_distance, position, yaw, *, protruding=False):
+        cfg = self.settings
+        lower, upper = cfg.min_distance_m, cfg.max_distance_m
+        heading = yaw+wall.heading
+        nx, ny = -math.sin(heading), math.cos(heading)
+        if self.close_face is not None:
+            x, y, previous_heading = self.close_face
+            predicted_gap = nx*(position[0]-x)+ny*(position[1]-y)
+            if (abs(wrap_angle(heading-previous_heading)) > math.radians(20)
+                    or abs(predicted_gap-wall.distance) > .14):
+                self.close_face = None
+        if protruding or self.close_face is not None:
+            # Track the physical face in odometry even when its ends leave the scan.
+            self.close_face = (position[0]-nx*wall.distance, position[1]-ny*wall.distance, heading)
+            lower, upper = cfg.outside_min_distance_m, cfg.outside_max_distance_m
+        gap_error = wall.distance-max(lower, min(upper, wall.distance))
+        correction = math.atan2(gap_error, .55)
+        correction = max(-math.radians(24.), min(math.radians(24.), correction))
+        turn = 1.5*(wall.heading-correction)
+        turn = max(-cfg.max_turn_rad_s, min(cfg.max_turn_rad_s, turn))
+        demand = max(abs(turn)/cfg.max_turn_rad_s, abs(gap_error)/.24,
+                     (cfg.front_arc_start_distance_m+.30-front_distance)/.30)
+        cruise = max(cfg.follow_speed_m_s, cfg.straight_follow_speed_m_s)
+        speed = cruise-(cruise-cfg.follow_speed_m_s)*min(1., demand)
+        return speed, turn
 
     def _start_search(self, yaw, now):
         self.state = 'searching_right_wall'
@@ -552,6 +663,8 @@ class RightWallFollower:
             return 0., 0.
         if observation.virtual_blocked:
             return self._wait(now, 'virtual_wall_too_close')
+        if not observation.rotation_clear:
+            return self._wait(now, 'wall_footprint_obstructed')
         if self.state == 'searching_right_wall':
             return self._search_right_wall(observation, yaw, now)
         if self.state == 'rounding_corner':
@@ -561,8 +674,12 @@ class RightWallFollower:
                 self.state, self.failure = 'blocked', 'alignment_timeout'
                 return 0., 0.
             error = wrap_angle(self.turn_heading-yaw)
+            if (self.state == 'aligning_corner' and abs(error) <= math.radians(20)
+                    and observation.outside_corner is not None and observation.front_distance > cfg.corner_distance_m):
+                self._start_corner(observation.outside_corner, position, yaw, now)
+                return self._round_corner(observation, position, yaw, now)
             if abs(error) > math.radians(7):
-                return 0., max(-cfg.max_turn_rad_s, min(cfg.max_turn_rad_s, 1.3*error))
+                return self._alignment_command(observation, error)
             if observation.right_wall is None:
                 if self.state == 'aligning_corner':
                     return self._start_search(yaw, now)
@@ -573,7 +690,9 @@ class RightWallFollower:
                 return self._align_to_front_wall(observation, yaw, now)
             self.blocked_since = None
             return cfg.approach_speed_m_s, 0.
-        if observation.front_distance <= cfg.corner_distance_m:
+        if (observation.front_distance <= cfg.corner_distance_m
+                or (observation.front_distance <= cfg.front_arc_start_distance_m
+                    and self._front_wall_can_turn(observation.front_wall))):
             return self._align_to_front_wall(observation, yaw, now)
         corner = observation.outside_corner
         if corner is not None:
@@ -583,4 +702,7 @@ class RightWallFollower:
         if wall is None:
             return self._start_search(yaw, now)
         self.blocked_since = None
-        return self._follow_line(wall)
+        if observation.virtual_side:
+            self.close_face = None
+        return self._follow_line(wall, observation.front_distance, position, yaw,
+                                 protruding=observation.protruding_side)

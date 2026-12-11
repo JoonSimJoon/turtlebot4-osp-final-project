@@ -104,6 +104,8 @@ def launch_command(args, output):
     }
     for name, (env, default) in settings.items():
         command.append(f'{name}:={os.getenv(env, default)}')
+    if os.getenv('OAKD_SENSOR_PROFILE') == 'wide':
+        command.append(f"camera_calibration_scale:={os.getenv('OAKD_WIDE_CALIBRATION_SCALE', '1.0')}")
     return command
 
 

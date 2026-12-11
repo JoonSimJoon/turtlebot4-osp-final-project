@@ -27,6 +27,9 @@ class RecessView:
     angle: float
     patches: frozenset
 
+    def estimated_seconds(self, speed, rate):
+        return (self.lead+self.entry)/speed + (math.pi+2.*self.angle)/rate + 6.
+
 
 def straight_poses(x, y, yaw, distance):
     """Sample an entire straight segment for swept-footprint checks."""
@@ -152,9 +155,9 @@ class VisualCoverage(SurfaceNavigation):
         return self._visible_patches(grid, x+c*camera_x-s*camera_y, y+s*camera_x+c*camera_y,
                                      yaw+camera_yaw, candidates=candidates)
 
-    def right_corner_view(self, grid, x, y, yaw, *, standoff, robot_radius, attempted, max_angle):
+    def right_corner_view(self, grid, x, y, yaw, *, standoff, robot_radius, speed, rate, time_budget):
         """Plan a perpendicular entry and a stationary look back at the recessed face."""
-        if self.camera_signature is None:
+        if self.camera_signature is None or time_budget < (math.pi+math.pi/6)/rate+6.:
             return None
         forward_x, forward_y = math.cos(yaw), math.sin(yaw)
         right_x, right_y = forward_y, -forward_x
@@ -176,12 +179,14 @@ class VisualCoverage(SurfaceNavigation):
             vx, vy, _ = path[-1]
             for degrees in (15, 30, 45, 60, 75):
                 angle = math.radians(degrees)
-                if angle > max_angle:
+                view = RecessView(lead, entry, angle, frozenset())
+                seconds = view.estimated_seconds(speed, rate)
+                if seconds > time_budget:
                     break
                 hits = self._robot_view(grid, vx, vy, entry_heading-angle)
                 gain = {}
                 for patch, weight in hits.items():
-                    if patch in self.observed or patch in attempted:
+                    if patch in self.observed:
                         continue
                     col, row, nx, ny = patch
                     dx, dy = col*self.patch_size-ax, row*self.patch_size-ay
@@ -190,9 +195,9 @@ class VisualCoverage(SurfaceNavigation):
                     if (c*nx-s*ny)*forward_x+(s*nx+c*ny)*forward_y < .50:
                         continue
                     gain[patch] = weight
-                value = (len(gain)+sum(gain.values()))/(1.+.25*angle+.20*lead)
-                if gain and value > best_value:
-                    best = RecessView(lead, entry, angle, frozenset(gain))
+                value = sum(gain.values())/seconds
+                if len(gain) >= 2 and value > best_value:
+                    best = replace(view, patches=frozenset(gain))
                     best_value = value
         return best
 

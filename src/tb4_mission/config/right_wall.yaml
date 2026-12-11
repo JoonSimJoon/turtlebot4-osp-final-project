@@ -1,12 +1,19 @@
 explorer:
   ros__parameters:
-    wall_approach_speed_m_s: 0.18
+    wall_approach_speed_m_s: 0.20
     wall_follow_speed_m_s: 0.14
+    wall_straight_follow_speed_m_s: 0.20
     wall_approach_distance_m: 0.85
     wall_corner_distance_m: 0.72
-    wall_target_distance_m: 0.80
+    wall_front_arc_start_distance_m: 0.76
+    wall_corner_standoff_m: 0.48
+    wall_outside_min_distance_m: 0.38
+    wall_outside_max_distance_m: 0.46
+    wall_min_distance_m: 0.60
+    wall_max_distance_m: 0.72
+    wall_target_distance_m: 0.66
     wall_max_turn_rad_s: 0.30
     wall_leg_gap_m: 0.55
     wall_search_max_deg: 110.0
     wall_alignment_timeout_sec: 30.0
-    wall_corner_view_budget_sec: 30.0
+    wall_corner_view_budget_sec: 60.0

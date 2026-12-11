@@ -550,7 +550,7 @@ def test_right_wall_drives_straight_and_keeps_recording_corners(runtime):
     spin_until(executor, lambda: robot.position[0] > .12)
     assert not robot.wall_paths
     assert explorer.wall_follower.state == 'straight'
-    assert any(v == pytest.approx(.18) and w == 0. for v, w in robot.wall_velocities)
+    assert any(v == pytest.approx(.20) and w == 0. for v, w in robot.wall_velocities)
     assert robot.spin_executions == 0
     assert robot.reset_count == 1
     spin_until(executor, lambda: bool(explorer.wall_detected_corners))
@@ -596,24 +596,39 @@ def test_right_wall_camera_check_enters_recess_and_restores_heading(runtime, mon
     from tb4_mission.visual_coverage import RecessView
 
     explorer, robot, executor, _ = runtime(limit=45., initial_spin=False, right_wall=True)
+    explorer.p['sensor_recovery_stable_sec'] = .3
     robot.right_wall_map = robot.fully_known = True
     start_when_ready(explorer, robot, executor)
     spin_until(executor, lambda: explorer.phase == 'running')
     explorer.wall_follower.state = 'following'
     explorer.visual_camera_frame = 'camera'
     explorer.wall_corner_exit = (robot.position[0]-.82, robot.position[1]), time.monotonic()
+    patches = frozenset((1, row, 1, 0) for row in (2, 3, 4))
     monkeypatch.setattr(explorer.visual_coverage, 'right_corner_view',
-                        lambda *args, **kwargs: RecessView(.12, .33, math.pi/12, frozenset({(1, 2, 1, 0)})))
+                        lambda *args, **kwargs: RecessView(.12, .33, math.pi/12, patches))
     spin_until(executor, lambda: explorer.wall_camera_view is not None)
     view = explorer.wall_camera_view
     first_command = len(robot.wall_velocities)
     spin_until(executor, lambda: view.phase == 'entering' and robot.wall_velocity[0] > 0., timeout=12.)
     assert robot.heading == pytest.approx(view.entry_heading, abs=.1)
+    robot.publish_scan = False
+    spin_until(executor, lambda: explorer.phase == 'recovering' and robot.wall_velocity == (0., 0.))
+    assert view.phase == 'entering'
+    robot.publish_scan = True
+    spin_until(executor, lambda: explorer.phase == 'running' and robot.wall_velocity[0] > 0.)
+    assert view.paused_seconds >= .3
     spin_until(executor, lambda: view.camera is not None and view.camera.phase == 'observing')
     assert robot.heading == pytest.approx(view.camera.target_heading, abs=.08)
     assert robot.wall_velocity == (0., 0.)
     spin_until(executor, lambda: explorer.wall_camera_view is None, timeout=10.)
     assert view.phase == 'complete'
+    assert view.failure == 'insufficient_camera_frames'
+    state = explorer._state()
+    wall_state = state['right_wall']
+    assert wall_state['recess_inspections_aborted'] == 1
+    assert wall_state['recess_inspections_completed'] == 0
+    assert wall_state['recess_inspection_sec'] > wall_state['camera_view_sec'] > 0.
+    assert state['sensor_recovery_sec'] == round(view.paused_seconds, 2)
     assert robot.heading == pytest.approx(view.heading, abs=.08)
     commands = robot.wall_velocities[first_command:]
     assert min(robot.position[1], 0.) < -.23

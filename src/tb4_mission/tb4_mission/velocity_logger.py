@@ -43,6 +43,7 @@ class VelocityLogger(Node):
                                      'stamp_sec', 'age_sec', 'x', 'y', 'z',
                                      'roll_rad', 'pitch_rad', 'yaw_rad', 'received_count', 'status'])
         self.sensor_latest = {}
+        self.sensor_receive_times = {}
         self.safety_stream = (directory / 'robot_safety.csv').open('w', newline='')
         self.safety_writer = csv.writer(self.safety_stream)
         self.safety_writer.writerow(['receive_unix_sec', 'kind', 'source', 'detail_json'])
@@ -124,6 +125,20 @@ class VelocityLogger(Node):
         self.record_header(message.header, key)
 
     def record_header(self, header, key):
+        received = time.monotonic()
+        previous = self.sensor_receive_times.get(key)
+        if previous is not None and received-previous >= .5:
+            old_stamp = self.sensor_latest[key].stamp
+            before = old_stamp.sec + old_stamp.nanosec*1e-9
+            after = header.stamp.sec + header.stamp.nanosec*1e-9
+            now = self.get_clock().now().nanoseconds*1e-9
+            self.safety_writer.writerow([time.time(), 'sensor_receive_gap', key, json.dumps({
+                'receive_gap_sec': round(received-previous, 3),
+                'stamp_gap_sec': round(after-before, 3) if before and after else None,
+                'age_on_return_sec': round(now-after, 3) if after else None,
+                'receive_monotonic_sec': round(received, 3),
+            })])
+        self.sensor_receive_times[key] = received
         self.sensor_latest[key] = header
         self.sensor_counts[key] = self.sensor_counts.get(key, 0) + 1
 

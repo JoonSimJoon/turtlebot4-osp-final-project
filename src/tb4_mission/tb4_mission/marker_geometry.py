@@ -21,6 +21,20 @@ class SurfaceEstimate:
     incidence: float
 
 
+def scale_camera_intrinsics(info, scale):
+    """Apply a measured preview scaling about the optical image window center."""
+    if scale == 1.:
+        return
+    center = ((info.width-1)/2., (info.height-1)/2.)
+    for name, columns in (('k', 3), ('p', 4)):
+        matrix = list(getattr(info, name))
+        for row, pivot in enumerate(center):
+            for column in range(columns):
+                index = row*columns+column
+                matrix[index] = scale*matrix[index] + (1.-scale)*pivot*matrix[2*columns+column]
+        setattr(info, name, matrix)
+
+
 def marker_center(corners):
     """Projective square center is the intersection of image diagonals."""
     p, q, r, s = [tuple(float(v) for v in corner) for corner in corners]

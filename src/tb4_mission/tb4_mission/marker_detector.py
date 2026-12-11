@@ -25,7 +25,7 @@ from tf2_ros import Buffer, TransformListener, TransformException
 from visualization_msgs.msg import Marker, MarkerArray
 
 from .marker_geometry import (detect_original_markers, intersect_support_surface,
-                              marker_center, rotate_vector, scan_points)
+                              marker_center, rotate_vector, scale_camera_intrinsics, scan_points)
 from .target_store import TargetStore, write_finalized_receipt, write_targets_csv
 from .marker_debug import MarkerSnapshots
 
@@ -61,6 +61,7 @@ class MarkerDetector(Node):
             "base_frame": "base_link", "scan_topic": "scan",
             "image_topic": "/oakd/rgb/preview/image_raw",
             "camera_info_topic": "/oakd/rgb/preview/camera_info",
+            "camera_calibration_scale": 1.0,
             "sync_tolerance_sec": 0.15, "sensor_max_age_sec": 1.5,
             "processing_hz": 5.0, "processing_delay_sec": 0.15, "confirmations": 3,
             "confirmation_spread_m": 0.35, "confirmation_interval_sec": 0.15,
@@ -178,6 +179,7 @@ class MarkerDetector(Node):
         self.scans.append(message)
 
     def on_info(self, message):
+        scale_camera_intrinsics(message, self.p['camera_calibration_scale'])
         self.camera_info = message
 
     def on_state(self, message):

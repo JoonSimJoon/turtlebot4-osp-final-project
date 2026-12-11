@@ -33,8 +33,8 @@ from .corner_inspection import CornerGoal, NEARBY_CORNER_ROUTE_M, corner_visible
 from .frontier import FrontierGoal, GridMap, find_coverage_goal, find_frontiers, planning_context, find_marker_approach
 from .fast_frontier import plan_mapping, frontier_near, StartPositionBlocked
 from .map_io import save_map, save_wall_coverage_map, write_json
-from .marker_geometry import rotate_vector, transform_point
-from .right_wall import CornerCameraView, RecessInspection, RightWallFollower, WallSettings, observe_walls
+from .marker_geometry import rotate_vector, scale_camera_intrinsics, transform_point
+from .right_wall import RecessInspection, RightWallFollower, WallSettings, observe_walls
 from .surface_navigation import SurfaceNavigation, surface_path_clear
 from .visual_coverage import VisualCoverage, straight_poses
 from .mission_logic import (GoalBlacklist, GoalFailureCounts, confirmed_target_ids,
@@ -50,6 +50,7 @@ class Explorer(Node):
             'map_frame': 'map', 'base_frame': 'base_link', 'odom_frame': 'odom',
             'map_topic': 'map', 'scan_topic': 'scan',
             'camera_info_topic': 'oakd/rgb/preview/camera_info',
+            'camera_calibration_scale': 1.0,
             'autostart': False, 'time_limit_sec': 600.0, 'target_count': 3,
             'mapping_only': False, 'surface_view': False, 'visual_coverage': False, 'approach_markers': False,
             'right_wall': False,
@@ -83,7 +84,10 @@ class Explorer(Node):
         self.p = {key: self.get_parameter(key).value for key in defaults}
         self.wall_follower = None
         if self.p['right_wall']:
-            self.wall_follower = RightWallFollower(WallSettings(**{name: self.p[f'wall_{name}'] for name in wall_defaults}))
+            settings = WallSettings(**{name: self.p[f'wall_{name}'] for name in wall_defaults})
+            if min(settings.corner_standoff_m, settings.outside_min_distance_m) <= self.p['robot_radius']+.06:
+                raise ValueError('Corner standoff must exceed the LiDAR rotation clearance')
+            self.wall_follower = RightWallFollower(settings)
         if self.p['visual_coverage'] and any(self.p[key] for key in ('mapping_only', 'surface_view', 'approach_markers')):
             raise ValueError('Visual coverage requires standard exploration with passive marker detection')
         if self.p['right_wall'] and any(self.p[k] for k in ('mapping_only', 'visual_coverage', 'surface_view',
@@ -227,7 +231,9 @@ class Explorer(Node):
         self.wall_camera_view = None
         self.wall_view_checked_at = -math.inf
         self.wall_view_spent = 0.
-        self.wall_view_attempted = set()
+        self.wall_camera_seconds = 0.
+        self.wall_views_completed = 0
+        self.wall_views_aborted = 0
         self.last_frontier_check = 0.0
         self.action_map_updates = 0
         self.mapping_metrics = {}
@@ -245,6 +251,7 @@ class Explorer(Node):
         self.sensor_recovery_started = 0.0
         self.sensor_ready_since = None
         self.sensor_recovery_count = 0
+        self.sensor_recovery_seconds = 0.
         self.spin_blocked_positions = []
         self.spin_origin = None
         self.successful_navigation_goals = 0
@@ -321,6 +328,7 @@ class Explorer(Node):
             self.camera_view_pose = msg
 
     def _visual_camera_info(self, msg):
+        scale_camera_intrinsics(msg, self.p['camera_calibration_scale'])
         self.visual_coverage.set_camera_info(msg)
         if self.visual_camera_frame == msg.header.frame_id or not msg.header.frame_id:
             return
@@ -655,6 +663,8 @@ class Explorer(Node):
         self.get_logger().warning(
             f'Readiness lost ({detail}); cancelling motion and waiting up to '
             f'{self.p["sensor_recovery_timeout_sec"]:.1f}s for stable recovery.')
+        if self.wall_camera_view is not None:
+            self.get_logger().info(f'Right-wall recess inspection paused during {self.wall_camera_view.phase}.')
         self._publish_state()
 
     def _recovery_tick(self, now):
@@ -673,12 +683,18 @@ class Explorer(Node):
             return
         if (self.sensor_ready_since is not None and
                 now-self.sensor_ready_since >= self.p['sensor_recovery_stable_sec']):
+            duration = now-self.sensor_recovery_started
+            self.sensor_recovery_seconds += duration
+            if self.wall_camera_view is not None:
+                self.wall_camera_view.resume(now, self.sensor_recovery_started,
+                                             self.get_clock().now().nanoseconds*1e-9)
+                self.get_logger().info(f'Right-wall recess inspection resuming at {self.wall_camera_view.phase}.')
             self.phase, self.reason = 'running', 'sensor_recovered_replanning'
             self.empty_since = None
             self.need_spin = False
             self.mapping_observation = None
             self.next_plan = now
-            self.get_logger().info('Sensors and Nav2 stable; previous action ended. Replanning exploration.')
+            self.get_logger().info(f'Sensors and Nav2 stable after {duration:.1f} s. Resuming exploration.')
             self._publish_state()
 
     def _exploration_tick(self, now):
@@ -999,29 +1015,43 @@ class Explorer(Node):
         mission_remaining = self.p['time_limit_sec']-(now-self.started)
         rate = min(settings.max_turn_rad_s, self.p['mapping_angular_speed'])
         speed = min(.12, settings.follow_speed_m_s, self.p['mapping_linear_speed'])
-        if remaining < CornerCameraView.estimated_seconds(math.pi/12, rate):
-            self.wall_corner_exit = None
-            return False
         selection = self.visual_coverage.right_corner_view(
             self.grid, *pose, standoff=settings.target_distance_m, robot_radius=self.p['robot_radius'],
-            attempted=self.wall_view_attempted, max_angle=(remaining-4.)*rate/2.)
+            speed=speed, rate=rate, time_budget=min(remaining, mission_remaining))
         if selection is None:
             return False
-        estimate = ((selection.lead+selection.entry)/speed+math.pi/rate
-                    + CornerCameraView.estimated_seconds(selection.angle, rate))
-        if mission_remaining < estimate:
-            return False
-        self.wall_view_attempted.update(selection.patches)
         self.wall_corner_exit = None
         self.wall_camera_view = RecessInspection(xy, yaw, selection.lead, selection.entry,
                                                  selection.angle, rate, speed, now)
         self.reason = 'right_wall_corner_view_lead_in'
+        self.wall_progress_checkpoint = None
         self.get_logger().info(f'Right-wall camera check at ({pose[0]:.2f}, {pose[1]:.2f}): '
                                f'advance {selection.lead:.2f} m, turn right 90 degrees, enter {selection.entry:.2f} m, '
                                f'look right another {math.degrees(selection.angle):.0f} degrees '
-                               f'for {len(selection.patches)} wall patches.')
-        self._stop_wall_motion()
+                               f'for {len(selection.patches)} wall patches '
+                               f'(estimated {selection.estimated_seconds(speed, rate):.1f} s).')
         return True
+
+    def _end_corner_camera_view(self, now, failure=None):
+        view = self.wall_camera_view
+        if view is None:
+            return
+        camera = view.camera
+        frames = camera.frames if camera is not None else 0
+        elapsed = view.elapsed(now)
+        self.wall_view_spent += elapsed
+        self.wall_camera_seconds += (elapsed-(camera.started-view.started)
+                                     if view.phase == 'photographing' else view.camera_seconds)
+        failure = failure or view.failure
+        detail = (f'{frames} synchronized frames, {elapsed:.1f} s active, '
+                  f'{view.paused_seconds:.1f} s paused for sensor recovery.')
+        if failure:
+            self.wall_views_aborted += 1
+            self.get_logger().warning(f'Right-wall camera check aborted ({failure}): {detail}')
+        else:
+            self.wall_views_completed += 1
+            self.get_logger().info(f'Right-wall camera check finished: {detail}')
+        self.wall_camera_view = None
 
     def _corner_camera_tick(self, now, pose, xy, yaw, observation):
         view = self.wall_camera_view
@@ -1032,7 +1062,7 @@ class Explorer(Node):
         drive_clear = observation.rotation_clear and observation.front_distance > max(.42, self.p['robot_radius']+.18)
         if drive_clear and distance > 0.:
             drive_clear = surface_path_clear(
-                self.grid, straight_poses(*pose, min(distance, .25)), self.p['robot_radius'])
+                self.grid, straight_poses(*pose, distance), self.p['robot_radius'])
         ros_time = self.get_clock().now().nanoseconds*1e-9
         previous = view.phase
         linear, turn = view.command(xy, yaw, now, ros_time, linear_stopped=linear_stopped, stopped=stopped,
@@ -1047,15 +1077,9 @@ class Explorer(Node):
         self.wall_last_position = xy
         self._publish_wall_velocity(linear, turn)
         if view.phase in ('complete', 'blocked'):
-            elapsed = now-view.started
-            self.wall_view_spent += view.camera_seconds
-            self.wall_camera_view = None
+            self._end_corner_camera_view(now)
             if view.phase == 'blocked':
                 self._finish('right_wall_corner_view_return_timeout')
-            else:
-                frames = view.camera.frames if view.camera is not None else 0
-                self.get_logger().info(f'Right-wall camera check finished: {frames} synchronized frames, '
-                                       f'{elapsed:.1f} s total; travel heading restored.')
 
     def _right_wall_tick(self, now):
         scan = self.wall_scan
@@ -1091,6 +1115,7 @@ class Explorer(Node):
                 and abs(observation.right_wall.heading) <= math.radians(20.)
                 and observation.front_distance > settings.corner_distance_m
                 and self._start_corner_camera_view(pose, xy, yaw, now, observation)):
+            self._corner_camera_tick(now, pose, xy, yaw, observation)
             return
         linear, angular = follower.command(observation, yaw, now, position=xy)
         self.reason = 'right_wall_' + follower.state
@@ -1630,8 +1655,14 @@ class Explorer(Node):
     def _finish(self, reason):
         if self.phase in ('stopping', 'finished', 'error'):
             return
+        now = time.monotonic()
+        if self.phase == 'recovering':
+            self.sensor_recovery_seconds += now-self.sensor_recovery_started
+            self._end_corner_camera_view(self.sensor_recovery_started, reason)
+        else:
+            self._end_corner_camera_view(now, reason)
         self.phase, self.reason = 'stopping', reason
-        self.cancel_started = time.monotonic()
+        self.cancel_started = now
         self.cancel_requested = True
         self._stop_wall_motion()
         self._request_cancel()
@@ -1719,7 +1750,10 @@ class Explorer(Node):
             'right_wall': (dict(following=self.wall_start is not None,
                                 control_state=self.wall_follower.state,
                                 camera_view_phase=(self.wall_camera_view.phase if self.wall_camera_view else None),
-                                camera_view_sec=round(self.wall_view_spent, 2),
+                                camera_view_sec=round(self.wall_camera_seconds, 2),
+                                recess_inspection_sec=round(self.wall_view_spent, 2),
+                                recess_inspections_completed=self.wall_views_completed,
+                                recess_inspections_aborted=self.wall_views_aborted,
                                 route_m=round(self.wall_travel, 2), virtual_links_max=self.wall_virtual_links_max,
                                 corner_frame=self.p['map_frame'],
                                 detected_corners=self.wall_detected_corners)
@@ -1728,6 +1762,7 @@ class Explorer(Node):
             'permanently_excluded_regions': len(self.failure_counts.blocked()),
             'initial_heading_aligned': self.initial_heading_aligned,
             'sensor_recovery_count': self.sensor_recovery_count,
+            'sensor_recovery_sec': round(self.sensor_recovery_seconds, 2),
             'mapping_metrics': (dict(self.mapping_metrics, inspected_corners=list(self.inspected_corners))
                                 if self.p['mapping_only'] else self.mapping_metrics),
             'exploration_metrics': self.exploration_metrics,

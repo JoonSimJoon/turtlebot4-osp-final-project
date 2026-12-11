@@ -21,9 +21,27 @@ PREVIEW_INFO = '/oakd/rgb/preview/camera_info'
 SIZE_PARAMS = ('rgb.i_preview_width', 'rgb.i_preview_height')
 FPS_PARAM = 'rgb.i_fps'
 JPEG_QUALITY_PARAM = 'oakd.rgb.preview.image_raw.compressed.jpeg_quality'
+SENSOR_PROFILES = {
+    'standard': {
+        'rgb.i_resolution': '1080P',
+        'rgb.i_isp_num': 2,
+        'rgb.i_isp_den': 3,
+        'rgb.i_width': 1280,
+        'rgb.i_height': 720,
+    },
+    # 12MP (4056x3040) at half ISP scale. Keep a 4:3 video window inside
+    # 2028x1520 with a width aligned to 32 pixels for the OAK-D pipeline.
+    'wide': {
+        'rgb.i_resolution': '12MP',
+        'rgb.i_isp_num': 1,
+        'rgb.i_isp_den': 2,
+        'rgb.i_width': 2016,
+        'rgb.i_height': 1512,
+    },
+}
 
 
-def prepare(node, image_topic, size, fps=None, jpeg_quality=None):
+def prepare(node, image_topic, size, fps=None, jpeg_quality=None, sensor_profile=''):
     bridge = CvBridge()
     image = None
     calibration = None
@@ -42,7 +60,7 @@ def prepare(node, image_topic, size, fps=None, jpeg_quality=None):
 
     def record_calibration(message):
         nonlocal calibration
-        if min(message.k[0], message.k[4]) > 0:
+        if min(message.k[0], message.k[4]) > 0 and all(map(math.isfinite, (*message.k, *message.d))):
             calibration = message.width, message.height, message.header.frame_id
 
     node.create_subscription(CompressedImage if compressed else Image, image_topic,
@@ -100,6 +118,10 @@ def prepare(node, image_topic, size, fps=None, jpeg_quality=None):
     desired = dict(zip(SIZE_PARAMS, size))
     if fps is not None:
         desired[FPS_PARAM] = fps
+    if sensor_profile:
+        desired.update(SENSOR_PROFILES[sensor_profile])
+        desired['rgb.i_set_isp_scale'] = True
+        desired['rgb.i_keep_preview_aspect_ratio'] = True
     *current, enabled = settings((*desired, 'rgb.i_enable_preview'))
     prior = dict(zip(desired, current))
     width, height = (prior[name] for name in SIZE_PARAMS)
@@ -107,6 +129,8 @@ def prepare(node, image_topic, size, fps=None, jpeg_quality=None):
         raise RuntimeError('로봇의 OAK-D RGB 프리뷰 설정을 확인하세요.')
     if fps is not None and not isinstance(prior[FPS_PARAM], float):
         raise RuntimeError('로봇의 OAK-D 프리뷰 FPS 설정을 읽지 못했습니다.')
+    if any(type(prior[name]) is not type(value) for name, value in desired.items()):
+        raise RuntimeError('로봇에서 요청한 OAK-D 센서 설정을 읽지 못했습니다.')
     if prior == desired and wait_for_video(size, 3.0):
         apply_jpeg_quality()
         return
@@ -155,6 +179,15 @@ def main():
     if fps is not None and (not math.isfinite(fps) or fps <= 0):
         print('OAKD_PREVIEW_FPS에는 양수 FPS가 필요합니다.', file=sys.stderr)
         return 1
+    sensor_profile = os.getenv('OAKD_SENSOR_PROFILE', '')
+    if sensor_profile and sensor_profile not in SENSOR_PROFILES:
+        print('OAKD_SENSOR_PROFILE에는 standard 또는 wide를 지정하세요.', file=sys.stderr)
+        return 1
+    if sensor_profile == 'wide':
+        fps = 30. if fps is None else fps
+        if size[0]*3 != size[1]*4 or fps > 30.:
+            print('OAK-D wide 모드는 4:3 프리뷰와 최대 30 FPS를 사용합니다.', file=sys.stderr)
+            return 1
     quality_config = os.getenv('OAKD_PREVIEW_JPEG_QUALITY', '')
     jpeg_quality = None
     if quality_config:
@@ -167,8 +200,10 @@ def main():
     rclpy.init()
     node = rclpy.create_node('tb4_oakd_preview_setup')
     try:
-        prepare(node, image_topic, size, fps, jpeg_quality)
+        prepare(node, image_topic, size, fps, jpeg_quality, sensor_profile)
         profile = f'{size[0]}×{size[1]}' + (f', 드라이버 {fps:g} fps' if fps is not None else '')
+        if sensor_profile:
+            profile += f', {sensor_profile} 센서 모드'
         print(f'OAK-D 영상과 CameraInfo 수신 확인 ({profile})')
         return 0
     except RuntimeError as error:

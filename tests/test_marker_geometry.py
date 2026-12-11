@@ -1,9 +1,23 @@
 import math
+from types import SimpleNamespace
 
 import pytest
 
 from tb4_mission.marker_geometry import (intersect_support_surface, marker_center,
-                                        rotate_vector, scan_points, transform_point)
+                                        rotate_vector, scale_camera_intrinsics, scan_points, transform_point)
+
+
+def test_wide_preview_correction_preserves_normalized_ray():
+    info = SimpleNamespace(width=1280, height=960,
+                           k=[1031., 0., 630., 0., 1031., 491., 0., 0., 1.],
+                           p=[1031., 0., 630., 10., 0., 1031., 491., 0., 0., 0., 1., 0.])
+    u, v = 1175., 784.
+    ray = ((u-info.k[2])/info.k[0], (v-info.k[5])/info.k[4])
+    scale_camera_intrinsics(info, .96)
+    wide_u = .96*u+.04*639.5
+    wide_v = .96*v+.04*479.5
+    assert ((wide_u-info.k[2])/info.k[0], (wide_v-info.k[5])/info.k[4]) == pytest.approx(ray)
+    assert info.p[3] == pytest.approx(9.6)
 
 
 def wall(x=3.0, start=-0.6, stop=0.6, step=0.05):
