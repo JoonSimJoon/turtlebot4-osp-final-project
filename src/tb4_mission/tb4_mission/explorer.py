@@ -36,7 +36,7 @@ from .map_io import save_map, save_wall_coverage_map, write_json
 from .marker_geometry import rotate_vector, scale_camera_intrinsics, transform_point
 from .right_wall import RecessInspection, RightWallFollower, WallSettings, observe_walls
 from .surface_navigation import SurfaceNavigation, surface_path_clear
-from .visual_coverage import VisualCoverage, straight_poses
+from .visual_coverage import VisualCoverage, return_arc_poses, straight_poses
 from .mission_logic import (GoalBlacklist, GoalFailureCounts, confirmed_target_ids,
                             exploration_exhaustion_reason, terminal_reason, exploration_utility)
 
@@ -1006,7 +1006,7 @@ class Explorer(Node):
         if distance > 1.8 or now-exited_at > 22.:
             self.wall_corner_exit = None
             return False
-        if (distance < .70 or now-self.wall_view_checked_at < .4 or not observation.rotation_clear
+        if (now-self.wall_view_checked_at < .4 or not observation.rotation_clear
                 or self.visual_camera_frame is None):
             return False
         self.wall_view_checked_at = now
@@ -1016,18 +1016,18 @@ class Explorer(Node):
         rate = min(settings.max_turn_rad_s, self.p['mapping_angular_speed'])
         speed = min(.12, settings.follow_speed_m_s, self.p['mapping_linear_speed'])
         selection = self.visual_coverage.right_corner_view(
-            self.grid, *pose, standoff=settings.target_distance_m, robot_radius=self.p['robot_radius'],
+            self.grid, *pose, robot_radius=self.p['robot_radius'],
             speed=speed, rate=rate, time_budget=min(remaining, mission_remaining))
         if selection is None:
             return False
         self.wall_corner_exit = None
-        self.wall_camera_view = RecessInspection(xy, yaw, selection.lead, selection.entry,
-                                                 selection.angle, rate, speed, now)
+        self.wall_camera_view = RecessInspection(xy, yaw, selection.lead,
+                                                 selection.angle, rate, speed, now, patches=selection.patches)
         self.reason = 'right_wall_corner_view_lead_in'
         self.wall_progress_checkpoint = None
         self.get_logger().info(f'Right-wall camera check at ({pose[0]:.2f}, {pose[1]:.2f}): '
-                               f'advance {selection.lead:.2f} m, turn right 90 degrees, enter {selection.entry:.2f} m, '
-                               f'look right another {math.degrees(selection.angle):.0f} degrees '
+                               f'advance {selection.lead:.2f} m to the mouth, '
+                               f'look right {math.degrees(selection.angle):.0f} degrees and rejoin on a forward arc '
                                f'for {len(selection.patches)} wall patches '
                                f'(estimated {selection.estimated_seconds(speed, rate):.1f} s).')
         return True
@@ -1063,6 +1063,39 @@ class Explorer(Node):
         if drive_clear and distance > 0.:
             drive_clear = surface_path_clear(
                 self.grid, straight_poses(*pose, distance), self.p['robot_radius'])
+        if view.phase == 'lead_in' and distance <= .035 and stopped:
+            heading = pose[2]+math.remainder(view.heading-yaw, math.tau)
+            if not observation.rotation_clear or not surface_path_clear(self.grid, [pose], self.p['robot_radius']):
+                self._stop_wall_motion()
+                self._end_corner_camera_view(now, failure='mouth_rotation_obstructed')
+                return
+            budget = min(self.wall_follower.settings.corner_view_budget_sec-self.wall_view_spent-view.elapsed(now),
+                         self.p['time_limit_sec']-(now-self.started))
+            # Prefer a view from here. Allow one short, verified step only if it
+            # restores sight of the same face. The return arc is checked when used.
+            for step in ((0.,) if view.adjusted_entry else (0., .15)):
+                approach = straight_poses(*pose[:2], heading, step)
+                if step and (not drive_clear or not surface_path_clear(self.grid, approach, self.p['robot_radius'])):
+                    break
+                aim = self.visual_coverage.aim_at_recess(
+                    self.grid, *approach[-1][:2], heading, view.angle, view.patches, view.rate, budget-step/view.speed)
+                if aim is None:
+                    continue
+                view.angle = aim.angle
+                if step:
+                    view.lead += step-distance
+                    view.adjusted_entry = True
+                self.get_logger().info(f'Right-wall camera aim: {math.degrees(aim.angle):.0f} degrees, '
+                                       f'{len(aim.patches)}/{len(view.patches)} planned patches, extra lead {step:.2f} m.')
+                break
+            if aim is None:
+                self._stop_wall_motion()
+                self._end_corner_camera_view(now, failure='mouth_target_not_reacquired_within_budget')
+                return
+        if drive_clear and view.phase == 'rejoining':
+            angle = math.remainder(view.heading-yaw, math.tau)
+            drive_clear = angle > 0. and surface_path_clear(
+                self.grid, return_arc_poses(*pose, angle, view.return_radius), self.p['robot_radius'])
         ros_time = self.get_clock().now().nanoseconds*1e-9
         previous = view.phase
         linear, turn = view.command(xy, yaw, now, ros_time, linear_stopped=linear_stopped, stopped=stopped,
@@ -1117,11 +1150,19 @@ class Explorer(Node):
                 and self._start_corner_camera_view(pose, xy, yaw, now, observation)):
             self._corner_camera_tick(now, pose, xy, yaw, observation)
             return
-        linear, angular = follower.command(observation, yaw, now, position=xy)
+        angles = self.visual_coverage.camera_angles
+        linear, angular = follower.command(observation, yaw, now, position=xy, grid=self.grid,
+                                           map_pose=pose, robot_radius=self.p['robot_radius'],
+                                           camera_half_fov=min(-angles[0], angles[-1]))
         self.reason = 'right_wall_' + follower.state
         if previous != follower.state:
             self.get_logger().info(f'Right-wall scan control: {previous} -> {follower.state}.')
-            if previous == 'rounding_corner' and follower.state in ('following', 'searching_right_wall'):
+            if previous == 'approaching_protrusion' and follower.state == 'viewing_protrusion':
+                self.wall_corner_exit = xy, now
+            elif previous in ('approaching_protrusion', 'viewing_protrusion') and not follower.pass_completed:
+                self.wall_corner_exit = None
+                self.get_logger().info('Protrusion pass interrupted before rejoining the outgoing face.')
+            elif previous == 'rounding_corner' and follower.state in ('following', 'searching_right_wall'):
                 self.wall_corner_exit = xy, now
             elif follower.state not in ('following', 'searching_right_wall'):
                 self.wall_corner_exit = None
@@ -1142,7 +1183,8 @@ class Explorer(Node):
                 return
         if self.wall_last_position is not None:
             distance = math.dist(xy, self.wall_last_position)
-            if .002 <= distance <= .25 and follower.state in ('following', 'rounding_corner'):
+            if .002 <= distance <= .25 and follower.state in (
+                    'following', 'rounding_corner', 'approaching_protrusion', 'viewing_protrusion'):
                 self.wall_travel += distance
         self.wall_last_position = xy
         if self.wall_start is None and follower.state == 'following':

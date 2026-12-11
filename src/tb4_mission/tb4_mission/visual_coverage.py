@@ -23,12 +23,11 @@ COVERAGE_COLORS = {
 @dataclass(frozen=True)
 class RecessView:
     lead: float
-    entry: float
     angle: float
     patches: frozenset
 
     def estimated_seconds(self, speed, rate):
-        return (self.lead+self.entry)/speed + (math.pi+2.*self.angle)/rate + 6.
+        return self.lead/speed + 2.*self.angle/rate + 6.
 
 
 def straight_poses(x, y, yaw, distance):
@@ -36,6 +35,13 @@ def straight_poses(x, y, yaw, distance):
     steps = max(1, math.ceil(distance/.07))
     dx, dy = math.cos(yaw), math.sin(yaw)
     return [(x+dx*distance*i/steps, y+dy*distance*i/steps, yaw) for i in range(steps+1)]
+
+
+def return_arc_poses(x, y, yaw, angle, radius):
+    """Leftward forward arc from the inspection heading back to wall travel."""
+    steps = max(1, math.ceil(abs(angle)*radius/.05))
+    return [(x+radius*(math.sin(a)-math.sin(yaw)), y+radius*(math.cos(yaw)-math.cos(a)), a)
+            for a in np.linspace(yaw, yaw+angle, steps+1)]
 
 
 class VisualCoverage(SurfaceNavigation):
@@ -155,51 +161,61 @@ class VisualCoverage(SurfaceNavigation):
         return self._visible_patches(grid, x+c*camera_x-s*camera_y, y+s*camera_x+c*camera_y,
                                      yaw+camera_yaw, candidates=candidates)
 
-    def right_corner_view(self, grid, x, y, yaw, *, standoff, robot_radius, speed, rate, time_budget):
-        """Plan a perpendicular entry and a stationary look back at the recessed face."""
+    def aim_at_recess(self, grid, x, y, heading, preferred, patches, rate, time_budget):
+        """Reacquire the planned face from the actual mouth position after SLAM updates."""
+        best, best_score = None, (0, 0., -math.inf)
+        angles = {preferred, *(math.radians(deg) for deg in range(90, 166, 5))}
+        for angle in sorted(angles):
+            if RecessView(0., angle, patches).estimated_seconds(1., rate) > time_budget:
+                continue
+            hits = self._robot_view(grid, x, y, heading-angle, candidates=patches)
+            score = len(hits), sum(hits.values()), -abs(angle-preferred)
+            if hits and score > best_score:
+                best, best_score = RecessView(0., angle, frozenset(hits)), score
+        return best
+
+    def right_corner_view(self, grid, x, y, yaw, *, robot_radius, speed, rate, time_budget):
+        """Choose the first known-clear mouth position that sees the recessed face."""
         if self.camera_signature is None or time_budget < (math.pi+math.pi/6)/rate+6.:
             return None
         forward_x, forward_y = math.cos(yaw), math.sin(yaw)
         right_x, right_y = forward_y, -forward_x
-        entry_heading = yaw-math.pi/2
         c, s = math.cos(grid.origin_yaw), math.sin(grid.origin_yaw)
-        best, best_value = None, 0.
+        candidates = []
         for lead in (0., .15, .30, .45, .60, .75, .90):
             approach = straight_poses(x, y, yaw, lead)
             if not surface_path_clear(grid, approach, robot_radius):
                 break
             ax, ay, _ = approach[-1]
-            face = self._first_face(grid, ax, ay, entry_heading, standoff+.90)
-            if face is None or face[2] < standoff+.30 or face[3] < .7:
-                continue
-            entry = face[2]-standoff
-            path = straight_poses(ax, ay, entry_heading, entry)
-            if not surface_path_clear(grid, path, robot_radius):
-                continue
-            vx, vy, _ = path[-1]
-            for degrees in (15, 30, 45, 60, 75):
+            best, best_score = None, (0, 0.)
+            for degrees in (105, 120, 135, 150, 165):
                 angle = math.radians(degrees)
-                view = RecessView(lead, entry, angle, frozenset())
+                view = RecessView(lead, angle, frozenset())
                 seconds = view.estimated_seconds(speed, rate)
                 if seconds > time_budget:
                     break
-                hits = self._robot_view(grid, vx, vy, entry_heading-angle)
+                look = yaw-angle
+                hits = self._robot_view(grid, ax, ay, look)
                 gain = {}
                 for patch, weight in hits.items():
                     if patch in self.observed:
                         continue
                     col, row, nx, ny = patch
                     dx, dy = col*self.patch_size-ax, row*self.patch_size-ay
-                    if dx*right_x+dy*right_y < .50 or dx*forward_x+dy*forward_y > .15:
+                    if dx*right_x+dy*right_y < robot_radius or dx*forward_x+dy*forward_y > .15:
                         continue
                     if (c*nx-s*ny)*forward_x+(s*nx+c*ny)*forward_y < .50:
                         continue
                     gain[patch] = weight
-                value = sum(gain.values())/seconds
-                if len(gain) >= 2 and value > best_value:
+                score = len(gain), sum(gain.values())/seconds
+                if len(gain) >= 2 and score > best_score:
                     best = replace(view, patches=frozenset(gain))
-                    best_value = value
-        return best
+                    best_score = score
+            if best is not None:
+                candidates.append(best)
+        # An early glimpse of one end should not preempt a view of the whole face.
+        required = .8*max((len(view.patches) for view in candidates), default=0)
+        return next((view for view in candidates if len(view.patches) >= required), None)
 
     def select(self, grid, ordered_goals, x, y, yaw, *, baseline, linear, angular,
                failures, failure_radius):

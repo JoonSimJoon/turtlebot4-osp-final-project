@@ -133,40 +133,38 @@ def test_corner_camera_view_times_out_if_it_cannot_restore_heading():
     assert view.phase == 'blocked'
 
 
-def test_recess_inspection_stops_a_blocked_entry_before_rejoining():
-    view = RecessInspection((0., 0.), 0., .3, .55, math.pi/4, .30, .12, 0.)
-    options = dict(linear_stopped=True, stopped=True, rotation_clear=True, drive_clear=True)
-    assert view.command((0., 0.), 0., 0., 100., **options) == (.12, 0.)
-    view.command((.3, 0.), 0., 3., 103., **options)
-    assert view.phase == 'turning_in'
-    assert view.command((.3, 0.), 0., 3.2, 103.2, **options) == (0., -.30)
-    view.command((.3, 0.), -math.pi/2, 9., 109., **options)
-    assert view.phase == 'entering'
-    assert view.command((.3, -.14), -math.pi/2, 10., 110., **options) == pytest.approx((.12, 0.))
-    blocked = dict(options, drive_clear=False)
-    assert view.command((.3, -.14), -math.pi/2, 10.2, 110.2, **blocked) == (0., 0.)
-    assert view.command((.3, -.14), -math.pi/2, 12.3, 112.3, **blocked) == (0., 0.)
-    assert view.phase == 'rejoining' and view.camera is None
-    assert view.failure == 'entry_obstructed'
-    assert view.command((.3, -.14), -math.pi/2, 12.5, 112.5, **blocked) == (0., .30)
-    assert view.command((.3, -.14), 0., 18., 118., **blocked) == (0., 0.)
+def test_recess_turns_at_mouth_then_moves_forward_while_restoring_heading():
+    view = RecessInspection((0., 0.), 0., .3, 2*math.pi/3, .30, .12, 0.)
+    clear = dict(linear_stopped=True, stopped=True, rotation_clear=True, drive_clear=True)
+    assert view.command((0., 0.), 0., 0., 100., **clear) == (.12, 0.)
+    at = (.3, 0.)
+    view.command(at, 0., 3., 103., **clear)
+    assert view.phase == 'photographing'
+    assert view.command(at, 0., 3.2, 103.2, **clear) == (0., -.30)
+    yaw = -view.angle
+    view.command(at, yaw, 10., 110., **clear)
+    for stamp in (110.1, 110.3, 110.5):
+        view.record_frame(stamp, yaw)
+    view.command(at, yaw, 10.7, 110.7, **clear)
+    assert view.phase == 'rejoining' and view.failure is None
+    assert view.command(at, yaw, 10.9, 110.9, **clear) == pytest.approx((.10, .30))
+    assert view.command(at, yaw+.1, 11.3, 111.3, **dict(clear, drive_clear=False)) == (0., .30)
+    assert view.command(at, yaw+.2, 11.5, 111.5, **dict(clear, rotation_clear=False)) == (0., 0.)
+    view.command(at, 0., 18., 118., **clear)
     assert view.phase == 'complete'
 
 
-def test_recess_entry_deadline_excludes_sensor_recovery():
-    view = RecessInspection((0., 0.), 0., .90, .64, math.pi/3, .30, .12, 0., phase='turning_in')
+def test_recess_lead_deadline_excludes_sensor_recovery():
+    view = RecessInspection((0., 0.), 0., .90, math.pi*2/3, .30, .12, 0.)
     options = dict(linear_stopped=True, stopped=True, rotation_clear=True, drive_clear=True)
-    assert view.command((.90, 0.), 0., 18., 118., **options) == (0., -.30)
-    view.resume(26., 18., 126.)
-    assert view.command((.90, 0.), -math.pi/2, 27., 127., **options) == (0., 0.)
-    assert view.phase == 'entering'
-    assert view.command((.90, 0.), -math.pi/2, 27.2, 127.2, **options) == (.12, 0.)
-    assert view.elapsed(27.2) == pytest.approx(19.2)
+    view.resume(16., 5., 116.)
+    assert view.command((.5, 0.), 0., 17., 117., **options) == (.12, 0.)
+    assert view.elapsed(17.) == pytest.approx(6.)
 
 
 def test_recess_camera_requires_new_frames_after_sensor_recovery():
-    view = RecessInspection((0., 0.), 0., .3, .55, math.pi/4, .30, .12, 0., phase='photographing')
-    camera = CornerCameraView(view.entry_heading, view.angle, view.rate, 8.,
+    view = RecessInspection((0., 0.), 0., .3, math.pi/4, .30, .12, 0., phase='photographing')
+    camera = CornerCameraView(view.heading, view.angle, view.rate, 8.,
                               phase='observing', capture_stamp=111., phase_started=11.)
     view.camera = camera
     view.record_frame(111.1, camera.target_heading)

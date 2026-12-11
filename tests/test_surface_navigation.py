@@ -228,16 +228,30 @@ def test_right_corner_view_waits_until_the_recess_is_visible():
     coverage = VisualCoverage()
     coverage.set_camera_info(SimpleNamespace(width=1280, height=720,
         k=[806., 0., 639.5, 0., 806., 359.5, 0., 0., 1.], d=[], distortion_model='plumb_bob'))
-    options = dict(standoff=.8, robot_radius=.22, speed=.12, rate=.30, time_budget=60.)
+    options = dict(robot_radius=.22, speed=.12, rate=.30, time_budget=60.)
     assert coverage.right_corner_view(grid, 2.60, 3.22, 0., **options) is None
-    assert coverage.right_corner_view(grid, 2.85, 3.22, 0., **dict(options, time_budget=25.)) is None
-    plan = coverage.right_corner_view(grid, 2.85, 3.22, 0., **options)
-    assert plan.lead > .6 and plan.entry == pytest.approx(.52)
-    assert plan.angle > 0. and len(plan.patches) >= 2
+    assert coverage.right_corner_view(grid, 3.30, 3.22, 0., **dict(options, time_budget=12.)) is None
+    plan = coverage.right_corner_view(grid, 3.30, 3.22, 0., **options)
+    assert plan.lead == pytest.approx(.6)
+    assert plan.angle > math.pi/2 and len(plan.patches) >= 2
     assert all((nx, ny) == (1, 0) for _, _, nx, ny in plan.patches)
-    blocked = GridMap(width, height, .1, 0., 0., 0.,
-                      tuple(100 if i//width == 28 and i%width >= 32 else value
-                            for i, value in enumerate(grid.data)))
-    assert coverage.right_corner_view(blocked, 2.85, 3.22, 0., **options) is None
+    def at_mouth(current):
+        return coverage.aim_at_recess(current, 3.30+plan.lead, 3.22, 0., plan.angle, plan.patches, .30, 40.)
+    assert at_mouth(grid).patches == plan.patches
+    # A changed return corridor must not disqualify a stationary exposure.
+    from tb4_mission.visual_coverage import return_arc_poses
+    arc = return_arc_poses(3.30+plan.lead, 3.22, -plan.angle, plan.angle, .10/.30)
+    col, row = grid.world_to_cell(*arc[-1][:2])
+    data = list(grid.data)
+    data[row*width+col] = 100
+    blocked = GridMap(width, height, .1, 0., 0., 0., tuple(data))
+    assert not surface_path_clear(blocked, arc, .22)
+    assert surface_path_clear(blocked, arc[:1], .22)
+    assert at_mouth(blocked)
+    # A single remaining planned patch can be photographed after re-aiming.
+    last = frozenset([min(plan.patches)])
+    aim = coverage.aim_at_recess(grid, 3.30+plan.lead, 3.22, 0., math.pi/2, last, .30, 40.)
+    assert aim and aim.patches == last
+    assert coverage.aim_at_recess(grid, 3.30+plan.lead, 3.22, 0., plan.angle, {(0, 0, 1, 0)}, .30, 40.) is None
     coverage.observed.update(coverage.surface_patches(grid))
     assert coverage.right_corner_view(grid, 3.55, 3.22, 0., **options) is None

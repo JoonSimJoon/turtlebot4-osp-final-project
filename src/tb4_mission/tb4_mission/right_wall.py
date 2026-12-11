@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 
 from .marker_geometry import rotate_vector
+from .protrusion_pass import ProtrusionPass
 
 
 def wrap_angle(angle):
@@ -63,6 +64,7 @@ class WallObservation:
     rotation_clear: bool = True
     protruding_side: bool = False
     virtual_side: bool = False
+    physical_faces: tuple[WallSegment, ...] = ()
 
 
 @dataclass
@@ -126,16 +128,17 @@ class CornerCameraView:
 
 @dataclass
 class RecessInspection:
-    """Enter a recessed wall segment, take a side view, and rejoin the wall."""
+    """Look back from the mouth of the recess, then drive an arc to rejoin the wall."""
     origin: tuple
     heading: float
     lead: float
-    entry: float
     angle: float
     rate: float
     speed: float
     started: float
+    patches: frozenset = frozenset()
     phase: str = 'lead_in'
+    adjusted_entry: bool = False
     camera: CornerCameraView | None = None
     camera_seconds: float = 0.
     rejoin_started: float = 0.
@@ -154,25 +157,18 @@ class RecessInspection:
         return now-self.started-self.paused_seconds
 
     @property
-    def entry_heading(self):
-        return self.heading-math.pi/2
+    def return_radius(self):
+        return min(.10, self.speed)/self.rate
 
     def record_frame(self, stamp, yaw):
         if self.phase == 'photographing':
             self.camera.record_frame(stamp, yaw)
 
-    def _leg(self):
-        x, y = self.origin
-        if self.phase == 'lead_in':
-            return x, y, self.heading, self.lead
-        return (x+self.lead*math.cos(self.heading), y+self.lead*math.sin(self.heading),
-                self.entry_heading, self.entry)
-
     def remaining_drive(self, position):
-        if self.phase not in ('lead_in', 'entering'):
+        if self.phase != 'lead_in':
             return 0.
-        x, y, heading, length = self._leg()
-        return length-(position[0]-x)*math.cos(heading)-(position[1]-y)*math.sin(heading)
+        dx, dy = position[0]-self.origin[0], position[1]-self.origin[1]
+        return self.lead-dx*math.cos(self.heading)-dy*math.sin(self.heading)
 
     def _rejoin(self, now, failure=None):
         self.phase, self.rejoin_started = 'rejoining', now
@@ -183,21 +179,18 @@ class RecessInspection:
 
     def command(self, position, yaw, now, ros_time, *, linear_stopped, stopped, rotation_clear, drive_clear):
         now -= self.paused_seconds
-        tolerance = math.radians(5.)
-        if self.phase in ('lead_in', 'turning_in', 'entering'):
-            if now-self.started >= (self.lead+self.entry)/self.speed+math.pi/(2*self.rate)+6.:
-                self._rejoin(now, 'entry_timeout')
+        tolerance = math.radians(4.)
+        if self.phase == 'lead_in':
+            if now-self.started > self.lead/self.speed+6.:
+                self._rejoin(now, 'lead_timeout')
                 return 0., 0.
-        if self.phase in ('lead_in', 'entering'):
-            x, y, heading, length = self._leg()
             if self.remaining_drive(position) <= .035:
                 if stopped:
-                    if self.phase == 'lead_in':
-                        self.phase = 'turning_in'
-                    else:
-                        self.phase = 'photographing'
-                        self.camera = CornerCameraView(self.entry_heading, self.angle, self.rate, now)
+                    self.phase = 'photographing'
+                    self.camera = CornerCameraView(self.heading, self.angle, self.rate, now)
                 return 0., 0.
+            x, y = self.origin
+            heading, length = self.heading, self.lead
             error = wrap_angle(math.atan2(y+length*math.sin(heading)-position[1],
                                           x+length*math.cos(heading)-position[0])-yaw)
             if abs(error) > tolerance:
@@ -211,22 +204,11 @@ class RecessInspection:
             self.blocked_since = None
             speed = min(self.speed, max(.045, self.remaining_drive(position)))
             return speed, self._turn(error)
-        if self.phase == 'turning_in':
-            error = wrap_angle(self.entry_heading-yaw)
-            if abs(error) <= tolerance:
-                if stopped:
-                    self.phase = 'entering'
-                return 0., 0.
-            return 0., self._turn(error) if linear_stopped and rotation_clear else 0.
         if self.phase == 'photographing':
             turn = self.camera.command(yaw, now, ros_time, stopped=stopped, clearance=rotation_clear)
-            if self.camera.phase in ('complete', 'blocked'):
+            if self.camera.phase == 'returning':
                 self.camera_seconds = now-self.camera.started
-                failure = None
-                if self.camera.phase == 'blocked':
-                    failure = 'camera_heading_not_restored'
-                elif self.camera.frames < self.camera.required_frames:
-                    failure = 'insufficient_camera_frames'
+                failure = 'insufficient_camera_frames' if self.camera.frames < self.camera.required_frames else None
                 self._rejoin(now, failure)
                 return 0., 0.
             return 0., turn
@@ -234,11 +216,13 @@ class RecessInspection:
             error = wrap_angle(self.heading-yaw)
             if abs(error) <= tolerance and stopped:
                 self.phase = 'complete'
-            elif now-self.rejoin_started >= (math.pi/2+self.angle)/self.rate+4.:
+            elif now-self.rejoin_started >= self.angle/self.rate+4.:
                 self.phase = 'blocked'
                 self.failure = 'travel_heading_not_restored'
-            elif abs(error) > tolerance and linear_stopped and rotation_clear:
-                return 0., self._turn(error)
+            elif abs(error) > tolerance and rotation_clear:
+                turn = self._turn(error)
+                speed = self.return_radius*turn if self.camera is not None and drive_clear and turn > 0. else 0.
+                return speed, turn
         return 0., 0.
 
 
@@ -504,7 +488,7 @@ def observe_walls(scan, translation, rotation, robot_radius, target_distance, le
     virtual_blocked = any(link.distance_to((0., 0.)) <= robot_radius+.04 for link in links+rounded)
     rotation_clear = not virtual_blocked and not np.any(x*x+y*y <= (robot_radius+.06)**2)
     return WallObservation(front_distance, front_wall, right_wall, outside_corner, len(links), virtual_blocked,
-                           rotation_clear, protruding_side, side is not None and side.virtual)
+                           rotation_clear, protruding_side, side is not None and side.virtual, tuple(segments))
 
 
 class RightWallFollower:
@@ -517,6 +501,9 @@ class RightWallFollower:
         self.corner_center = None
         self.corner_started = None
         self.close_face = None
+        self.protrusion_pass = None
+        self.last_pass_tip = None
+        self.pass_completed = False
         self.search_origin = None
         self.search_started = None
         self.wall_seen_since = None
@@ -657,7 +644,8 @@ class RightWallFollower:
             return 0., 0.
         return 0., -min(.24, self.settings.max_turn_rad_s, max(.08, 1.2*remaining))
 
-    def command(self, observation, yaw, now, *, position=(0., 0.)):
+    def command(self, observation, yaw, now, *, position=(0., 0.), grid=None, map_pose=None, robot_radius=.22,
+                camera_half_fov=math.radians(28.)):
         cfg = self.settings
         if self.state == 'blocked':
             return 0., 0.
@@ -665,6 +653,33 @@ class RightWallFollower:
             return self._wait(now, 'virtual_wall_too_close')
         if not observation.rotation_clear:
             return self._wait(now, 'wall_footprint_obstructed')
+        self.pass_completed = False
+        if self.last_pass_tip is not None and map_pose is not None and math.dist(map_pose[:2], self.last_pass_tip) > 2.5:
+            self.last_pass_tip = None
+        if self.state == 'following' and grid is not None and map_pose is not None:
+            self.protrusion_pass = ProtrusionPass.approach(observation, map_pose, grid, robot_radius, now, camera_half_fov)
+            if (self.protrusion_pass is not None and self.last_pass_tip is not None
+                    and math.dist(self.protrusion_pass.tip, self.last_pass_tip) < .55):
+                self.protrusion_pass = None
+            if self.protrusion_pass is not None:
+                self.last_pass_tip = tuple(self.protrusion_pass.tip)
+                self.close_face = self.blocked_since = None
+                self.state = 'approaching_protrusion'
+        if self.protrusion_pass is not None:
+            manoeuvre = self.protrusion_pass
+            command = manoeuvre.step(observation, map_pose, grid, robot_radius, cfg, now)
+            if command is not None:
+                self.blocked_since = None
+                self.state = 'viewing_protrusion' if manoeuvre.viewing else 'approaching_protrusion'
+                return command
+            self.protrusion_pass = None
+            self.state = 'following'
+            self.pass_completed = manoeuvre.complete
+            if (manoeuvre.complete and observation.right_wall is not None and not observation.virtual_side
+                    and observation.front_distance > cfg.front_arc_start_distance_m):
+                return self._follow_line(observation.right_wall, observation.front_distance, position, yaw,
+                                         protruding=True)
+            return 0., 0.
         if self.state == 'searching_right_wall':
             return self._search_right_wall(observation, yaw, now)
         if self.state == 'rounding_corner':
