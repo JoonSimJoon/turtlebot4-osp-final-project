@@ -1,0 +1,62 @@
+{
+  "wall_lap_complete": true,
+  "blocked_simulation_steps": 0,
+  "fixed_wall_fov_patches": {
+    "observed": 70,
+    "partial": 246,
+    "unseen": 219
+  },
+  "lap-map": {
+    "known_fraction": 0.8940916223520181,
+    "occupied_iou": 0.24077029471220343,
+    "truth_known_cells": 91768
+  },
+  "map": {
+    "known_fraction": 0.89566079679191,
+    "occupied_iou": 0.1644578313253012,
+    "truth_known_cells": 91768
+  },
+  "boxes": {
+    "box-1": {
+      "center_error_m": 0.039,
+      "viewed_faces": 4,
+      "faces": [
+        "viewed",
+        "viewed",
+        "viewed",
+        "viewed"
+      ]
+    },
+    "box-2": {
+      "center_error_m": 0.072,
+      "viewed_faces": 4,
+      "faces": [
+        "viewed",
+        "viewed",
+        "viewed",
+        "viewed"
+      ]
+    }
+  },
+  "unmatched_estimates_world_xy": [
+    [
+      -4.752652597764286,
+      5.559180949684643
+    ]
+  ],
+  "markers": {
+    "817": {
+      "confirmed": true,
+      "error_m": 0.036
+    },
+    "42": {
+      "confirmed": true,
+      "error_m": 0.077
+    },
+    "43": {
+      "confirmed": true,
+      "error_m": 0.012
+    }
+  },
+  "unexpected_marker_ids": []
+}
