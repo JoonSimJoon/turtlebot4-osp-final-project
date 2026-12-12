@@ -1,5 +1,7 @@
 # 092909 시뮬레이션 비교
 
+> 후속 실험은 [영상 없는 마커 노출 평가와 두 배치의 결과](exposure/README.md), [검증 비용](exposure/VERIFICATION.md)에 정리했다. 아래의 수치와 제안은 이전 14회 시행을 기준으로 한다.
+
 [경로·화각 기반 작업 계획](PATH_PLAN.md) · [14회 동선 재생](path-replay.html) · [시행별 기록](path-trials.csv)
 
 ## 기본 배치에서 놓친 벽

@@ -15,7 +15,7 @@ cd turtlebot4-osp-final-project
 
 ## 영상 없는 반복 실험
 
-`./start.sh simulate --path-only --no-rviz`는 새로 빌드한 092909 시뮬레이션에서 카메라 보정과 TF를 사용한다. 이미지 생성과 ArUco 판독을 끄고 첫 벽과 평행한 두 구간에서 측면 회전을 우선한다. 점검용 그림은 `./start.sh analyze --sim-latest --no-replay`로 만들고, 실제 ID 확정은 별도 영상 모드에서 검증한다.
+`./start.sh simulate --path-only --no-rviz`는 새로 빌드한 092909 시뮬레이션에서 카메라 보정과 TF를 사용한다. 이미지 생성과 ArUco 판독을 끄고 첫 벽과 평행한 두 구간에서 측면 회전을 우선한다. 최소 회전각은 85°이며 1차 실험은 `--survey-min-deg 45`를 추가해 재현한다. 점검용 그림은 `./start.sh analyze --sim-latest --no-replay`로 만들고, 실제 ID 확정은 별도 영상 모드에서 검증한다.
 
 `./start.sh score --history`로 이전 14회 동선을 다시 채점한다. `./start.sh score 실행폴더`는 같은 방식으로 새 주행을 비교하고, `--native`를 붙이면 보간 대신 경로 전용 실행에서 기록한 센서 시각의 자세로 계산한다. [평가 목표 및 전후 결과](../simulation/092909/comparison/exposure/README.md)와 [검증 비용·측정 방법](../simulation/092909/comparison/exposure/VERIFICATION.md)을 함께 확인한다.
 

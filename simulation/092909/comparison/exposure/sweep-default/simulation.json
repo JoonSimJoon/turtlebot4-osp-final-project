@@ -1,0 +1,28 @@
+{
+  "world": "world/map.yaml",
+  "start": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "domain": 61,
+  "clock": "wall",
+  "duration": 660.0,
+  "camera": "calibration and TF only",
+  "parameters": {
+    "mode": "explore",
+    "autostart": "true",
+    "right_wall": "true",
+    "straight_wall": "true",
+    "simulated_base": "true",
+    "rviz": "false",
+    "output_dir": "/home/simjoon.guest/runs/tb4-sweep-default/20261212-195528-222688",
+    "image_topic": "sim_camera/image",
+    "camera_info_topic": "sim_camera/info",
+    "robot_radius": "0.22",
+    "max_linear_speed": "0.23",
+    "path_only": "true",
+    "survey_min_deg": "85"
+  },
+  "path_only": true
+}

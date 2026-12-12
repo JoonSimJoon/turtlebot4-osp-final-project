@@ -1,5 +1,7 @@
 # 092909에서 각 알고리즘이 필요한 이유
 
+> 후속 실험은 [영상 없는 마커 노출 평가와 두 배치의 결과](exposure/README.md), [검증 비용](exposure/VERIFICATION.md)에 정리했다. 아래의 수치와 제안은 이전 14회 시행을 기준으로 한다.
+
 [과제 원문 2–4쪽, 8쪽](../../../OSP_final_project.pdf) · [작업 계획](PATH_PLAN.md) · [14회 동선과 화각](path-replay.html) · [종전 실험 결과](README.md)
 
 ## 판단의 기준
