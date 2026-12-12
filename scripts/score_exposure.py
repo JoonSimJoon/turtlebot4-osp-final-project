@@ -158,12 +158,15 @@ def preview_sweeps(trace, turns, minimum_deg):
 
 
 def turn_log(directory):
+    from sim_clock import event_clock
+    convert = event_clock(directory)
     log = (directory/'console.log').read_text(errors='replace')
     start = re.search(r'\[([\d.]+)\] \[explorer\]: Mission started', log)
     if not start:
         raise ValueError(f'No mission start in {directory}')
     pattern = r'\[([\d.]+)\] \[explorer\]: Right-wall camera survey: turn (\d+) degrees'
-    return float(start[1]), [(float(t)-float(start[1]), int(deg)) for t, deg in re.findall(pattern, log)]
+    begin = convert(start[1])
+    return begin, [(convert(t)-begin, int(deg)) for t, deg in re.findall(pattern, log)]
 
 
 def load_run(directory, native):

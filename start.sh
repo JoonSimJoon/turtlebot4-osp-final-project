@@ -14,6 +14,8 @@ TurtleBot4 OSP 프로젝트 (Ubuntu 24.04 / ROS 2 Jazzy)
   ./start.sh explore --right-wall-1m  긴 벽에서 약 95 cm 직진 + 돌출부 끝 C 확인
   ./start.sh simulate [092909|실행폴더]  기본 제공 지도로 새 SLAM → 우수법 → 상자 4면 조사
   ./start.sh simulate --path-only --no-rviz  영상 없이 카메라 보정과 TF로 경로 시험
+  ./start.sh simulate --fast  092909 영상 없이 우수법 최대 8배·상자 조사 최대 4배
+  ./start.sh simulate --path-only --no-rviz --speed 5  고정 목표 배율로 실험
   ./start.sh score --history [실행폴더 ...]  14회 기록과 새 경로의 마커 노출 추정
   ./start.sh analyze 실행폴더 --no-replay  GIF 생성을 생략하고 지도·지표 분석
   ./start.sh simulate --edit ~/tb4-layout.yaml  지도 위에서 장애물 이동·회전

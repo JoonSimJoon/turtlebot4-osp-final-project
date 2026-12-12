@@ -130,6 +130,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--path-only', action='store_true')
     parser.add_argument('--stop-at', type=float)
+    parser.add_argument('--speed', type=float, default=1.)
+    parser.add_argument('--fast', action='store_true')
+    parser.add_argument('--sim-duration', type=float)
     parser.add_argument('map')
     parser.add_argument('output')
     parser.add_argument('start', type=float, nargs=3)
@@ -137,7 +140,33 @@ def main():
     world = RecordedWorld(args.map, args.start)
     rclpy.init(args=[])
     node = Node('saved_map_simulator')
-    display = SimulationDisplay(node, Path(args.output))
+    step = None
+    if args.fast or args.speed != 1.:
+        from rosgraph_msgs.msg import Clock
+        from std_msgs.msg import Float64
+        from sim_clock import CommandRamp, StepClock
+        step = StepClock(None if args.fast else args.speed, time.monotonic())
+        ramp = CommandRamp()
+        ramp_pub = node.create_publisher(TwistStamped, '/tb4_sim/smoothed', 1)
+
+        def accept_command(msg):
+            ramp.command(msg.twist.linear.x, msg.twist.angular.z, step.tick/step.hz)
+
+        node.create_subscription(TwistStamped, 'cmd_vel_nav', accept_command, 1)
+        clock_pub = node.create_publisher(Clock, '/clock', 1)
+        node.create_subscription(Float64, '/tb4_sim/control_tick',
+                                 lambda msg: step.acknowledge(msg.data, time.monotonic()), 1)
+        timeline = (Path(args.output)/'clock.csv').open('w', newline='', buffering=1)
+        clock_writer = csv.writer(timeline)
+        clock_writer.writerow(('wall_unix_sec','sim_sec'))
+
+    def stamp_now():
+        return rclpy.time.Time(nanoseconds=step.ns).to_msg() if step else node.get_clock().now().to_msg()
+
+    def motion_time():
+        return step.tick/step.hz if step else time.monotonic()
+
+    display = SimulationDisplay(node, Path(args.output), stamp_now if step else None)
     tf = TransformBroadcaster(node)
     static = StaticTransformBroadcaster(node)
 
@@ -149,7 +178,7 @@ def main():
         q.x, q.y, q.z, q.w = quat
         return t
 
-    stamp = node.get_clock().now().to_msg()
+    stamp = stamp_now()
     static.sendTransform([transform('base_link','sim_laser',(0.,0.,.19),(0.,0.,0.,1.),stamp),
                           transform('base_link','sim_camera_optical',(.08,0.,.24),(-.5,.5,-.5,.5),stamp)])
     odom_pub = node.create_publisher(Odometry, 'odom', 10)
@@ -159,23 +188,23 @@ def main():
     info_pub = node.create_publisher(CameraInfo, 'sim_camera/info', qos_profile_sensor_data)
     command = (0., 0.)
     received = -math.inf
-    previous = time.monotonic()
+    previous = motion_time()
 
     def on_command(msg):
         nonlocal command, received
         v, w = msg.twist.linear.x, msg.twist.angular.z
         if math.isfinite(v) and math.isfinite(w):
-            command, received = (float(np.clip(v,-.5,.5)), float(np.clip(w,-1.9,1.9))), time.monotonic()
+            command, received = (float(np.clip(v,-.5,.5)), float(np.clip(w,-1.9,1.9))), motion_time()
 
     node.create_subscription(TwistStamped, '/tb4_sim/base_command', on_command, 10)
     def drive():
         nonlocal previous
-        now = time.monotonic()
+        now = motion_time()
         v, w = command if now-received < .4 else (0., 0.)
         v, w = world.move(v, w, min(now-previous, .1))
         previous = now
         x, y, yaw = world.odom
-        stamp = node.get_clock().now().to_msg()
+        stamp = stamp_now()
         t = transform('odom','base_link',(x,y,0.),(0.,0.,math.sin(yaw/2),math.cos(yaw/2)),stamp)
         tf.sendTransform(t)
         msg = Odometry()
@@ -208,7 +237,7 @@ def main():
         views = csv.writer(samples)
         views.writerow(('unix_sec','world_x','world_y','world_yaw'))
     def sense():
-        stamp = node.get_clock().now().to_msg()
+        stamp = stamp_now()
         msg = LaserScan()
         msg.header.frame_id, msg.header.stamp = 'sim_laser', stamp
         msg.angle_min, msg.angle_max = float(world.angles[0]), float(world.angles[-1])
@@ -229,18 +258,45 @@ def main():
     trace = (Path(args.output)/'sim_ground_truth.csv').open('w', newline='', buffering=1)
     writer = csv.writer(trace)
     writer.writerow(('unix_sec','world_x','world_y','world_yaw','blocked_steps'))
-    node.create_timer(1./30, drive)
-    node.create_timer(.1, sense)
-    node.create_timer(.25, lambda: display.update(world.odom))
-    node.create_timer(.5, lambda: writer.writerow((time.time(), *world.world_pose(), world.contacts)))
-    if args.stop_at is not None:
+    def record_truth():
+        writer.writerow((step.ns*1e-9 if step else time.time(), *world.world_pose(), world.contacts))
+
+    if step:
+        def tick():
+            if not step.advance(time.monotonic(), navigating=display.wall.get('loop_completed')):
+                return
+            clock_pub.publish(Clock(clock=stamp_now()))
+            clock_writer.writerow((time.time(), step.ns*1e-9))
+            drive()
+            cmd = TwistStamped()
+            cmd.header.stamp, cmd.header.frame_id = stamp_now(), 'base_link'
+            cmd.twist.linear.x, cmd.twist.angular.z = ramp.advance(step.tick)
+            ramp_pub.publish(cmd)
+            if step.tick % 3 == 0:
+                sense()
+            if step.tick % 8 == 0:
+                display.update(world.odom)
+            if step.tick % 15 == 0:
+                record_truth()
+
+        # This node is the sole time source and never subscribes to its own clock.
+        node.create_timer(.001 if args.fast else max(.001, min(.005, 1/(step.hz*args.speed)/2)), tick)
+    else:
+        node.create_timer(1./30, drive)
+        node.create_timer(.1, sense)
+        node.create_timer(.25, lambda: display.update(world.odom))
+        node.create_timer(.5, record_truth)
+    if args.stop_at is not None or args.sim_duration is not None:
         client = node.create_client(Trigger, 'mission/stop')
         def request_stop():
-            if time.monotonic() >= args.stop_at and client.service_is_ready():
+            reached = (motion_time() >= args.sim_duration if step else time.monotonic() >= args.stop_at)
+            if reached and step and not (Path(args.output)/'stop-requested').exists():
+                (Path(args.output)/'stop-requested').touch()
+            if reached and client.service_is_ready():
                 client.call_async(Trigger.Request())
                 stop_timer.cancel()
                 node.get_logger().info('Simulation duration reached; requested mission stop and map export.')
-        stop_timer = node.create_timer(.25, request_stop)
+        stop_timer = node.create_timer(.01 if step else .25, request_stop)
     try:
         rclpy.spin(node)
     except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
@@ -248,6 +304,8 @@ def main():
     finally:
         if args.path_only:
             samples.close()
+        if step:
+            timeline.close()
         trace.close()
         node.destroy_node()
         if rclpy.ok():

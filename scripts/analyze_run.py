@@ -59,7 +59,9 @@ def load_slam_frame(path):
 
 
 def events(directory):
+    from sim_clock import event_clock
     log = directory / 'console.log'
+    convert = event_clock(directory)
     pattern = re.compile(r'\[([\d.]+)\] \[explorer\]: (.*)')
     if not log.exists():
         return []
@@ -70,7 +72,7 @@ def events(directory):
             if match and match[2].startswith(('Mission started', 'Mission finished', 'Right-wall',
                                               'Protrusion pass', 'Readiness lost', 'Sensors and Nav2 stable',
                                               'Sensor reception: ')):
-                result.append((float(match[1]), match[2].strip()))
+                result.append((convert(match[1]), match[2].strip()))
     return result
 
 

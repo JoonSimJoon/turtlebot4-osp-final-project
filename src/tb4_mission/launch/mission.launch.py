@@ -90,6 +90,8 @@ def launch_setup(context):
     frames = dict(map_frame=value('map_frame'), odom_frame=value('odom_frame'), base_frame=value('base_frame'))
     scan = '/' + value('scan_topic').lstrip('/')
     shared = dict(use_sim_time=simulated, output_dir=str(output), scan_topic=scan, **frames)
+    if simulated and simulated_base:
+        shared['simulation_clock'] = True
     calibration_scale = float(value('camera_calibration_scale'))
     if not math.isfinite(calibration_scale) or calibration_scale <= 0.0:
         raise ValueError('camera_calibration_scale must be finite and positive')
@@ -173,6 +175,10 @@ def launch_setup(context):
                               mapping_only=mapping_only, surface_view=surface_view, **frames)
         if simulated_base:
             nav['collision_monitor']['ros__parameters']['cmd_vel_out_topic'] = '/tb4_sim/base_command'
+            if simulated:
+                # Jazzy velocity_smoother uses a wall timer. The virtual simulator
+                # supplies its time-stepped ramp to the same collision monitor.
+                nav['collision_monitor']['ros__parameters']['cmd_vel_in_topic'] = '/tb4_sim/smoothed'
         if resume:
             # The resume localization probe returns along its short approach.
             nav['velocity_smoother']['ros__parameters']['min_velocity'][0] = -.05
@@ -191,7 +197,8 @@ def launch_setup(context):
         actions.append(Node(package='tb4_mission', executable='velocity_logger',
                             remappings=[('cmd_vel', '/tb4_sim/base_command')] if simulated_base else [],
                             name='velocity_logger', parameters=[{
-                                'use_sim_time': simulated, 'output_dir': str(output),
+                                'use_sim_time': simulated, 'simulation_clock': simulated and simulated_base,
+                                'output_dir': str(output),
                                 'scan_topic': scan, **frames}],
                             output='screen'))
         actions.append(include('nav2.launch.py', {'params_file': save_config('nav2.yaml', nav),

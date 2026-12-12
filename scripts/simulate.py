@@ -61,14 +61,22 @@ def main():
     parser.add_argument('--path-only', action='store_true', help='영상 렌더링·판독 없이 카메라 보정과 TF로 관측 추정')
     parser.add_argument('--survey-min-deg', type=int, choices=(45, 65, 85, 105),
                         help=f'경로 전용 실험의 최소 측면 회전각 (기본 {DEFAULT_PATH_SWEEP_DEG}도)')
+    pace = parser.add_mutually_exclusive_group()
+    pace.add_argument('--speed', type=float, default=1., help='목표 시간 배율. 1은 기존 실시간 주행')
+    pace.add_argument('--fast', action='store_true', help='우수법 최대 8배, 상자 조사 최대 4배 (092909 영상·화면 생략)')
     parser.add_argument('--duration', type=float, help='지정한 초 뒤에 실험 종료 (시작 준비 시간 포함)')
     parser.add_argument('--output-root', type=Path, default=Path.home()/'tb4-sim-runs')
     args = parser.parse_args()
+    if not math.isfinite(args.speed) or args.speed <= 0:
+        parser.error('--speed must be positive and finite')
+    virtual = args.fast or args.speed != 1.
     if args.survey_min_deg is not None and not args.path_only:
         parser.error('--survey-min-deg requires --path-only')
     if args.duration is not None and not (math.isfinite(args.duration) and args.duration > 0):
         parser.error('--duration must be positive and finite')
     bundled = args.world in ('092909', None) and not args.latest
+    if args.fast and bundled:
+        args.path_only = True
     if args.path_only and not bundled:
         parser.error('--path-only requires the calibrated 092909 scene')
     if (args.latest and args.world) or (not bundled and (args.layout or args.preview or args.edit)):
@@ -138,7 +146,7 @@ def main():
     from launch.events import Shutdown
     from launch.launch_description_sources import PythonLaunchDescriptionSource
 
-    rviz = not args.no_rviz and bool(os.getenv('DISPLAY') or os.getenv('WAYLAND_DISPLAY'))
+    rviz = not args.fast and not args.no_rviz and bool(os.getenv('DISPLAY') or os.getenv('WAYLAND_DISPLAY'))
     profile = dict(mode='explore', autostart='true', right_wall='true', straight_wall='true',
                    simulated_base='true', rviz=str(rviz).lower(), output_dir=str(out),
                    image_topic='sim_camera/image', camera_info_topic='sim_camera/info',
@@ -146,31 +154,55 @@ def main():
     if args.path_only:
         profile['path_only'] = 'true'
         profile['survey_min_deg'] = str(args.survey_min_deg or DEFAULT_PATH_SWEEP_DEG)
+    if virtual:
+        profile['use_sim_time'] = 'true'
     installed = Path(get_package_share_directory('tb4_mission'))/'launch/mission.launch.py'
     launch_source = installed.read_text()
-    if 'simulated_base' not in launch_source or (args.path_only and 'survey_min_deg' not in launch_source):
+    if ('simulated_base' not in launch_source or (args.path_only and 'survey_min_deg' not in launch_source)
+            or (virtual and 'simulation_clock' not in launch_source)):
         parser.error('시뮬레이션 런치 파일을 설치하려면 ./start.sh build 를 실행하세요.')
     simulation = dict(world=str(world.relative_to(out) if bundled else world), start=start, domain=domain, clock='wall', duration=args.duration,
                       camera='rectified synthetic ArUco image' if bundled else 'blank calibrated image', parameters=profile)
     if args.path_only:
         simulation.update(camera='calibration and TF only', path_only=True)
+    if virtual:
+        simulation.update(clock='ros', speed='fast' if args.fast else args.speed)
     (out/'simulation.json').write_text(json.dumps(simulation, indent=2)+'\n')
     started = time.monotonic()
-    stop_args = ['--stop-at', str(started+args.duration)] if args.duration else []
+    if virtual:
+        stop_args = ['--fast'] if args.fast else ['--speed', str(args.speed)]
+        if args.duration:
+            stop_args.extend(['--sim-duration', str(args.duration)])
+    else:
+        stop_args = ['--stop-at', str(started+args.duration)] if args.duration else []
     if args.path_only:
         stop_args.append('--path-only')
     simulator = ExecuteProcess(cmd=[sys.executable, str(Path(__file__).with_name('sim_world.py')), *stop_args, '--',
                                     str(world), str(out), *map(str,start)], output='screen')
     mission = IncludeLaunchDescription(PythonLaunchDescriptionSource(str(installed)), launch_arguments=profile.items())
     failure = []
+    last_clock_progress = started
+    clock_size = 0
     def stop(reason):
         return [EmitEvent(event=Shutdown(reason=reason))]
     def check(context):
+        nonlocal last_clock_progress, clock_size
         if context.is_shutdown:
             return []
         if (out/'summary.json').is_file():
             return stop('Simulation mission finished')
-        if args.duration and time.monotonic()-started >= args.duration+15:
+        # A slow machine may miss the target factor. Only wall-clock failures
+        # should terminate a progressing simulated mission.
+        if virtual:
+            timeline = out/'clock.csv'
+            if timeline.is_file() and timeline.stat().st_size != clock_size:
+                clock_size = timeline.stat().st_size
+                last_clock_progress = time.monotonic()
+            if time.monotonic()-last_clock_progress > max(20., .2/args.speed):
+                failure.append('Simulator clock stopped advancing')
+                return stop(failure[-1])
+        if (virtual and (out/'stop-requested').exists() and time.time()-(out/'stop-requested').stat().st_mtime > 15
+                or not virtual and args.duration and time.monotonic()-started >= args.duration+15):
             failure.append('Mission failed to export after the simulation time limit')
             return stop(failure[-1])
         return [TimerAction(period=.5, actions=[OpaqueFunction(function=check)])]
@@ -197,7 +229,14 @@ def main():
         print(f"결과 {summary['state']} ({summary['reason']}) · {out}", flush=True)
         if (out/'map.yaml').is_file():
             from analyze_run import render_simulation
-            print(render_simulation(out, replay=not args.path_only))
+            print(render_simulation(out, replay=not (args.path_only or args.fast)))
+        from sim_clock import performance
+        stats = performance(out, summary)
+        stats['launch_wall_sec'] = round(time.monotonic()-started, 3)
+        (out/'timing.json').write_text(json.dumps(stats, indent=2)+'\n')
+        if 'real_time_factor' in stats:
+            print(f"임무 {stats['mission_sim_sec']:.1f}초 / 실제 {stats['mission_wall_sec']:.1f}초 "
+                  f"({stats['real_time_factor']:.2f}배), 기동·종료 포함 {stats['launch_wall_sec']:.1f}초")
         if summary['state'] == 'error':
             return 1
     return code or int(bool(failure))

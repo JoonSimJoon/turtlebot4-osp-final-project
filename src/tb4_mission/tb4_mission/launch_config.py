@@ -39,6 +39,14 @@ def slam_parameters(source, *, map_frame='map', odom_frame='mission_odom',
     return result
 
 
+def smoothing_limits(linear, angular):
+    """Share the Nav2 actuator limits with the simulated-time command ramp."""
+    return dict(max_velocity=[linear, 0.0, angular],
+                min_velocity=[0.0, 0.0, -angular],
+                smoothing_frequency=50.0, scale_velocities=True,
+                max_accel=[0.25, 0.0, 0.6], max_decel=[-0.5, 0.0, -1.0])
+
+
 def nav2_parameters(source, *, linear=0.2, angular=0.6, radius=0.2,
                     inflation=0.45, scan_topic='/scan', map_frame='map',
                     odom_frame='odom', base_frame='base_link', mapping_only=False, surface_view=False):
@@ -79,10 +87,7 @@ def nav2_parameters(source, *, linear=0.2, angular=0.6, radius=0.2,
     result['controller_server']['ros__parameters'].setdefault('progress_checker', {}).update(
         required_movement_radius=0.15, movement_time_allowance=12.0 if mapping_only else 30.0)
     smoother = result['velocity_smoother']['ros__parameters']
-    smoother.update(max_velocity=[linear, 0.0, angular],
-                    min_velocity=[0.0, 0.0, -angular],
-                    smoothing_frequency=50.0, scale_velocities=True,
-                    max_accel=[0.25, 0.0, 0.6], max_decel=[-0.5, 0.0, -1.0])
+    smoother.update(smoothing_limits(linear, angular))
     behavior = result['behavior_server']['ros__parameters']
     behavior.update(max_rotational_vel=angular, min_rotational_vel=min(0.15, angular),
                     rotational_acc_lim=0.6)

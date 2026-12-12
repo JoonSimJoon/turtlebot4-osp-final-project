@@ -25,7 +25,7 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profi
 from rclpy.signals import SignalHandlerOptions
 from rclpy.time import Time
 from sensor_msgs.msg import CameraInfo, LaserScan
-from std_msgs.msg import Bool, String
+from std_msgs.msg import Bool, Float64, String
 from std_srvs.srv import Empty, Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
 from visualization_msgs.msg import Marker, MarkerArray
@@ -64,7 +64,7 @@ class Explorer(Node):
             'autostart': False, 'time_limit_sec': 600.0, 'target_count': 3, 'stop_on_target_count': True,
             'mapping_only': False, 'surface_view': False, 'visual_coverage': False, 'approach_markers': False,
             'right_wall': False, 'straight_wall': False, 'resume_boxes': '', 'restart_boxes': False,
-            'survey_wall_on_lap': False, 'path_only': False, 'survey_min_deg': 45,
+            'simulation_clock': False, 'survey_wall_on_lap': False, 'path_only': False, 'survey_min_deg': 45,
             'inspect_boxes_beside_wall': False, 'box_require_four_faces': False, 'box_wall_clearance_m': .55, 'box_wall_range_m': 8.,
             **{f'wall_{name}': value for name, value in wall_defaults.items()},
             'mapping_linear_speed': 0.20, 'mapping_angular_speed': 0.60,
@@ -332,14 +332,31 @@ class Explorer(Node):
             self.nomotion_client = self.create_client(Empty, 'request_nomotion_update')
             self.create_subscription(PoseWithCovarianceStamped, 'amcl_pose', self._resume_pose, latched)
             self.get_logger().info(f'Loaded {len(self.box_queue)} candidates; checking against the saved map.')
-        self.previous_tick = time.monotonic()
+        self.sim_tick = None
+        if self.p['simulation_clock']:
+            self.sim_tick = self.create_publisher(Float64, '/tb4_sim/control_tick', 1)
+        self.previous_tick = self._now()
         self.tick_gap = 0.
         self.invalid_scan_count = 0
-        # A steady timer keeps the 600-second limit and sensor watchdog alive even
-        # if simulated /clock is paused or a bag stops publishing.
-        self.timer = self.create_timer(0.2, self._tick,
-                                      clock=Clock(clock_type=ClockType.STEADY_TIME))
+        # Hardware and bag playback keep the independent steady watchdog.
+        clock = self.get_clock() if self.sim_tick else Clock(clock_type=ClockType.STEADY_TIME)
+        self.timer = self.create_timer(.2, self._paced_tick if self.sim_tick else self._tick, clock=clock)
         self.get_logger().info('Mission waiting. Use mission/start, or enable autostart.')
+
+    def _now(self):
+        if self.p.get('simulation_clock'):
+            return self.get_clock().now().nanoseconds*1e-9
+        return time.monotonic()
+
+    def _stamp(self):
+        return self._now() if self.p.get('simulation_clock') else time.time()
+
+    def _paced_tick(self):
+        # Signal completed control work, never a predicted pose or simulator truth.
+        now = self._now()
+        self._tick()
+        if self.started is not None:
+            self.sim_tick.publish(Float64(data=now))
 
     def _resume_pose(self, msg):
         pose = msg.pose.pose
@@ -422,7 +439,7 @@ class Explorer(Node):
         try:
             self.grid = GridMap(msg.info.width, msg.info.height, msg.info.resolution,
                                 origin.x, origin.y, yaw, tuple(msg.data))
-            self.map_seen = time.monotonic()
+            self.map_seen = self._now()
             self.map_updates += 1
             if self.p['right_wall'] and (self.wall_perimeter is None or self.wall_perimeter.grid != self.grid):
                 self.wall_perimeter = PerimeterBand(self.grid)
@@ -443,7 +460,7 @@ class Explorer(Node):
 
     def _scan(self, msg):
         if msg.ranges and msg.header.frame_id and msg.range_max > msg.range_min:
-            self.scan_seen = time.monotonic()
+            self.scan_seen = self._now()
             if self.p['right_wall']:
                 self.wall_scan = msg
         else:
@@ -451,7 +468,7 @@ class Explorer(Node):
 
     def _wall_odometry(self, msg):
         self.wall_odom = msg
-        self.wall_odom_received = time.monotonic()
+        self.wall_odom_received = self._now()
 
     def _targets(self, msg):
         box_recovery = self.phase == 'recovering' and self.p['inspect_boxes_beside_wall']
@@ -469,7 +486,7 @@ class Explorer(Node):
                                       scan_points=() if box_recovery else self.box_inspection.live_points)
             if self.visual_coverage is not None and self.started is not None:
                 for marker_id in self.target_ids:
-                    self.visual_target_times.setdefault(marker_id, round(time.monotonic()-self.started, 2))
+                    self.visual_target_times.setdefault(marker_id, round(self._now()-self.started, 2))
         except (ValueError, TypeError):
             self.get_logger().warning('Ignoring invalid mission/targets message')
 
@@ -481,12 +498,12 @@ class Explorer(Node):
             valid = confirmed_target_ids(payload)
             self.marker_candidates = [t for t in payload.get('targets', []) if isinstance(t, dict)
                                       and t.get('id') in valid and t.get('observations', 0) >= 1]
-            self.marker_candidates_seen = time.monotonic()
+            self.marker_candidates_seen = self._now()
         except (ValueError, TypeError, AttributeError):
             self.get_logger().warning('Ignoring invalid marker candidate message')
 
     def _perception(self, msg):
-        self.perception_seen, self.perception_ready = time.monotonic(), bool(msg.data)
+        self.perception_seen, self.perception_ready = self._now(), bool(msg.data)
 
     def _camera_view_pose(self, msg):
         if msg.header.frame_id == self.p['odom_frame']:
@@ -644,7 +661,7 @@ class Explorer(Node):
         try:
             self.lifecycle_active[index] = (
                 future.result().current_state.id == State.PRIMARY_STATE_ACTIVE)
-            self.lifecycle_updated[index] = time.monotonic()
+            self.lifecycle_updated[index] = self._now()
         except Exception as error:
             self.lifecycle_active[index] = False
             self.get_logger().warning(f'Nav2 lifecycle query failed: {error}')
@@ -702,10 +719,11 @@ class Explorer(Node):
     def _start(self):
         if self.phase != 'waiting':
             return False, 'A mission already started. Relaunch for a fresh map and output directory.'
-        ready, detail = self._readiness(time.monotonic())
+        ready, detail = self._readiness(self._now())
         if not ready:
             return False, detail
-        self.started = time.monotonic()
+        self.started = self._now()
+        self.wall_started = time.monotonic()
         if self.p['mapping_only']:
             self.phase, self.reason = 'running', 'planning_mapping'
             self.get_logger().info('Mapping started; Nav2 controls all movement.')
@@ -730,7 +748,7 @@ class Explorer(Node):
     def _reset_failed(self, error):
         if self.retry_wall_mission:
             self.reset_future = None
-            self.reset_retry_at = time.monotonic()+2.
+            self.reset_retry_at = self._now()+2.
             self.get_logger().warning(f'Target reset pending, retrying before motion: {error}')
         else:
             self._finish(f'target_reset_failed: {error}')
@@ -768,7 +786,7 @@ class Explorer(Node):
         return response
 
     def _tick(self):
-        now = time.monotonic()
+        now = self._now()
         self.tick_gap = now-self.previous_tick
         self.previous_tick = now
         self._poll_lifecycle(now)
@@ -927,7 +945,7 @@ class Explorer(Node):
         def age(last):
             return round(now-last, 4) if math.isfinite(last) and last > 0 else None
 
-        snapshot = {'event': event, 'reason': reason, 'unix_sec': time.time(), 'monotonic_sec': now,
+        snapshot = {'event': event, 'reason': reason, 'unix_sec': self._stamp(), 'monotonic_sec': now,
                     'episode': self.sensor_recovery_count, 'tick_gap_sec': round(self.tick_gap, 4),
                     'scan_receive_age_sec': age(self.scan_seen), 'odom_receive_age_sec': age(self.wall_odom_received),
                     'map_receive_age_sec': age(self.map_seen), 'perception_receive_age_sec': age(self.perception_seen),
@@ -1188,7 +1206,7 @@ class Explorer(Node):
         # SLAM can publish a valid first map before the area under/around the
         # robot has settled. Keep sensor/stop callbacks running while waiting.
         # Repeating a panorama here cannot fix a collision-blocked footprint.
-        now = time.monotonic()
+        now = self._now()
         if self.empty_since is None:
             self.empty_since, self.empty_map_updates = now, self.map_updates
             self.last_no_goal_report = 0.0
@@ -1929,7 +1947,7 @@ class Explorer(Node):
         if self.phase != 'running' or (self.pending_goal is None and self.goal_handle is None):
             return
         # Keep every planned waypoint, including the unsent legs, for offline overlays.
-        record = dict(stamp=time.time(), frame=self.p['map_frame'], box=inspection.box.vertices.mean(axis=0).tolist(),
+        record = dict(stamp=self._stamp(), frame=self.p['map_frame'], box=inspection.box.vertices.mean(axis=0).tolist(),
                       legs=[route.poses for route in routes], dispatched_leg=1)
         try:
             with (self.output_dir/'box_routes.jsonl').open('a') as stream:
@@ -2250,7 +2268,7 @@ class Explorer(Node):
         self.action_token += 1
         token = self.action_token
         self.action_kind, self.action_goal = kind, position
-        self.action_started = self.last_progress = time.monotonic()
+        self.action_started = self.last_progress = self._now()
         self.action_map_updates = self.map_updates
         self.best_remaining = math.inf
         self.cancel_requested, self.action_cancel_reason = False, None
@@ -2268,7 +2286,7 @@ class Explorer(Node):
             try:
                 pose = self._robot_pose()
             except (TransformException, ValueError):
-                self._begin_sensor_recovery(time.monotonic(), 'box_pose_unavailable')
+                self._begin_sensor_recovery(self._now(), 'box_pose_unavailable')
                 return
             self._start_box_route(frontier, pose)
             return
@@ -2280,7 +2298,7 @@ class Explorer(Node):
         self.initial_heading_aligned = False
         self.navigation_start_position = self._motion_position()
         self.translation_checkpoint = self.navigation_start_position
-        self.translation_checkpoint_time = time.monotonic()
+        self.translation_checkpoint_time = self._now()
         self.navigation_start_area = sum(v >= 0 for v in self.grid.data)*self.grid.resolution**2
         self.navigation_is_coverage = frontier.frontier_size == 0 and marker_id is None
         if not self.p['mapping_only'] and self.observation_anchor is None:
@@ -2288,7 +2306,7 @@ class Explorer(Node):
                 self.observation_anchor = self._robot_pose()[:2]
             except (TransformException, ValueError) as error:
                 if self.retry_wall_mission:
-                    self._begin_sensor_recovery(time.monotonic(), 'navigation_pose_unavailable')
+                    self._begin_sensor_recovery(self._now(), 'navigation_pose_unavailable')
                 else:
                     self._finish(f'navigation_pose_unavailable:{error}')
                 return
@@ -2411,7 +2429,7 @@ class Explorer(Node):
         # Nav2 may send zero before a usable global path exists. Do not let that
         # initial value permanently pin the minimum while the robot is moving.
         if math.isfinite(remaining) and remaining > 0.05 and remaining < self.best_remaining - 0.05:
-            self.best_remaining, self.last_progress = remaining, time.monotonic()
+            self.best_remaining, self.last_progress = remaining, self._now()
 
     def _goal_response(self, future, token):
         if token != self.action_token:
@@ -2486,7 +2504,7 @@ class Explorer(Node):
         resume = self.phase == 'motion_unconfirmed'
         self._action_complete(success)
         if resume:
-            self._begin_sensor_recovery(time.monotonic(), 'action_termination_confirmed')
+            self._begin_sensor_recovery(self._now(), 'action_termination_confirmed')
 
     def _action_complete(self, success):
         if self.box_inspection is not None and self.action_kind == 'navigate':
@@ -2525,7 +2543,7 @@ class Explorer(Node):
             self.navigation_surface_path = None
             surface_path_failed = not success and self.phase == 'running' and not marker_redirect
             if surface_path_failed:
-                self.surface_path_retry_after = time.monotonic() + 20.
+                self.surface_path_retry_after = self._now() + 20.
                 self.get_logger().info('Surface exploration path ended early; resuming normal Nav2 route planning.')
         if self.phase == 'running' and self.action_kind == 'navigate' and not self.p['mapping_only']:
             position, start = self._motion_position(), self.navigation_start_position
@@ -2546,7 +2564,7 @@ class Explorer(Node):
         observed = self.action_cancel_reason == 'frontier_observed'
         if (not success and not observed and not marker_redirect and not surface_path_failed and
                 self.action_goal is not None and self.phase == 'running'):
-            self.blacklist.add(*self.action_goal, time.monotonic())
+            self.blacklist.add(*self.action_goal, self._now())
             self.failure_counts.add(*self.action_goal)
             if self.p['mapping_only']:
                 self.mapping_observation = None
@@ -2560,7 +2578,7 @@ class Explorer(Node):
                          math.hypot(position[0]-start[0], position[1]-start[1]) < self.p['translation_progress_m'] and
                          area <= self.navigation_start_area + .05)
             if no_effect and self.action_goal is not None:
-                self.blacklist.add(*self.action_goal, time.monotonic())
+                self.blacklist.add(*self.action_goal, self._now())
                 self.failure_counts.add(*self.action_goal)
                 self.get_logger().warning(
                     'Nav2 succeeded without translation or map growth; excluding this goal temporarily.')
@@ -2573,10 +2591,10 @@ class Explorer(Node):
                     except (TransformException, ValueError):
                         viewpoint = None
                     if viewpoint is not None and corner_visible(self.grid, viewpoint, corner):
-                        self.corner_arrival = (corner, time.monotonic())
+                        self.corner_arrival = (corner, self._now())
                         self.reason = 'waiting_for_corner_scan'
                     else:
-                        self.blacklist.add(*self.action_goal, time.monotonic())
+                        self.blacklist.add(*self.action_goal, self._now())
                         self.failure_counts.add(*self.action_goal)
                         self.get_logger().warning('The reached pose has no clear view of the corner.')
             self.need_spin = (self.p['scan_after_goal'] and not self.p['mapping_only'] and self.visual_coverage is None and
@@ -2584,7 +2602,7 @@ class Explorer(Node):
             if self.navigation_marker_id is not None and not self.cancel_requested:
                 self.need_spin = False
                 self.marker_verify_id = self.navigation_marker_id
-                self.marker_verify_until = time.monotonic() + self.p['marker_verify_sec']
+                self.marker_verify_until = self._now() + self.p['marker_verify_sec']
                 self.marker_verify_stamp = self.get_clock().now().nanoseconds * 1e-9
                 self.reason = f'verifying_marker:{self.marker_verify_id}'
                 self.get_logger().info(f'Frontal view reached for marker ID {self.marker_verify_id}; '
@@ -2607,7 +2625,7 @@ class Explorer(Node):
                 # A successful pose with no map growth is not a productive view.
                 # Brief cooldown permits later revisits after geometry changes.
                 if known_area <= previous_area + 0.05:
-                    self.blacklist.add(gx, gy, time.monotonic())
+                    self.blacklist.add(gx, gy, self._now())
                     self.failure_counts.add(gx, gy)
                 self.mapping_observation = None
         if observed:
@@ -2623,10 +2641,10 @@ class Explorer(Node):
         self.cancel_requested = False
         self.cancel_future = None
         self.action_cancel_reason = None
-        self.next_plan = time.monotonic() + self.p['planning_interval_sec']
+        self.next_plan = self._now() + self.p['planning_interval_sec']
         self.navigation_marker_id = None
         if marker_redirect or surface_path_failed:
-            self.next_plan = time.monotonic()
+            self.next_plan = self._now()
         if self.phase == 'running' and self.marker_verify_id is not None:
             self._publish_state()
         if stop_for_stalls:
@@ -2639,7 +2657,7 @@ class Explorer(Node):
         if self.cancel_requested:
             return
         self.cancel_requested, self.action_cancel_reason = True, reason
-        self.cancel_started = time.monotonic()
+        self.cancel_started = self._now()
         self._request_cancel()
 
     def _request_cancel(self):
@@ -2665,7 +2683,7 @@ class Explorer(Node):
             if self.phase != 'motion_unconfirmed':
                 self.get_logger().error(f'Waiting with motion inhibited: {reason}')
             self.phase, self.reason = 'motion_unconfirmed', reason
-            self.retry_result_at = time.monotonic()+2.
+            self.retry_result_at = self._now()+2.
             self._stop_wall_motion()
             self._cancel_action(reason)
         else:
@@ -2674,7 +2692,7 @@ class Explorer(Node):
     def _finish(self, reason):
         if self.phase in ('stopping', 'finished', 'error'):
             return
-        now = time.monotonic()
+        now = self._now()
         if self.phase == 'recovering':
             self.sensor_recovery_seconds += now-self.sensor_recovery_started
             self._end_corner_camera_view(self.sensor_recovery_started, reason)
@@ -2731,9 +2749,9 @@ class Explorer(Node):
     def _save_and_complete(self, error=False):
         if self.saved:
             return
-        stop_confirmed = not error and self._motion_stop_confirmed(time.monotonic())
+        stop_confirmed = not error and self._motion_stop_confirmed(self._now())
         self.saved = True
-        self.finished_at = time.monotonic()
+        self.finished_at = self._now()
         exported, failures = [], []
         if self.grid is not None:
             try:
@@ -2744,9 +2762,11 @@ class Explorer(Node):
             failures.append('No map was received; map files could not be saved.')
         final_phase = 'error' if error or failures else 'finished'
         summary = self._state()
+        if self.started is not None and hasattr(self, 'wall_started'):
+            summary['mission_wall_sec'] = round(time.monotonic() - self.wall_started, 3)
         if self.visual_coverage is not None and self.grid is not None:
             summary['visual_coverage'] = self._save_visual_coverage()
-            self._publish_visual_coverage(time.monotonic())
+            self._publish_visual_coverage(self._now())
         summary.update(state=final_phase, map_files=exported, export_errors=failures,
                        stop_confirmed=stop_confirmed)
         try:
@@ -2797,7 +2817,7 @@ class Explorer(Node):
             'successful_navigation_goals': self.successful_navigation_goals,
             'blocked_spin_positions': len(self.spin_blocked_positions),
             'elapsed_sec': 0.0 if self.started is None else round(
-                (self.finished_at if self.finished_at is not None else time.monotonic()) - self.started, 2),
+                (self.finished_at if self.finished_at is not None else self._now()) - self.started, 2),
             'time_limit_sec': 0.0 if self.retry_wall_mission or self.p['mapping_only'] or self.p['visual_coverage'] else self.p['time_limit_sec'],
             'target_ids': sorted(self.target_ids), 'target_count': len(self.target_ids),
             'stop_on_target_count': (self.p['stop_on_target_count'] and not self.p['mapping_only']
@@ -2818,7 +2838,7 @@ class Explorer(Node):
         # final summary. Avoid fsync on each steady-clock watchdog callback.
         signature = (state['state'], state['reason'], state['action'],
                      json.dumps(state['last_action_result'], sort_keys=True), len(self.wall_detected_corners))
-        now = time.monotonic()
+        now = self._now()
         if signature != self.last_state_signature or now - self.last_state_export >= 5.0:
             try:
                 write_json(self.output_dir / 'state.json', state)

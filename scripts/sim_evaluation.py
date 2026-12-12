@@ -132,7 +132,9 @@ def evaluate(directory, summary, poses, log=()):
     score = {'wall_lap_complete':bool(wall.get('loop_completed')),
              'wall_lap_m':wall.get('route_m'),
              'blocked_simulation_steps':int(trace[-1,4])}
+    from sim_clock import performance
     score.update(mission_evidence(directory, summary, log, trace, tags))
+    score['timing'] = performance(directory, summary)
     if sim.get('path_only'):
         score['observation_source'] = 'geometry_only'
     if (directory/'marker_quality.csv').is_file() or (directory/'sim_view_samples.csv').is_file():

@@ -15,7 +15,8 @@ from tb4_mission.map_io import atomic_write, save_map
 
 
 class SimulationDisplay:
-    def __init__(self, node, output):
+    def __init__(self, node, output, stamp_now=None):
+        self.stamp_now = stamp_now
         self.node = node
         self.output = output
         self.last_map = None
@@ -41,9 +42,13 @@ class SimulationDisplay:
         self.last_map = GridMap(msg.info.width, msg.info.height, msg.info.resolution,
                                 origin.x, origin.y, yaw, data)
         self.save_lap_map()
-        now = time.monotonic()
-        if now - self.last_snapshot >= 5:
+        if self.stamp_now:
+            t = self.stamp_now()
+            stamp = t.sec*1_000_000_000+t.nanosec
+        else:
             stamp = time.time_ns()
+        now = stamp*1e-9
+        if now - self.last_snapshot >= 5:
             stream = io.BytesIO()
             np.savez_compressed(stream, cells=data.reshape(msg.info.height, msg.info.width),
                                 origin=[origin.x, origin.y, yaw], resolution=msg.info.resolution)
