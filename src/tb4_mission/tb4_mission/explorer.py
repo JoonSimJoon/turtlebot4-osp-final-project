@@ -41,7 +41,8 @@ from .map_io import save_map, save_wall_coverage_map, write_json
 from .launch_config import NAV_GOAL_XY_TOLERANCE
 from .marker_geometry import rotate_vector, scale_camera_intrinsics, transform_point
 from .straight_wall import StraightWallFollower
-from .right_wall import LegGuideMemory, RecessInspection, RightWallFollower, WallLine, WallSettings, observe_walls
+from .right_wall import (CornerCameraView, LegGuideMemory, RecessInspection, RightWallFollower,
+                         WallLine, WallSettings, observe_walls)
 from .wall_perimeter import PerimeterBand
 from .surface_navigation import SurfaceNavigation, surface_path_clear
 from .visual_coverage import VisualCoverage, return_arc_poses, straight_poses
@@ -62,6 +63,7 @@ class Explorer(Node):
             'autostart': False, 'time_limit_sec': 600.0, 'target_count': 3, 'stop_on_target_count': True,
             'mapping_only': False, 'surface_view': False, 'visual_coverage': False, 'approach_markers': False,
             'right_wall': False, 'straight_wall': False, 'resume_boxes': '', 'restart_boxes': False,
+            'survey_wall_on_lap': False,
             'inspect_boxes_beside_wall': False, 'box_require_four_faces': False, 'box_wall_clearance_m': .55, 'box_wall_range_m': 8.,
             **{f'wall_{name}': value for name, value in wall_defaults.items()},
             'mapping_linear_speed': 0.20, 'mapping_angular_speed': 0.60,
@@ -252,6 +254,7 @@ class Explorer(Node):
         self.mapping_blocked_since = None
         self.planning_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix='frontier')
         self.wall_start = None
+        self.wall_start_odom = None
         self.wall_odom = None
         self.wall_odom_received = -math.inf
         self.wall_last_position = None
@@ -268,6 +271,8 @@ class Explorer(Node):
         self.pending_scan_corners = []
         self.wall_corner_exit = None
         self.wall_camera_view = None
+        self.side_camera_view = None
+        self.next_side_view_distance = 0.
         self.wall_view_checked_at = -math.inf
         self.wall_view_spent = 0.
         self.wall_camera_seconds = 0.
@@ -532,10 +537,11 @@ class Explorer(Node):
                         self.wall_follower.protrusion_exit.record_frame(
                             Time.from_msg(message.header.stamp).nanoseconds*1e-9,
                             point[:2], math.atan2(forward[1], forward[0]))
-                    if self.wall_camera_view is not None and math.hypot(*forward[:2]) >= .1:
+                    camera_turn = self.side_camera_view or self.wall_camera_view
+                    if camera_turn is not None and math.hypot(*forward[:2]) >= .1:
                         stamp = Time.from_msg(message.header.stamp).nanoseconds*1e-9
                         yaw = math.atan2(forward[1], forward[0])-self.visual_coverage.camera_mount[2]
-                        self.wall_camera_view.record_frame(stamp, yaw)
+                        camera_turn.record_frame(stamp, yaw)
                 return
             x, y, _ = transform_point(point, translation, rotation)
             dx, dy, _ = rotate_vector(forward, rotation)
@@ -969,6 +975,13 @@ class Explorer(Node):
                 now-self.sensor_ready_since >= self.p['sensor_recovery_stable_sec']):
             duration = now-self.sensor_recovery_started
             self.sensor_recovery_seconds += duration
+            if self.side_camera_view is not None:
+                view = self.side_camera_view
+                view.started += duration
+                view.phase_started += duration
+                if view.phase == 'observing':
+                    view.frames = 0
+                    view.capture_stamp = self.get_clock().now().nanoseconds*1e-9
             if self.wall_camera_view is not None:
                 self.wall_camera_view.resume(now, self.sensor_recovery_started,
                                              self.get_clock().now().nanoseconds*1e-9)
@@ -1514,6 +1527,37 @@ class Explorer(Node):
         except (TransformException, ValueError):
             return None
 
+    def _survey_side(self, pose, yaw, observation, now):
+        view = self.side_camera_view
+        if view is None:
+            # Reserve most of the lap for motion. The budget accrues during the
+            # run, so a long initial straight cannot consume all later views.
+            if (self.wall_camera_seconds > .25*(now-self.started)
+                    or self.wall_follower.state != 'following' or self.wall_travel < self.next_side_view_distance
+                    or not observation.rotation_clear or observation.front_distance < 1.2):
+                return False
+            self.next_side_view_distance = self.wall_travel+.25
+            angle = self.visual_coverage.side_view_angle(self.grid, pose)
+            if angle is None or not surface_path_clear(self.grid, [pose], self.p['robot_radius']):
+                return False
+            view = CornerCameraView(yaw, angle, self.p['mapping_angular_speed'], now)
+            self.side_camera_view = view
+            self.wall_progress_checkpoint = None
+            self.get_logger().info(f'Right-wall camera survey: turn {math.degrees(angle):.0f} degrees.')
+        measured = self.wall_odom.twist.twist
+        stopped = abs(measured.linear.x) < .02 and abs(measured.angular.z) < .06
+        turn = view.command(yaw, now, self.get_clock().now().nanoseconds*1e-9,
+                            stopped=stopped, clearance=observation.rotation_clear)
+        self._publish_wall_velocity(0., turn)
+        self.reason = 'right_wall_camera_'+view.phase
+        if view.phase in ('complete', 'blocked'):
+            self.side_camera_view = None
+            self.next_side_view_distance = self.wall_travel+1.7
+            self.wall_camera_seconds += now-view.started
+            if view.phase == 'blocked':
+                self.wall_follower.start_route_search('survey_return_obstructed')
+        return True
+
     def _right_wall_tick(self, now):
         scan = self.wall_scan
         settings = self.wall_follower.settings
@@ -1539,6 +1583,8 @@ class Explorer(Node):
         q = odom_pose.orientation
         yaw = math.atan2(2*(q.w*q.z+q.x*q.y), 1-2*(q.y*q.y+q.z*q.z))
         xy = odom_pose.position.x, odom_pose.position.y
+        if self.p.get('survey_wall_on_lap') and self._survey_side(pose, yaw, observation, now):
+            return
         view = self.wall_camera_view
         if (view is not None and view.phase == 'lead_in' and self.visual_coverage.reprojection is None
                 and view.patches and view.patches.issubset(self.visual_coverage.observed)):
@@ -1659,11 +1705,15 @@ class Explorer(Node):
         self.wall_last_position = xy
         if self.wall_start is None and follower.state == 'following':
             self.wall_start = pose
+            self.wall_start_odom = (*xy, yaw)
         if self.p['inspect_boxes_beside_wall'] and linear > 0.:
             self._record_box_wall_sample(pose, xy, yaw, observation)
         if (self.wall_start is not None and self.wall_travel >= 3. and
                 math.dist(pose[:2], self.wall_start[:2]) <= .45 and
-                abs(math.remainder(pose[2]-self.wall_start[2], math.tau)) <= .7):
+                abs(math.remainder(pose[2]-self.wall_start[2], math.tau)) <= .7 and
+                (not self.p.get('survey_wall_on_lap') or
+                 (math.dist(xy, self.wall_start_odom[:2]) <= .45 and
+                  abs(math.remainder(yaw-self.wall_start_odom[2], math.tau)) <= .7))):
             self.wall_loop_completed = True
             self._stop_wall_motion()
             if self.p['inspect_boxes_beside_wall']:
@@ -1708,7 +1758,8 @@ class Explorer(Node):
         # can become identifiable after the robot has already passed it abreast.
         self.box_candidates = find_boxes(self.grid, self.wall_detected_corners, self.p['box_wall_clearance_m'],
                                          leg_gap=self.p['wall_leg_gap_m'], observed_leg_wall=self.leg_wall.points(),
-                                         perimeter=self.wall_perimeter)
+                                         perimeter=self.wall_perimeter,
+                                         corroborate_small=self.p.get('box_require_four_faces', False))
         for box in self.box_candidates:
             box.require_four_faces = self.p.get('box_require_four_faces', False)
             distances = (box.beside_wall(sample, wall, self.p['box_wall_range_m'])
@@ -1721,7 +1772,8 @@ class Explorer(Node):
         inspection = self.box_inspection
         virtual = inspection.route_points[len(inspection.live_points):]
         return BoxRouteGrid(self.grid, [box.vertices for box in self.box_candidates],
-                            inspection.live_points, self.p['robot_radius'], virtual)
+                            inspection.live_points, self.p['robot_radius'], virtual,
+                            departure_recovery=self.p['box_require_four_faces'])
 
     def _discard_box_detour(self):
         if self.box_detour is not None:

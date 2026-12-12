@@ -69,18 +69,62 @@ def fixed_coverage(directory, world, fixed, start, trace):
     with (directory/'marker_quality.csv').open() as stream:
         stamps = np.array(sorted({float(row['image_stamp_sec']) for row in csv.DictReader(stream)}))
     # Use actual camera arrival evidence near each 2 Hz ground-truth pose.
-    for t,x,y,yaw in trace[:,:4]:
-        i = np.searchsorted(stamps,t-.15)
-        if i<len(stamps) and stamps[i]<=t+.15:
-            vis.observe(world,x+.08*math.cos(yaw),y+.08*math.sin(yaw),yaw)
+    indices = np.searchsorted(stamps, trace[:,0]-.15)
+    valid = indices < len(stamps)
+    valid[valid] = stamps[indices[valid]] <= trace[valid,0]+.15
+    poses = trace[valid]
+    for t,x,y,yaw in poses[:,:4]:
+        vis.observe(world,x+.08*math.cos(yaw),y+.08*math.sin(yaw),yaw)
     states = {'observed':patches & vis.observed,'partial':(patches & vis.seen)-vis.observed,
               'unseen':patches-vis.seen-vis.observed}
     save_wall_coverage_map(world, directory/'sim-fixed-wall-fov.png',vis.layers(world,states),
                            title='Fixed walls: estimated camera coverage')
+    from sim_wall_diagnostics import wall_diagnostics
+    wall_diagnostics(directory, world, inventory, states, vis, poses, trace)
     return {key:len(value) for key,value in states.items()}
 
 
-def evaluate(directory, summary, poses):
+def mission_evidence(directory, summary, log, trace, tags):
+    """Use the mission clock for both image confirmations and ground-truth checks."""
+    from analyze_run import at_time, rows
+
+    elapsed = summary.get('elapsed_sec')
+    result = dict(mission_sec=elapsed, reason=summary.get('reason'), stop_confirmed=summary.get('stop_confirmed'))
+    start = next((t for t, msg in log if msg.startswith('Mission started')), None)
+    if start is None or elapsed is None:
+        return result
+    lap = next((t for t, msg in log if t >= start and msg.startswith('Right-wall lap complete')), None)
+    entry = next((t for t, msg in log if t >= start and msg.startswith('Right-wall scan control:')
+                  and msg.endswith(' -> following.')), None)
+    result['wall_lap_sec'] = round(lap-start, 1) if lap is not None else None
+    if entry is not None and lap is not None:
+        original, returned = (at_time(trace[:, :4], t) for t in (entry, lap))
+        if original is not None and returned is not None:
+            result['lap_return_distance_m'] = round(math.dist(original[:2], returned[:2]), 3)
+            result['lap_return_heading_rad'] = round(abs(math.remainder(returned[2]-original[2], math.tau)), 3)
+    frames, confirmed = {}, {}
+    for row in rows(directory/'marker_events.csv'):
+        stamp = float(row['image_stamp_sec'])
+        if not start <= stamp <= start+elapsed:
+            continue
+        tag = row['id']
+        if row['status'] == 'id_detected':
+            frames.setdefault(tag, set()).add(stamp)
+        elif row['status'] == 'confirmed':
+            confirmed[tag] = min(confirmed.get(tag, math.inf), stamp)
+    result['decoded_frames'] = {tag: len(stamps) for tag, stamps in frames.items()}
+    result['marker_confirmed_sec'] = {tag: round(stamp-start, 1) for tag, stamp in confirmed.items()}
+    positions = trace[(start <= trace[:, 0]) & (trace[:, 0] <= start+elapsed)]
+    approaches = {}
+    for tag in tags:
+        distances = np.hypot(positions[:, 1]-tag['x'], positions[:, 2]-tag['y'])
+        arrivals = positions[distances <= 2., 0]
+        approaches[str(tag['id'])] = round(arrivals[0]-start, 1) if len(arrivals) else None
+    result['marker_within_2m_sec'] = approaches
+    return result
+
+
+def evaluate(directory, summary, poses, log=()):
     source = directory/'world'
     if not (source/'fixed.yaml').is_file():
         return
@@ -90,8 +134,11 @@ def evaluate(directory, summary, poses):
     if not len(trace):
         return
     wall = summary.get('right_wall',{})
+    tags = json.loads((source/'markers.json').read_text())
     score = {'wall_lap_complete':bool(wall.get('loop_completed')),
+             'wall_lap_m':wall.get('route_m'),
              'blocked_simulation_steps':int(trace[-1,4])}
+    score.update(mission_evidence(directory, summary, log, trace, tags))
     if (directory/'marker_quality.csv').is_file():
         score['fixed_wall_fov_patches'] = fixed_coverage(directory,world,load_map_yaml(source/'fixed.yaml'),
                                                        sim['start'],trace)
@@ -116,11 +163,11 @@ def evaluate(directory, summary, poses):
                 if error[i,j]<=.75:
                     key = list(visits)[j]
                     matches[expected[i]['name']] = {'center_error_m':round(float(error[i,j]),3),
+                        'estimated_center_map_m':list(key), 'estimated_center_world_m':xy[j].tolist(),
                         'viewed_faces':visits[key]['faces'].count('viewed'), 'faces':visits[key]['faces']}
                     extras.remove(key)
         score['boxes'] = {o['name']:matches.get(o['name']) for o in expected}
         score['unmatched_estimates_world_xy'] = [(axes@xy+offset).tolist() for xy in extras]
-        tags = json.loads((source/'markers.json').read_text())
         confirmed = {}
         if (directory/'targets.csv').is_file():
             with (directory/'targets.csv').open() as stream:

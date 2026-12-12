@@ -531,3 +531,27 @@ def test_simulated_marked_box_still_requires_all_four_faces(first_detection_view
     assert box.faces == ['viewed']*4
     assert visit.report(1)['inspection_result'] == 'four_faces_viewed'
     assert visit.report(1)['marker_ids'] == [42]
+
+
+def test_box_departure_recovers_tracking_margin_only_on_outward_motion():
+    from tb4_mission.box_route import BoxRouteGrid
+    cells = np.zeros((60, 100), dtype=np.int8)
+    cells[:, 15] = 100
+    grid = GridMap(100, 60, .05, 0., 0., 0., cells.ravel())
+    router = BoxRouteGrid(grid, [], [], .22, departure_recovery=True)
+    start = (1.108, 1.025, 0.)
+    route, = router.plan(start, [(2., 1.025, 0.)])
+    assert router.first_block(start, route.poses) is None
+    assert router.first_block(start, [start, (1.10, 1.025, 0.), *route.poses])
+    assert not router.plan((1.06, 1.025, 0.), [(2., 1.025, 0.)])
+
+
+def test_chair_sized_box_needs_corroboration_from_another_lidar_observation():
+    grid, _ = course()
+    grid.data.reshape(grid.height, grid.width)[60:67, 90:96] = 100
+    corner = dict(zip(('x', 'y'), grid.cell_to_world(90, 60)),
+                  box_candidate=True, lidar_observations=1)
+    assert not find_boxes(grid, [corner], .55, corroborate_small=True)
+    assert corner['inspection_filter'] == 'uncorroborated_small_return'
+    corner['lidar_observations'] = 2
+    assert len(find_boxes(grid, [corner], .55, corroborate_small=True)) == 1

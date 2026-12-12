@@ -168,3 +168,60 @@ def test_truth_metrics_use_initial_frame_alignment():
     assert axes[0,0]==pytest.approx(math.cos(.8))
     scores=map_scores(g,g,(np.eye(2),np.zeros(2)))
     assert scores['known_fraction']==scores['occupied_iou']==1.
+
+
+def test_unseen_diagnosis_uses_joint_range_incidence_heading_and_first_surface():
+    from sim_wall_diagnostics import missed_reason
+    from tb4_mission.frontier import GridMap
+    from tb4_mission.visual_coverage import VisualCoverage
+
+    cells = np.zeros((40, 60), np.int8)
+    cells[:, 40] = 100
+    grid = GridMap(60, 40, .1, 0., 0., 0., cells.ravel())
+    vis = VisualCoverage()
+    sample = (4., 2.05)
+    patch = vis._patch_key(grid, 40, 20, -1, 0)
+
+    def reason(*poses):
+        return missed_reason(grid, vis, patch, [sample], np.array(poses))
+
+    assert reason((1., 2.05, 0.)) == 'range'
+    assert reason((3.9, 1., 0.)) == 'incidence'
+    assert reason((1., 2.05, 0.), (3., 2.05, math.pi/2)) == 'camera_heading'
+    assert reason((3., 2.05, 0.)) == 'between_sampled_rays'
+    cells[:, 35] = 100
+    assert reason((3., 2.05, 0.)) == 'occluded_or_unknown'
+
+
+def test_simulated_mission_times_exclude_camera_warmup_and_check_actual_return(tmp_path):
+    from sim_evaluation import mission_evidence
+
+    (tmp_path/'marker_events.csv').write_text(
+        'image_stamp_sec,id,status\n9,42,confirmed\n11,42,id_detected\n'
+        '11,42,id_detected\n12,42,confirmed\n13,43,id_detected\n16,43,confirmed\n')
+    log = [(10., 'Mission started'), (11., 'Right-wall scan control: aligning -> following.'),
+           (14., 'Right-wall lap complete. Queued 1 boxes.')]
+    trace = np.array([[10, 0, 0, 0], [11, 1, 0, 0], [12, 2, 0, 0],
+                      [13, 3, 0, 0], [14, 1.2, 0, .1], [15, 1, 0, 0]])
+    result = mission_evidence(tmp_path, {'elapsed_sec': 5}, log, trace, [{'id': 42, 'x': 4, 'y': 0}])
+    assert result['wall_lap_sec'] == 4
+    assert result['lap_return_distance_m'] == .2 and result['lap_return_heading_rad'] == .1
+    assert result['decoded_frames'] == {'42': 1, '43': 1}
+    assert result['marker_confirmed_sec'] == {'42': 2}
+    assert result['marker_within_2m_sec'] == {'42': 2}
+
+
+def test_wall_occlusion_bound_requires_a_barrier_across_the_entire_cone():
+    from sim_wall_diagnostics import occlusion_bounds
+    from tb4_mission.frontier import GridMap
+    from tb4_mission.visual_coverage import VisualCoverage
+
+    cells = np.zeros((45, 45), np.int8)
+    cells[20, 30] = 100
+    cells[:, 27] = -1
+    grid = GridMap(45, 45, .05, 0., 0., 0., cells.ravel())
+    vis = VisualCoverage()
+    patch = vis._patch_key(grid, 30, 20, -1, 0)
+    assert occlusion_bounds(grid, {patch}, vis)[patch] == pytest.approx(.125)
+    cells[20, 27] = 0
+    assert not occlusion_bounds(grid, {patch}, vis)

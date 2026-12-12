@@ -106,11 +106,29 @@ def launch_setup(context):
         slam = slam_parameters(read_config('slam.yaml'), odom_frame=value('slam_odom_frame'),
                                map_frame=frames['map_frame'], base_frame=frames['base_frame'],
                                scan_topic=scan)
+        slam_remaps = [SetRemap(src='/scan', dst=scan)]
+        if simulated_base:
+            # The planar simulator reports wheel odometry without slip. Retain scan
+            # matching, with a narrow local search prior for these synchronized scans.
+            slam['slam_toolbox']['ros__parameters'].update(
+                minimum_time_interval=.2, correlation_search_space_dimension=.1,
+                correlation_search_space_resolution=.025,
+                correlation_search_space_smear_deviation=.05, coarse_search_angle_offset=.08,
+                coarse_angle_resolution=.04, fine_search_angle_offset=.02,
+                use_scan_barycenter=False, link_scan_maximum_distance=.75,
+                loop_search_space_dimension=.4, distance_variance_penalty=.0001,
+                angle_variance_penalty=.0001, minimum_distance_penalty=.1,
+                minimum_angle_penalty=.1, use_response_expansion=False)
+            actions.append(Node(package='tb4_mission', executable='karto_grid', name='karto_grid',
+                                parameters=[{'use_sim_time': simulated}], output='screen'))
+            # turtlebot4_navigation rewrites map_name inside its included launch.
+            slam_remaps.extend([SetRemap(src='/map', dst='/karto_map'),
+                                SetRemap(src='/map_metadata', dst='/karto_map_metadata')])
         actions.extend([
             Node(package='tb4_mission', executable='origin_anchor', name='origin_anchor',
                  parameters=[{'use_sim_time': simulated, 'odom_frame': frames['odom_frame'],
                               'base_frame': frames['base_frame'], 'anchor_frame': value('slam_odom_frame')}], output='screen'),
-            GroupAction([SetRemap(src='/scan', dst=scan),
+            GroupAction([*slam_remaps,
                          include('slam.launch.py', {'sync': 'false', 'params': save_config('slam.yaml', slam),
                                                    'use_sim_time': value('use_sim_time')})]),
         ])
@@ -203,6 +221,7 @@ def launch_setup(context):
                                         mapping_profile, target_profile,
                                         {'autostart': value('autostart') == 'true',
                                          'box_require_four_faces': simulated_base,
+                                         'survey_wall_on_lap': simulated_base and straight_wall,
                                          'mapping_only': mapping_only,
                                          'visual_coverage': visual_coverage,
                                          'right_wall': right_wall,

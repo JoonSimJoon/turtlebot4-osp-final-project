@@ -547,7 +547,7 @@ def analyze(directory):
     if (directory/'simulation.json').is_file():
         print(render_simulation(directory))
         from sim_evaluation import evaluate
-        evaluate(directory, summary, poses)
+        evaluate(directory, summary, poses, log)
     vis, states, source, fov = camera_states(directory, grid, poses, frame)
     final = optional_json(directory/'targets_finalized.json')
     if final.get('frame_id',frame) != frame:

@@ -1,0 +1,119 @@
+{
+  "wall_lap_complete": true,
+  "wall_lap_m": 48.74,
+  "blocked_simulation_steps": 0,
+  "mission_sec": 615.6,
+  "reason": "right_wall_loop_complete",
+  "stop_confirmed": true,
+  "wall_lap_sec": 470.8,
+  "lap_return_distance_m": 0.419,
+  "lap_return_heading_rad": 0.121,
+  "decoded_frames": {
+    "817": 256,
+    "42": 166,
+    "43": 147
+  },
+  "marker_confirmed_sec": {
+    "817": 0.0,
+    "42": 528.2,
+    "43": 549.5
+  },
+  "marker_within_2m_sec": {
+    "817": 0.2,
+    "42": 501.2,
+    "43": 565.7
+  },
+  "fixed_wall_fov_patches": {
+    "observed": 138,
+    "partial": 159,
+    "unseen": 238
+  },
+  "lap-map": {
+    "known_fraction": 0.8936230494289948,
+    "occupied_iou": 0.23501725760903672,
+    "truth_known_cells": 91768
+  },
+  "map": {
+    "known_fraction": 0.8948108273036353,
+    "occupied_iou": 0.23775201086388803,
+    "truth_known_cells": 91768
+  },
+  "boxes": {
+    "box-1": {
+      "center_error_m": 0.012,
+      "estimated_center_map_m": [
+        -4.812660522346306,
+        1.977562424580288
+      ],
+      "estimated_center_world_m": [
+        -4.811292301950549,
+        1.977562424580288
+      ],
+      "viewed_faces": 4,
+      "faces": [
+        "viewed",
+        "viewed",
+        "viewed",
+        "viewed"
+      ]
+    },
+    "box-2": {
+      "center_error_m": 0.008,
+      "estimated_center_map_m": [
+        -1.9450587034926627,
+        6.935511564621596
+      ],
+      "estimated_center_world_m": [
+        -1.943690483096906,
+        6.935511564621596
+      ],
+      "viewed_faces": 4,
+      "faces": [
+        "viewed",
+        "viewed",
+        "viewed",
+        "viewed"
+      ]
+    }
+  },
+  "unmatched_estimates_world_xy": [],
+  "markers": {
+    "817": {
+      "confirmed": true,
+      "error_m": 0.025
+    },
+    "42": {
+      "confirmed": true,
+      "error_m": 0.079
+    },
+    "43": {
+      "confirmed": true,
+      "error_m": 0.004
+    }
+  },
+  "unexpected_marker_ids": [],
+  "run": "20261212-181641-553562",
+  "marker_map_xy_m": {
+    "42": [
+      -5.117069,
+      1.961948
+    ],
+    "43": [
+      -2.195231,
+      6.931059
+    ],
+    "817": [
+      1.982468,
+      7e-05
+    ]
+  },
+  "sensor_recovery_count": 2,
+  "unseen_conditions": {
+    "incidence": 86,
+    "occluded_or_unknown": 20,
+    "camera_heading": 72,
+    "between_sampled_rays": 1,
+    "range": 59
+  },
+  "unseen_with_sampled_viewpoint": 101
+}

@@ -266,8 +266,9 @@ def test_surface_profile_adds_a_wave_controller_to_nav2(tmp_path, monkeypatch):
 def test_saved_world_starts_fresh_slam_and_routes_final_velocity(tmp_path, monkeypatch, simulated):
     import yaml
     from launch import LaunchContext
+    from launch.actions import GroupAction
     from launch.utilities import perform_substitutions
-    from launch_ros.actions import Node
+    from launch_ros.actions import Node, SetRemap
 
     monkeypatch.setenv('ROS_DISTRO', 'jazzy')
     vendor_share = mission_launch.get_package_share_directory
@@ -283,6 +284,16 @@ def test_saved_world_starts_fresh_slam_and_routes_final_velocity(tmp_path, monke
     config = tmp_path/'config'
     slam = yaml.safe_load((config/'slam.yaml').read_text())['slam_toolbox']['ros__parameters']
     assert slam['mode'] == 'mapping' and not slam['map_file_name']
+    # The installed vendor launch overwrites map_name. Verify the remaps that
+    # actually reach its group and that simulated scans still use pose-graph SLAM.
+    assert slam['use_scan_matching'] and slam['do_loop_closing']
+    for group in (a for a in actions if isinstance(a, GroupAction)):
+        for action in group.get_sub_entities():
+            if isinstance(action, SetRemap):
+                action.execute(context)
+    remaps = context.launch_configurations.get('ros_remaps', [])
+    assert (('/map', '/karto_map') in remaps) == simulated
+    assert (('/map_metadata', '/karto_map_metadata') in remaps) == simulated
     nav = yaml.safe_load((config/'nav2.yaml').read_text())['collision_monitor']['ros__parameters']
     assert nav['cmd_vel_out_topic'] == ('/tb4_sim/base_command' if simulated else 'cmd_vel')
     displays = yaml.safe_load((config/'mission.rviz').read_text())['Visualization Manager']['Displays']

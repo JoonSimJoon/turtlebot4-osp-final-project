@@ -10,7 +10,7 @@ from .box_boundary import combined_boundary, exclude_leg_wall_boxes
 from .box_route import BoxRouteGrid
 from .fast_frontier import _distance, _distances
 from .frontier import FrontierGoal, known_line_of_sight
-from .right_wall import WallSettings
+from .right_wall import LEG_MAX_WIDTH_M, WallSettings
 from .surface_navigation import surface_path_clear
 
 
@@ -82,7 +82,8 @@ class Box:
         return float(np.min(np.linalg.norm(a+edge*fraction[:, None]-xy, axis=1)))
 
 
-def find_boxes(grid, corners, wall_gap, *, leg_gap=WallSettings.leg_gap_m, observed_leg_wall=(), perimeter=None):
+def find_boxes(grid, corners, wall_gap, *, leg_gap=WallSettings.leg_gap_m, observed_leg_wall=(),
+               perimeter=None, corroborate_small=False):
     """Group LiDAR corners by occupied component, excluding walls and their vicinity."""
     occupied = (np.asarray(grid.data).reshape(grid.height, grid.width) >= 65).astype(np.uint8)
     # Close small scan gaps before testing connectivity to the room boundary.
@@ -121,6 +122,14 @@ def find_boxes(grid, corners, wall_gap, *, leg_gap=WallSettings.leg_gap_m, obser
         samples = np.column_stack((xx, yy)).astype(np.float32)
         center, size, angle = cv2.minAreaRect(samples)
         if min(size)*grid.resolution < .15 or max(size)*grid.resolution > 1.6:
+            continue
+        # A single transient convex corner on a chair-foot-sized return can
+        # satisfy the rectangle fit. Look for another LiDAR scan or corner.
+        if (corroborate_small and min(size)*grid.resolution <= LEG_MAX_WIDTH_M+grid.resolution
+                and max(size)*grid.resolution <= LEG_MAX_WIDTH_M+2*grid.resolution
+                and sum(corners[i].get('lidar_observations', 0) for i in indices) < 2):
+            for i in indices:
+                corners[i]['inspection_filter'] = 'uncorroborated_small_return'
             continue
         vertices = cv2.boxPoints((center, (size[0]+1., size[1]+1.), angle))
         box = Box(np.array([grid.cell_to_world(float(x), float(y)) for x, y in vertices]))
@@ -502,7 +511,7 @@ class BoxInspection:
         """Certify a reachable tour, then replan after actual observations."""
         self.plan_failure = None
         obstacles = BoxRouteGrid(grid, polygons, self.live_points, self.radius,
-                                 self.route_points[len(self.live_points):])
+                                 self.route_points[len(self.live_points):], departure_recovery=self.box.require_four_faces)
         # Even an axial A* step needs an extra half cell of clearance at both ends.
         safe = obstacles.gap > obstacles.required + grid.resolution/2
         start = obstacles.start_cell(pose[:2])

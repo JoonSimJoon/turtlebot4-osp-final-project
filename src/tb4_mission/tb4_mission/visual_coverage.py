@@ -161,6 +161,23 @@ class VisualCoverage(SurfaceNavigation):
         return self._visible_patches(grid, x+c*camera_x-s*camera_y, y+s*camera_x+c*camera_y,
                                      yaw+camera_yaw, candidates=candidates)
 
+    def side_view_angle(self, grid, pose):
+        """Choose a short rightward turn that brings new faces into reliable range."""
+        if self.camera_signature is None:
+            return None
+        x, y, yaw = pose
+        visible_ahead = self._robot_view(grid, x, y, yaw)
+        best_angle, best_rate = None, 0.
+        for degrees in (45, 65, 85, 105):
+            angle = math.radians(degrees)
+            hits = self._robot_view(grid, x, y, yaw-angle)
+            new = hits.keys()-self.observed-visible_ahead.keys()
+            if len(new) >= 3:
+                gain = sum(hits[patch] for patch in new)/(1.+2.*angle)
+                if gain > best_rate:
+                    best_angle, best_rate = angle, gain
+        return best_angle
+
     def aim_at_recess(self, grid, x, y, heading, preferred, patches, rate, time_budget):
         """Reacquire the planned face from the actual mouth position after SLAM updates."""
         best, best_score = None, (0, 0., -math.inf)

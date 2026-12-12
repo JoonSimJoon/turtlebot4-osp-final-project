@@ -66,6 +66,10 @@ cp simulation/092909/layout.yaml ~/tb4-layout.yaml
 | 상자 추정 | 배치한 2개에 대응하는 중심 오차는 3.9cm와 7.2cm였다. 세계 좌표 (-4.75m, 5.56m)에 추가 후보 1개가 생겼다. |
 | 4면 확인 | 두 상자 각각 4/4면에서 관측 조건을 충족했다. 추가 후보에도 촬영 경로를 만들어 시간이 소요됐다. |
 
+### 기본·변경 배치 비교
+
+[미관측 벽과 두 배치의 개선 전후 실측 결과](../simulation/092909/comparison/README.md)에서 우수법 한 바퀴, 세 번째 ID 확정, 상자 조사 종료 시각을 확인한다. 같은 변경 배치는 `./start.sh simulate --no-rviz --layout simulation/092909/layout-moved.yaml`로 실행한다. `./start.sh analyze <실행_디렉터리>`는 고정 벽면의 상태와 촬영 방향을 겹친 `sim-wall-headings.png`, 미관측 벽의 세계 좌표·법선·제한 조건을 담은 `sim-unseen-wall-reasons.csv`도 기록한다.
+
 ## 데이터와 코드
 
 - 092909의 원본은 2026-12-12 실물 주행 `20261212-092909-019668`에서 저장한 [map.yaml](../simulation/092909/map.yaml)과 [map.pgm](../simulation/092909/map.pgm)이다. 원본 PGM SHA-256은 `65a9ec12de5fa644202d0ff9fd0f2ad1f07983ec2904ad0ce729c8e9627b8a7f`다. 기본 배치에서 합성한 점유 셀은 원본과 일치한다.
