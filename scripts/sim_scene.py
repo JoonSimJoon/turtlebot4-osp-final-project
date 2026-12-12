@@ -27,6 +27,22 @@ def layers():
     return grid, labels, replace(grid, data=cells.ravel())
 
 
+def reachable_inventory(fixed, start):
+    """Restrict offline wall inventory to the same connected floor in every layout."""
+    import cv2
+    cells = fixed.data.reshape(fixed.height, fixed.width)
+    free = (cells==0).astype(np.uint8)
+    traversable = cv2.distanceTransform(free,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)*fixed.resolution>.22
+    _,regions = cv2.connectedComponents(traversable.astype(np.uint8), connectivity=4)
+    sx,sy = fixed.world_to_cell(*start[:2])
+    if regions[sy,sx] == 0:
+        raise ValueError('Invalid free-space start for evaluating fixed walls')
+    radius = math.ceil(.22/fixed.resolution)+1
+    reachable = cv2.dilate((regions==regions[sy,sx]).astype(np.uint8),
+                           cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*radius+1,)*2))
+    return np.where((reachable==0)&(cells==0),-1,cells)
+
+
 def compose(layout_path):
     return compose_layout(yaml.safe_load(Path(layout_path).read_text()))
 

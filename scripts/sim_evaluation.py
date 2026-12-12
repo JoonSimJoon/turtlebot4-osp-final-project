@@ -6,13 +6,13 @@ import math
 from pathlib import Path
 from types import SimpleNamespace
 
-import cv2
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 import yaml
 from tb4_mission.map_io import load_map_yaml, save_wall_coverage_map, write_json
 from tb4_mission.visual_coverage import VisualCoverage
 from sim_world import camera_calibration
+from sim_scene import reachable_inventory
 
 
 def rotation(angle):
@@ -51,28 +51,22 @@ def map_scores(world, estimated, transform):
 
 
 def fixed_coverage(directory, world, fixed, start, trace):
-    cells = fixed.data.reshape(fixed.height, fixed.width)
-    free = (cells==0).astype(np.uint8)
-    traversable = cv2.distanceTransform(free,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)*fixed.resolution>.22
-    _,regions = cv2.connectedComponents(traversable.astype(np.uint8), connectivity=4)
-    sx,sy = fixed.world_to_cell(*start[:2])
-    if regions[sy,sx] == 0:
-        raise ValueError('Invalid free-space start for evaluating fixed walls')
-    radius = math.ceil(.22/fixed.resolution)+1
-    reachable = cv2.dilate((regions==regions[sy,sx]).astype(np.uint8),
-                           cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*radius+1,)*2))
-    inventory = np.where((reachable==0)&(cells==0),-1,cells)
+    inventory = reachable_inventory(fixed, start)
     vis = VisualCoverage()
     width,height,k,_,_ = camera_calibration(directory/'world',640)
     vis.set_camera_info(SimpleNamespace(width=width,height=height,k=k,d=[0.]*5,distortion_model='plumb_bob'))
     patches = vis.surface_patches(replace(fixed,data=inventory.ravel()))
-    with (directory/'marker_quality.csv').open() as stream:
-        stamps = np.array(sorted({float(row['image_stamp_sec']) for row in csv.DictReader(stream)}))
-    # Use actual camera arrival evidence near each 2 Hz ground-truth pose.
-    indices = np.searchsorted(stamps, trace[:,0]-.15)
-    valid = indices < len(stamps)
-    valid[valid] = stamps[indices[valid]] <= trace[valid,0]+.15
-    poses = trace[valid]
+    if (directory/'sim_view_samples.csv').is_file():
+        # Geometry-only runs have a calibrated view at every simulated scan.
+        poses = trace
+    else:
+        with (directory/'marker_quality.csv').open() as stream:
+            stamps = np.array(sorted({float(row['image_stamp_sec']) for row in csv.DictReader(stream)}))
+        # Use actual camera arrival evidence near each 2 Hz ground-truth pose.
+        indices = np.searchsorted(stamps, trace[:,0]-.15)
+        valid = indices < len(stamps)
+        valid[valid] = stamps[indices[valid]] <= trace[valid,0]+.15
+        poses = trace[valid]
     for t,x,y,yaw in poses[:,:4]:
         vis.observe(world,x+.08*math.cos(yaw),y+.08*math.sin(yaw),yaw)
     states = {'observed':patches & vis.observed,'partial':(patches & vis.seen)-vis.observed,
@@ -139,7 +133,9 @@ def evaluate(directory, summary, poses, log=()):
              'wall_lap_m':wall.get('route_m'),
              'blocked_simulation_steps':int(trace[-1,4])}
     score.update(mission_evidence(directory, summary, log, trace, tags))
-    if (directory/'marker_quality.csv').is_file():
+    if sim.get('path_only'):
+        score['observation_source'] = 'geometry_only'
+    if (directory/'marker_quality.csv').is_file() or (directory/'sim_view_samples.csv').is_file():
         score['fixed_wall_fov_patches'] = fixed_coverage(directory,world,load_map_yaml(source/'fixed.yaml'),
                                                        sim['start'],trace)
     transform = alignment(trace,poses)
