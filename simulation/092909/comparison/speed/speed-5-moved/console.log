@@ -1,0 +1,13 @@
+[INFO] [1797075032.117056842] [explorer]: Mission started; driving straight to a wall.
+[INFO] [1797075035.866497996] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797075041.487283998] [explorer]: Right-wall camera survey: turn 105 degrees.
+[INFO] [1797075047.039467504] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797075071.282875130] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797075074.804916132] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797075078.538149714] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797075088.278433709] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797075091.718190044] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797075120.143130592] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797075123.397218385] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797075126.832668091] [explorer]: Right-wall lap complete. Queued 3 boxes.
+[INFO] [1797075167.385039832] [explorer]: Mission finished: right_wall_loop_complete; output /home/simjoon.guest/runs/tb4-speed-5-moved/20261212-203024-255292

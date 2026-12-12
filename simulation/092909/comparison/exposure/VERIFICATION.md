@@ -51,7 +51,7 @@ scripts/measure_simulation.sh --path-only --duration 670 --layout simulation/092
 python3 -m pytest -q --durations=8
 ```
 
-전체 ROS 테스트는 [CI 실행 조건](../../../../docs/CI.md)을 적용한다. 장시간 주행의 실제 시간 배속을 높이려면 시뮬레이터 물리, ROS 시간, 제어기 타이머, 센서 유효 시간, 임무 종료를 함께 바꿔야 한다. 이번에는 시간 의미를 보존했다.
+전체 ROS 테스트는 [CI 실행 조건](../../../../docs/CI.md)을 적용한다. 여기 기록한 측정은 모두 실시간 주행이다. 이후 추가된 [ROS 배속 시험과 비용 비교](../speed/README.md)에서 같은 두 배치의 결과를 확인한다.
 
 ## 전체 주행 사용량
 

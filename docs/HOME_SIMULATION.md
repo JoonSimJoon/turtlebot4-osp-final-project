@@ -19,6 +19,23 @@ cd turtlebot4-osp-final-project
 
 `./start.sh score --history`로 이전 14회 동선을 다시 채점한다. `./start.sh score 실행폴더`는 같은 방식으로 새 주행을 비교하고, `--native`를 붙이면 보간 대신 경로 전용 실행에서 기록한 센서 시각의 자세로 계산한다. [평가 목표 및 전후 결과](../simulation/092909/comparison/exposure/README.md)와 [검증 비용·측정 방법](../simulation/092909/comparison/exposure/VERIFICATION.md)을 함께 확인한다.
 
+## ROS 배속 실행
+
+```bash
+./start.sh build
+./start.sh simulate --fast
+./start.sh simulate --fast --layout simulation/092909/layout-moved.yaml
+./start.sh analyze --sim-latest --no-replay
+```
+
+092909의 `--fast`는 영상과 RViz를 끄고 우수법에서 최대 8배, 상자 조사에서 최대 4배를 목표로 한다. 기동은 실시간으로 진행한다. 고정 배율을 시험하려면 `./start.sh simulate --path-only --no-rviz --speed 5`, 최종 확인에는 `./start.sh simulate --path-only --no-rviz --speed 1`을 쓴다. 두 배속 옵션은 하나만 선택한다. `--speed 1`과 옵션 생략은 기존 실시간 실행을 유지한다.
+
+`--duration 680`은 기동을 포함한 시뮬레이션 시간 제한이다. 제한 도달 시 `operator_stop`으로 중단되므로 완주 판정은 종료 사유와 `wall_lap_complete`를 함께 확인한다. 배속 실행은 제어 응답이 12초 동안 끊기거나 임무가 60초 안에 시작되지 않으면 실제 시간 기준으로 중단한다.
+
+결과 폴더의 `timing.json`에는 임무 시계의 초(`mission_sim_sec`), 실제 임무 대기 시간(`mission_wall_sec`), 두 값의 비율(`real_time_factor`), 기동과 그림 생성을 포함한 시간(`launch_wall_sec`)을 기록한다. 배속 기록의 기존 `unix_sec` 열에는 ROS 시각이 들어간다. 콘솔 시각을 바꾸려면 `clock.csv`가 필요하므로 로그와 함께 보관한다.
+
+[두 배치의 소요 시간·동선·정확도 비교](../simulation/092909/comparison/speed/README.md)에서 배속별 차이를 확인한다. 빠른 실험에서 바뀐 경로는 1배속으로 다시 검증한다.
+
 ## 장애물 배치 바꾸기
 
 지도 창에서 바로 옮기려면 다음 두 명령을 사용한다. 첫 실행은 기본 배치를 열고, 다음부터는 저장한 YAML을 연다.
