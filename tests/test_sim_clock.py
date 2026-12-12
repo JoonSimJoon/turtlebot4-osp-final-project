@@ -70,6 +70,10 @@ def test_clock_timeline_supports_legacy_and_vm_wall_clock_corrections(tmp_path):
     timeline.write_text('wall_unix_sec,sim_sec\n8,1000\n10,1001\n9,1002\n11,1003\n')
     convert = event_clock(tmp_path)
     assert [convert(i) for i in (7, 10, 9.5, 12)] == [1000, 1001, 1002, 1003]
+    import gzip
+    (tmp_path/'clock.csv.gz').write_bytes(gzip.compress(timeline.read_bytes()))
+    timeline.unlink()
+    assert event_clock(tmp_path)(10) == 1001
     timeline.write_text('wall_unix_sec,sim_sec\n8,1000\n9,999\n')
     with pytest.raises(ValueError, match='Invalid timeline'):
         event_clock(tmp_path)

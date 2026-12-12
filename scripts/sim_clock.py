@@ -87,15 +87,19 @@ def event_clock(directory):
     """Map ROS console wall stamps to the last published /clock tick."""
     import bisect
     import csv
+    import gzip
     import json
     path = directory/'clock.csv'
+    if not path.is_file():
+        path = directory/'clock.csv.gz'
     if not path.is_file():
         meta = directory/'simulation.json'
         if meta.exists() and json.loads(meta.read_text()).get('clock') == 'ros':
             raise ValueError(f'Missing clock timeline in {directory}')
         return float
     wall, sim, epochs = [], [], [0]
-    with path.open() as stream:
+    reader = gzip.open if path.suffix == '.gz' else open
+    with reader(path, 'rt') as stream:
         for row in csv.DictReader(stream):
             w, s = float(row['wall_unix_sec']), float(row['sim_sec'])
             if wall and w < wall[-1]:

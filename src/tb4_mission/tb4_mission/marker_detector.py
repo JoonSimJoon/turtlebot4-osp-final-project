@@ -71,8 +71,7 @@ class MarkerDetector(Node):
     def __init__(self):
         super().__init__("marker_detector")
         self.declare_parameter('simulation_clock', False)
-        self._now = ((lambda: self.get_clock().now().nanoseconds*1e-9)
-                     if self.get_parameter('simulation_clock').value else time.monotonic)
+        self.simulation_clock = self.get_parameter('simulation_clock').value
         defaults = {
             "output_dir": "results/latest", "resume_boxes": "", "map_frame": "map", "odom_frame": "odom",
             "base_frame": "base_link", "scan_topic": "scan",
@@ -178,6 +177,11 @@ class MarkerDetector(Node):
         self.write_export(list(self.archived_targets.values()))
         self.publish_targets(list(self.archived_targets.values()))
         self.get_logger().info("ArUco ORIGINAL + LiDAR surface localization ready; waiting for camera, scan and TF")
+
+    def _now(self):
+        if self.simulation_clock:
+            return self.get_clock().now().nanoseconds*1e-9
+        return time.monotonic()
 
     def on_image(self, message):
         self.camera_arrivals.append(self._now())
