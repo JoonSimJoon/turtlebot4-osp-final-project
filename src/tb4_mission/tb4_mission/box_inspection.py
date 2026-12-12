@@ -150,7 +150,8 @@ def match_box_markers(boxes, targets, *, grid=None, clearance=None, scan_points=
             continue
         box.marker_ids.add(marker_id)
         box.marker_positions[marker_id] = tuple(xy)
-        box.faces = ['skipped_marker' if f in ('pending', 'navigating', 'observing') else f for f in box.faces]
+        if box.stop_for_marker:
+            box.faces = ['skipped_marker' if f in ('pending', 'navigating', 'observing') else f for f in box.faces]
 
 
 @dataclass

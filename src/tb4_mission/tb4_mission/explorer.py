@@ -314,7 +314,8 @@ class Explorer(Node):
             if not self.retry_wall_mission or not self.p['inspect_boxes_beside_wall']:
                 raise ValueError('Box resume requires the post-lap box inspection profile')
             self.box_queue, self.box_visits, self.wall_detected_corners, targets = saved_boxes(
-                self.p['resume_boxes'], self.p['map_frame'], restart=self.p['restart_boxes'])
+                self.p['resume_boxes'], self.p['map_frame'], restart=self.p['restart_boxes'],
+                require_four_faces=self.p['box_require_four_faces'])
             self.box_candidates = [v.box for v in self.box_queue + self.box_visits]
             self.confirmed_locations = {i: (t['x'], t['y']) for i, t in targets.items()}
             self.wall_loop_completed = True

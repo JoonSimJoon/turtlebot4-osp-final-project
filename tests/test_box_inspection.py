@@ -434,6 +434,10 @@ def test_restart_requeues_even_a_fully_completed_run_without_old_evidence(tmp_pa
     (tmp_path/'targets.csv').write_text(f'id,x,y\n723,{marker[0]},{marker[1]}\n')
     with pytest.raises(ValueError, match='no unfinished'):
         saved_boxes(tmp_path, 'map')
+    queued, finished, _, _ = saved_boxes(tmp_path, 'map', require_four_faces=True)
+    assert len(queued) == len(finished) == 1
+    assert queued[0].box.marker_ids == {723} and queued[0].box.faces == ['pending']*4
+    assert finished[0].box.faces == ['viewed']*4
     queued, finished, _, targets = saved_boxes(tmp_path, 'map', restart=True)
     assert len(queued) == 2 and not finished and not targets
     for visit, original in zip(queued, (first, second)):
@@ -506,13 +510,24 @@ def test_checked_tour_moves_unreachable_view_outward_and_checks_every_leg(monkey
         assert all(run._visible(grid, view.camera_xy, view.yaw+run.mount[2], i) for i in view.sides)
 
 
-def test_simulated_marked_box_still_requires_all_four_faces():
-    from tb4_mission.box_inspection import Box, BoxVisit
-    box = Box(np.array([[-.3,-.3],[.3,-.3],[.3,.3],[-.3,.3]]), marker_ids={42}, require_four_faces=True)
-    box.record_position((1.,0.))
-    visit = BoxVisit(box,(1.,0.,0.),2.)
-    assert box.approached and not box.stop_for_marker
-    assert visit.report(1)['inspection_result']=='incomplete'
-    box.faces[:]=['viewed']*4
-    assert visit.report(1)['inspection_result']=='four_faces_viewed'
-    assert visit.report(1)['marker_ids']==[42]
+@pytest.mark.parametrize('first_detection_view', [0, 1])
+def test_simulated_marked_box_still_requires_all_four_faces(first_detection_view):
+    from tb4_mission.box_inspection import BoxVisit
+
+    grid, box, run = inspection()
+    box.require_four_faces = True
+    xy = grid.cell_to_world(25, 40)
+    visit = BoxVisit(box, (*xy, 0.), 2.)
+    for i, now in enumerate((1., 4.)):
+        if i == first_detection_view:
+            marker = box.face(0)[0]
+            match_box_markers([box], {42: marker})
+            box.record_position(marker)
+            assert box.approached and not box.stop_for_marker
+            assert visit.report(1)['inspection_result'] == 'incomplete'
+        goal = run.entry_goal(grid, xy, now)
+        assert goal
+        xy = capture(run, grid, goal, now)
+    assert box.faces == ['viewed']*4
+    assert visit.report(1)['inspection_result'] == 'four_faces_viewed'
+    assert visit.report(1)['marker_ids'] == [42]

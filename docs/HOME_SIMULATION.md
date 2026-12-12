@@ -58,6 +58,7 @@ cp simulation/092909/layout.yaml ~/tb4-layout.yaml
 ## 데이터와 코드
 
 - 092909의 원본은 2026-12-12 실물 주행 `20261212-092909-019668`에서 저장한 [map.yaml](../simulation/092909/map.yaml)과 [map.pgm](../simulation/092909/map.pgm)이다. 원본 PGM SHA-256은 `65a9ec12de5fa644202d0ff9fd0f2ad1f07983ec2904ad0ce729c8e9627b8a7f`다. 기본 배치에서 합성한 점유 셀은 원본과 일치한다.
+- 실물 로그에서는 우수법으로 47.2m를 주행해 312.9초 만에 한 바퀴를 마쳤고 상자 후보 2개를 대기열에 넣었다. 이후 카메라·라이다 수신 복구 제한시간에 도달해 상자 촬영 전에 종료됐다. 당시 기록된 마커 5개의 추정 좌표, 상자 꼭짓점, 종료 사유는 [실물 주행 요약](../simulation/092909/reference-run.json)에서 확인한다.
 - `reference-path.csv`는 실물 우수법 시작부터 한 바퀴 완료까지의 map→base 자세다. 실물 기준 경로는 바꾼 배치에서도 비교용으로만 표시한다. `camera.json`은 당시 유효한 보정 기록이다. 집 시뮬레이션은 그 초점거리·주점을 640×480으로 축소한 정류 카메라와 이상적인 오도메트리를 사용한다. 기본 마커 817·42·43의 위치와 크기는 시뮬레이션 시험용이다. 실물 인식 거리, 조명, 렌즈 왜곡, 모션 블러를 재현한 값은 아니다.
 - [시뮬레이터](../scripts/simulate.py), [배치 합성](../scripts/sim_scene.py), [카메라 렌더링](../scripts/sim_camera.py), [오프라인 평가](../scripts/sim_evaluation.py)
 - [우수법과 복구](../src/tb4_mission/tb4_mission/straight_wall.py), [라이다 벽 추정](../src/tb4_mission/tb4_mission/right_wall.py), [의자 다리 곡선](../src/tb4_mission/tb4_mission/leg_curve.py), [카메라 관측 판정](../src/tb4_mission/tb4_mission/visual_coverage.py), [상자 추정·4면 조사](../src/tb4_mission/tb4_mission/box_inspection.py), [마커 검출](../src/tb4_mission/tb4_mission/marker_detector.py)

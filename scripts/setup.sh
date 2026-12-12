@@ -37,4 +37,4 @@ if [[ ! -f "$TB4_ROOT/config/robot.env" ]]; then
   cp -- "$TB4_ROOT/config/robot.env.example" "$TB4_ROOT/config/robot.env"
 fi
 "$TB4_ROOT/scripts/build.sh"
-printf '\n최초 설치 완료. config/robot.env를 로봇 설정에 맞추세요. 네트워크/로봇 설정은 자동 변경하지 않았습니다.\n'
+printf '\n설치 완료. 시뮬레이션은 ./start.sh simulate 로 바로 시작할 수 있습니다.\n'

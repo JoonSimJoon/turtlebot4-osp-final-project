@@ -77,7 +77,7 @@ def launch_setup(context):
         source = Path(resume).expanduser().resolve()
         if source == output:
             raise ValueError('Resume output must differ from the source run')
-        saved_boxes(source, value('map_frame'), restart=restart)
+        saved_boxes(source, value('map_frame'), restart=restart, require_four_faces=simulated_base)
         resume_params['resume_boxes'] = str(source)
     config_dir = output / 'config'
     config_dir.mkdir(parents=True, exist_ok=True)

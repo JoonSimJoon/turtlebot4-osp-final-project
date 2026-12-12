@@ -71,7 +71,7 @@ def saved_targets(directory, frame):
     return targets
 
 
-def saved_boxes(directory, frame, *, restart=False):
+def saved_boxes(directory, frame, *, restart=False, require_four_faces=False):
     from .box_inspection import Box, BoxVisit
 
     wall = json.loads((Path(directory) / 'summary.json').read_text()).get('right_wall')
@@ -88,14 +88,14 @@ def saved_boxes(directory, frame, *, restart=False):
             turns = edges[:, 0] * np.roll(edges[:, 1], -1) - edges[:, 1] * np.roll(edges[:, 0], -1)
             if not (np.all(turns > 0) or np.all(turns < 0)) or len(entry['faces']) != 4:
                 raise ValueError('Invalid saved box perimeter')
-            box = Box(vertices, corner_indices={i-1 for i in entry['corner_numbers']})
+            box = Box(vertices, corner_indices={i-1 for i in entry['corner_numbers']}, require_four_faces=require_four_faces)
             visit = BoxVisit(box, tuple(entry['departure']), entry['wall_distance_m'], phase='queued')
             if restart:
                 pending.append(visit)
                 continue
             box.marker_ids = set(entry['marker_ids'])
             box.marker_positions = {i: (targets[i]['x'], targets[i]['y']) for i in box.marker_ids}
-            box.faces = ['viewed' if f == 'viewed' else 'skipped_marker' if box.marker_ids else 'pending'
+            box.faces = ['viewed' if f == 'viewed' else 'skipped_marker' if box.stop_for_marker else 'pending'
                          for f in entry['faces']]
             sections = entry.get('viewed_sections', [0]*4)
             if len(sections) != 4 or any(type(mask) is not int or not 0 <= mask <= 7 for mask in sections):
@@ -104,7 +104,7 @@ def saved_boxes(directory, frame, *, restart=False):
             box.closest_approach_m = entry.get('closest_approach_m')
             if entry.get('within_2m') and entry.get('approach_xy'):
                 box.record_position(entry['approach_xy'])
-            complete = box.approached if box.marker_ids else all(f == 'viewed' for f in box.faces)
+            complete = box.approached if box.stop_for_marker else all(f == 'viewed' for f in box.faces)
             if complete:
                 visit.phase = 'finished'
             (finished if complete else pending).append(visit)
