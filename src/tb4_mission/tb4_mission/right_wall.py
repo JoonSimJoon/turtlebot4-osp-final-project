@@ -94,6 +94,11 @@ class WallObservation:
     leg_links: tuple[WallSegment, ...] = ()  # Physical gaps closed between measured feet.
 
 
+def follows_survey_axis(heading, start_heading):
+    """The first followed wall in 092909 and its opposite are the survey sides."""
+    return abs(math.cos(heading-start_heading)) >= math.cos(math.radians(25.))
+
+
 @dataclass
 class CornerCameraView:
     """Look right from a standstill and restore the odometry heading."""
@@ -107,6 +112,7 @@ class CornerCameraView:
     frames: int = 0
     phase_started: float = 0.
 
+    count_during_turn: bool = False
     required_frames = 3
 
     @property
@@ -114,7 +120,8 @@ class CornerCameraView:
         return self.heading-self.angle
 
     def record_frame(self, stamp, yaw):
-        if (self.phase == 'observing' and stamp >= self.capture_stamp and stamp > self.last_frame
+        accepting = self.phase == 'observing' or (self.count_during_turn and self.phase == 'turning')
+        if (accepting and stamp >= self.capture_stamp and stamp > self.last_frame
                 and abs(wrap_angle(self.target_heading-yaw)) <= math.radians(8.)):
             self.last_frame = stamp
             self.frames += 1
@@ -122,6 +129,8 @@ class CornerCameraView:
     def command(self, yaw, now, ros_time, *, stopped, clearance):
         if self.phase == 'settling' and stopped and clearance:
             self.phase = 'turning'
+            if self.count_during_turn:
+                self.capture_stamp = ros_time
         if self.phase in ('settling', 'turning') and now-self.started >= self.angle/self.rate+3.:
             self.phase, self.phase_started = 'returning', now
         if self.phase == 'settling':
@@ -134,7 +143,8 @@ class CornerCameraView:
                     self.capture_stamp = ros_time
                 return 0.
         elif self.phase == 'observing':
-            if now-self.phase_started < 1.2 and (self.frames < self.required_frames or now-self.phase_started < .6):
+            dwell = 0. if self.count_during_turn else .6
+            if now-self.phase_started < 1.2 and (self.frames < self.required_frames or now-self.phase_started < dwell):
                 return 0.
             self.phase, self.phase_started = 'returning', now
             return 0.

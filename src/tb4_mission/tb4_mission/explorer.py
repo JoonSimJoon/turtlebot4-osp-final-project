@@ -41,6 +41,7 @@ from .map_io import save_map, save_wall_coverage_map, write_json
 from .launch_config import NAV_GOAL_XY_TOLERANCE
 from .marker_geometry import rotate_vector, scale_camera_intrinsics, transform_point
 from .straight_wall import StraightWallFollower
+from .right_wall import follows_survey_axis
 from .right_wall import (CornerCameraView, LegGuideMemory, RecessInspection, RightWallFollower,
                          WallLine, WallSettings, observe_walls)
 from .wall_perimeter import PerimeterBand
@@ -1551,6 +1552,9 @@ class Explorer(Node):
     def _survey_side(self, pose, yaw, observation, now):
         view = self.side_camera_view
         if view is None:
+            if self.p.get('path_only') and (self.wall_start_odom is None or
+                                            not follows_survey_axis(yaw, self.wall_start_odom[2])):
+                return False
             # Reserve most of the lap for motion. The budget accrues during the
             # run, so a long initial straight cannot consume all later views.
             if (self.wall_camera_seconds > .25*(now-self.started)
@@ -1561,7 +1565,8 @@ class Explorer(Node):
             angle = self.visual_coverage.side_view_angle(self.grid, pose)
             if angle is None or not surface_path_clear(self.grid, [pose], self.p['robot_radius']):
                 return False
-            view = CornerCameraView(yaw, angle, self.p['mapping_angular_speed'], now)
+            view = CornerCameraView(yaw, angle, self.p['mapping_angular_speed'], now,
+                                    count_during_turn=self.p.get('path_only', False))
             self.side_camera_view = view
             self.wall_progress_checkpoint = None
             self.get_logger().info(f'Right-wall camera survey: turn {math.degrees(angle):.0f} degrees.')
