@@ -328,8 +328,11 @@ def test_confirmed_marker_across_unreachable_area_stays_pending():
 
 def test_close_to_opposite_box_face_still_approaches_marker():
     grid, box, run = inspection()
-    marker, normal = box.face(0)
-    mid, _ = box.face(2)
+    # OpenCV versions choose different first vertices. Use the same physical
+    # face so the opposite start stays in the open aisle, clear of the wall.
+    index = min(range(4), key=lambda i: grid.world_to_cell(*box.face(i)[0])[1])
+    marker, normal = box.face(index)
+    mid, _ = box.face((index+2) % 4)
     start = mid-1.85*normal
     assert box.surface_distance(start) < 2. < math.dist(start, marker)
     match_box_markers([box], {71: marker})
