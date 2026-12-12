@@ -128,6 +128,7 @@ def main():
     from sim_display import SimulationDisplay
 
     parser = argparse.ArgumentParser()
+    parser.add_argument('--path-only', action='store_true')
     parser.add_argument('--stop-at', type=float)
     parser.add_argument('map')
     parser.add_argument('output')
@@ -153,7 +154,8 @@ def main():
                           transform('base_link','sim_camera_optical',(.08,0.,.24),(-.5,.5,-.5,.5),stamp)])
     odom_pub = node.create_publisher(Odometry, 'odom', 10)
     scan_pub = node.create_publisher(LaserScan, 'scan', 10)
-    image_pub = node.create_publisher(RosImage, 'sim_camera/image', qos_profile_sensor_data)
+    if not args.path_only:
+        image_pub = node.create_publisher(RosImage, 'sim_camera/image', qos_profile_sensor_data)
     info_pub = node.create_publisher(CameraInfo, 'sim_camera/info', qos_profile_sensor_data)
     command = (0., 0.)
     received = -math.inf
@@ -190,14 +192,21 @@ def main():
     info.width, info.height, info.k, info.distortion_model, info.d = camera_calibration(directory, 640 if tags.is_file() else 320)
     camera = None
     if tags.is_file():
-        from sim_camera import MarkerCamera
-        camera = MarkerCamera(world, json.loads(tags.read_text()), info.width, info.height, info.k)
+        if not args.path_only:
+            from sim_camera import MarkerCamera
+            camera = MarkerCamera(world, json.loads(tags.read_text()), info.width, info.height, info.k)
         info.distortion_model, info.d = 'plumb_bob', [0.]*5  # Renderer produces rectified pixels.
     info.r = [1.,0.,0.,0.,1.,0.,0.,0.,1.]
     info.p = np.column_stack((np.reshape(info.k,(3,3)),np.zeros(3))).ravel().tolist()
-    image = RosImage()
-    image.encoding, image.width, image.height, image.step = 'mono8', info.width, info.height, info.width
-    image.data = bytes([160])*(image.step*image.height)
+    if not args.path_only:
+        image = RosImage()
+        image.encoding, image.width, image.height, image.step = 'mono8', info.width, info.height, info.width
+        image.data = bytes([160])*(image.step*image.height)
+    else:
+        # Offline scoring only. Never publish world coordinates to the mission.
+        samples = (Path(args.output)/'sim_view_samples.csv').open('w', newline='', buffering=1)
+        views = csv.writer(samples)
+        views.writerow(('unix_sec','world_x','world_y','world_yaw'))
     def sense():
         stamp = node.get_clock().now().to_msg()
         msg = LaserScan()
@@ -208,8 +217,11 @@ def main():
         msg.ranges = world.ranges().astype(np.float32).tolist()
         scan_pub.publish(msg)
         info.header.stamp = stamp
-        image.header = info.header
         info_pub.publish(info)
+        if args.path_only:
+            views.writerow((stamp.sec+stamp.nanosec*1e-9, *world.world_pose()))
+            return
+        image.header = info.header
         if camera is not None:
             image.data = camera.image().tobytes()
         image_pub.publish(image)
@@ -234,6 +246,8 @@ def main():
     except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
         pass
     finally:
+        if args.path_only:
+            samples.close()
         trace.close()
         node.destroy_node()
         if rclpy.ok():

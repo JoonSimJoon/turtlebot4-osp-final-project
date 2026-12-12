@@ -262,8 +262,8 @@ def test_surface_profile_adds_a_wave_controller_to_nav2(tmp_path, monkeypatch):
     assert nodes['marker_detector']['parameters'][-1]['verify_on_arrival'] is True
 
 
-@pytest.mark.parametrize('simulated', [True, False])
-def test_saved_world_starts_fresh_slam_and_routes_final_velocity(tmp_path, monkeypatch, simulated):
+@pytest.mark.parametrize('simulated,path_only', [(True, False), (False, False), (True, True), (False, True)])
+def test_saved_world_starts_fresh_slam_and_routes_final_velocity(tmp_path, monkeypatch, simulated, path_only):
     import yaml
     from launch import LaunchContext
     from launch.actions import GroupAction
@@ -279,8 +279,16 @@ def test_saved_world_starts_fresh_slam_and_routes_final_velocity(tmp_path, monke
         if isinstance(action, DeclareLaunchArgument):
             context.launch_configurations[action.name] = perform_substitutions(context, action.default_value)
     context.launch_configurations.update(mode='explore', straight_wall='true', output_dir=str(tmp_path),
-                                         simulated_base=str(simulated).lower(), rviz='true')
+                                         simulated_base=str(simulated).lower(), rviz='true',
+                                         path_only=str(path_only).lower())
+    if path_only and not simulated:
+        with pytest.raises(ValueError, match='path_only'):
+            mission_launch.launch_setup(context)
+        return
     actions = mission_launch.launch_setup(context)
+    has_detector = any(isinstance(a, Node) and a.node_package == 'tb4_mission'
+                       and 'marker_detector' in str(a.node_executable) for a in actions)
+    assert has_detector == (not path_only)
     config = tmp_path/'config'
     slam = yaml.safe_load((config/'slam.yaml').read_text())['slam_toolbox']['ros__parameters']
     assert slam['mode'] == 'mapping' and not slam['map_file_name']

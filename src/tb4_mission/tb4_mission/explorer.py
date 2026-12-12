@@ -63,7 +63,7 @@ class Explorer(Node):
             'autostart': False, 'time_limit_sec': 600.0, 'target_count': 3, 'stop_on_target_count': True,
             'mapping_only': False, 'surface_view': False, 'visual_coverage': False, 'approach_markers': False,
             'right_wall': False, 'straight_wall': False, 'resume_boxes': '', 'restart_boxes': False,
-            'survey_wall_on_lap': False,
+            'survey_wall_on_lap': False, 'path_only': False,
             'inspect_boxes_beside_wall': False, 'box_require_four_faces': False, 'box_wall_clearance_m': .55, 'box_wall_range_m': 8.,
             **{f'wall_{name}': value for name, value in wall_defaults.items()},
             'mapping_linear_speed': 0.20, 'mapping_angular_speed': 0.60,
@@ -191,7 +191,7 @@ class Explorer(Node):
             self.visual_coverage_pub = self.create_publisher(MarkerArray, 'mission/visual_coverage', latched)
             self.create_subscription(CameraInfo, self.p['camera_info_topic'], self._visual_camera_info,
                                      qos_profile_sensor_data)
-        if self.surface_navigation is not None:
+        if self.surface_navigation is not None and not self.p['path_only']:
             self.create_subscription(PoseStamped, 'mission/camera_view_pose', self._camera_view_pose,
                                      qos_profile_sensor_data)
         self.create_service(Trigger, 'mission/start', self._start_service)
@@ -507,7 +507,20 @@ class Explorer(Node):
             return
 
     def _record_visible_surfaces(self, now):
-        if self.camera_view_pose is None or now-self.last_surface_observation < .18:
+        if now-self.last_surface_observation < .18:
+            return
+        if self.p.get('path_only') and self.visual_camera_frame:
+            try:
+                mount = self.tf.lookup_transform(self.p['odom_frame'], self.visual_camera_frame, Time())
+            except TransformException:
+                return
+            pose = PoseStamped()
+            pose.header = mount.header
+            t = mount.transform.translation
+            pose.pose.position.x, pose.pose.position.y, pose.pose.position.z = t.x, t.y, t.z
+            pose.pose.orientation = mount.transform.rotation
+            self.camera_view_pose = pose
+        if self.camera_view_pose is None:
             return
         self.last_surface_observation = now
         message, self.camera_view_pose = self.camera_view_pose, None
@@ -671,7 +684,9 @@ class Explorer(Node):
                 return False, 'wall_follow_odom_stale'
         elif not self.nav.server_is_ready() or not self.spin.server_is_ready():
             return False, 'nav2_action_servers_not_ready'
-        if not self.p['mapping_only'] and not self.reset_client.service_is_ready():
+        if self.p.get('path_only') and not self.visual_camera_frame:
+            return False, 'waiting_for_camera_calibration'
+        if not self.p['mapping_only'] and not self.p.get('path_only') and not self.reset_client.service_is_ready():
             return False, 'marker_reset_service_not_ready'
         try:
             self._robot_pose()
@@ -694,6 +709,9 @@ class Explorer(Node):
             self.phase, self.reason = 'running', 'planning_mapping'
             self.get_logger().info('Mapping started; Nav2 controls all movement.')
             return True, 'Mapping started'
+        if self.p.get('path_only'):
+            self._begin_exploration()
+            return True, 'Started geometry-only simulation'
         self.reset_retry_at = self.started
         self.phase, self.reason = 'starting', 'resetting_targets'
         self.target_ids.clear()
@@ -726,6 +744,9 @@ class Explorer(Node):
         except Exception as error:
             self._reset_failed(error)
             return
+        self._begin_exploration()
+
+    def _begin_exploration(self):
         self.phase, self.reason = 'running', 'planning_exploration'
         self.target_ids.clear()
         if self.p.get('resume_boxes'):

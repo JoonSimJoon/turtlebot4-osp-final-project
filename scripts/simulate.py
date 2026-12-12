@@ -55,6 +55,7 @@ def main():
     parser.add_argument('--latest', action='store_true', help='로컬에 기록된 최근 완주 지도 사용')
     parser.add_argument('--start', nargs=3, type=float, metavar=('X','Y','YAW'), help='원본 지도 좌표 기준 출발 자세')
     parser.add_argument('--no-rviz', action='store_true', help='그래픽 창 없이 실행')
+    parser.add_argument('--path-only', action='store_true', help='영상 렌더링·판독 없이 카메라 보정과 TF로 관측 추정')
     parser.add_argument('--duration', type=float, help='지정한 초 뒤에 실험 종료 (시작 준비 시간 포함)')
     parser.add_argument('--output-root', type=Path, default=Path.home()/'tb4-sim-runs')
     args = parser.parse_args()
@@ -133,14 +134,22 @@ def main():
                    simulated_base='true', rviz=str(rviz).lower(), output_dir=str(out),
                    image_topic='sim_camera/image', camera_info_topic='sim_camera/info',
                    robot_radius=str(RecordedWorld.radius), max_linear_speed='0.23')
+    if args.path_only:
+        if not bundled:
+            parser.error('--path-only requires the calibrated 092909 scene')
+        profile['path_only'] = 'true'
     installed = Path(get_package_share_directory('tb4_mission'))/'launch/mission.launch.py'
     if 'simulated_base' not in installed.read_text():
         parser.error('시뮬레이션 런치 파일을 설치하려면 ./start.sh build 를 실행하세요.')
     simulation = dict(world=str(world.relative_to(out) if bundled else world), start=start, domain=domain, clock='wall', duration=args.duration,
                       camera='rectified synthetic ArUco image' if bundled else 'blank calibrated image', parameters=profile)
+    if args.path_only:
+        simulation.update(camera='calibration and TF only', path_only=True)
     (out/'simulation.json').write_text(json.dumps(simulation, indent=2)+'\n')
     started = time.monotonic()
     stop_args = ['--stop-at', str(started+args.duration)] if args.duration else []
+    if args.path_only:
+        stop_args.append('--path-only')
     simulator = ExecuteProcess(cmd=[sys.executable, str(Path(__file__).with_name('sim_world.py')), *stop_args, '--',
                                     str(world), str(out), *map(str,start)], output='screen')
     mission = IncludeLaunchDescription(PythonLaunchDescriptionSource(str(installed)), launch_arguments=profile.items())
