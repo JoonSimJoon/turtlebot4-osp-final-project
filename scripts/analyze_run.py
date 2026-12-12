@@ -118,7 +118,9 @@ def camera_states(directory, grid, poses, frame):
         if not vis.camera_signature and fov:
             half = math.radians(fov)/2
             vis.camera_angles = vis._sample_angles(-half, half)
-        return vis, states, 'recorded camera poses', fov
+        source = ('estimated poses from TF (no images)' if optional_json(directory/'simulation.json').get('path_only')
+                  else 'recorded camera poses')
+        return vis, states, source, fov
     if vis.camera_signature and len(poses):
         for i, (t, x, y, yaw) in enumerate(poses):
             if i and t-poses[i-1, 0] <= 2.5:
@@ -470,7 +472,7 @@ def render_simulation_replay(directory, grid, poses, lap, boxes):
         plt.close(fig)
 
 
-def render_simulation(directory):
+def render_simulation(directory, *, replay=True):
     """Compare routes in the recorded world and show decisions in the new SLAM frame."""
     grid = load_map(directory)
     summary = optional_json(directory/'summary.json') or optional_json(directory/'state.json')
@@ -526,11 +528,12 @@ def render_simulation(directory):
     with plot_output(path) as output:
         fig.savefig(output, dpi=150)
     plt.close(fig)
-    render_simulation_replay(directory, grid, poses, lap, boxes)
+    if replay:
+        render_simulation_replay(directory, grid, poses, lap, boxes)
     return path
 
 
-def analyze(directory):
+def analyze(directory, *, replay=True):
     summary = optional_json(directory/'summary.json')
     if not summary and (directory/'simulation.json').is_file():
         summary = optional_json(directory/'state.json')
@@ -545,7 +548,7 @@ def analyze(directory):
         begin = poses[0,0] if len(poses) else (log[0][0] if log else 0.)
     grid = load_map(directory)
     if (directory/'simulation.json').is_file():
-        print(render_simulation(directory))
+        print(render_simulation(directory, replay=replay))
         from sim_evaluation import evaluate
         evaluate(directory, summary, poses, log)
     vis, states, source, fov = camera_states(directory, grid, poses, frame)
@@ -632,6 +635,7 @@ def analyze(directory):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('run', nargs='?', help='saved mission run directory (default: latest)')
+    parser.add_argument('--no-replay', action='store_true', help='skip rebuilding the simulation GIF')
     parser.add_argument('--sim-latest', action='store_true', help='analyze the latest local simulation')
     args = parser.parse_args()
     if args.sim_latest and args.run:
@@ -645,6 +649,6 @@ if __name__ == '__main__':
         directory, warnings = select_run(args.run)
         for warning in warnings:
             print(warning,file=sys.stderr)
-        analyze(directory)
+        analyze(directory, replay=not args.no_replay)
     except (OSError, ValueError, KeyError) as error:
         parser.exit(1, f'분석 실패: {error}\n')

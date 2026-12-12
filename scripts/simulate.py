@@ -188,7 +188,7 @@ def main():
         print(f"결과 {summary['state']} ({summary['reason']}) · {out}", flush=True)
         if (out/'map.yaml').is_file():
             from analyze_run import render_simulation
-            print(render_simulation(out))
+            print(render_simulation(out, replay=not args.path_only))
         if summary['state'] == 'error':
             return 1
     return code or int(bool(failure))
