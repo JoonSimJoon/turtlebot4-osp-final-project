@@ -17,6 +17,9 @@ from sim_scene import BUNDLED, compose, layers, preview
 from tb4_mission.map_io import save_map
 
 
+DEFAULT_PATH_SWEEP_DEG = 85
+
+
 def select_world(source, root):
     if source:
         path = Path(source).expanduser().resolve()
@@ -57,7 +60,7 @@ def main():
     parser.add_argument('--no-rviz', action='store_true', help='그래픽 창 없이 실행')
     parser.add_argument('--path-only', action='store_true', help='영상 렌더링·판독 없이 카메라 보정과 TF로 관측 추정')
     parser.add_argument('--survey-min-deg', type=int, choices=(45, 65, 85, 105),
-                        help='경로 전용 실험의 최소 측면 회전각 (기본 45도)')
+                        help=f'경로 전용 실험의 최소 측면 회전각 (기본 {DEFAULT_PATH_SWEEP_DEG}도)')
     parser.add_argument('--duration', type=float, help='지정한 초 뒤에 실험 종료 (시작 준비 시간 포함)')
     parser.add_argument('--output-root', type=Path, default=Path.home()/'tb4-sim-runs')
     args = parser.parse_args()
@@ -66,6 +69,8 @@ def main():
     if args.duration is not None and not (math.isfinite(args.duration) and args.duration > 0):
         parser.error('--duration must be positive and finite')
     bundled = args.world in ('092909', None) and not args.latest
+    if args.path_only and not bundled:
+        parser.error('--path-only requires the calibrated 092909 scene')
     if (args.latest and args.world) or (not bundled and (args.layout or args.preview or args.edit)):
         parser.error('--layout/--preview/--edit use the bundled 092909 world; --latest takes no world argument')
     try:
@@ -139,12 +144,11 @@ def main():
                    image_topic='sim_camera/image', camera_info_topic='sim_camera/info',
                    robot_radius=str(RecordedWorld.radius), max_linear_speed='0.23')
     if args.path_only:
-        if not bundled:
-            parser.error('--path-only requires the calibrated 092909 scene')
         profile['path_only'] = 'true'
-        profile['survey_min_deg'] = str(args.survey_min_deg or 45)
+        profile['survey_min_deg'] = str(args.survey_min_deg or DEFAULT_PATH_SWEEP_DEG)
     installed = Path(get_package_share_directory('tb4_mission'))/'launch/mission.launch.py'
-    if 'simulated_base' not in installed.read_text():
+    launch_source = installed.read_text()
+    if 'simulated_base' not in launch_source or (args.path_only and 'survey_min_deg' not in launch_source):
         parser.error('시뮬레이션 런치 파일을 설치하려면 ./start.sh build 를 실행하세요.')
     simulation = dict(world=str(world.relative_to(out) if bundled else world), start=start, domain=domain, clock='wall', duration=args.duration,
                       camera='rectified synthetic ArUco image' if bundled else 'blank calibrated image', parameters=profile)
