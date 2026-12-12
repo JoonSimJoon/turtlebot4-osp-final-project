@@ -28,7 +28,10 @@ def layers():
 
 
 def compose(layout_path):
-    layout = yaml.safe_load(Path(layout_path).read_text())
+    return compose_layout(yaml.safe_load(Path(layout_path).read_text()))
+
+
+def compose_layout(layout):
     grid, labels, fixed = layers()
     original = grid.data.reshape(grid.height, grid.width)
     cells = fixed.data.reshape(grid.height, grid.width).copy()
@@ -91,8 +94,14 @@ def preview(path, grid, start, poses, markers):
     import matplotlib
     matplotlib.use('Agg')
     from matplotlib import pyplot as plt
-    cells = grid.data.reshape(grid.height, grid.width)
     fig, ax = plt.subplots(figsize=(9, 14), layout='constrained')
+    draw_layout(ax, grid, start, poses, markers)
+    fig.savefig(path, dpi=160)
+    plt.close(fig)
+
+
+def draw_layout(ax, grid, start, poses, markers):
+    cells = grid.data.reshape(grid.height, grid.width)
     extent = (grid.origin_x, grid.origin_x+grid.width*grid.resolution,
               grid.origin_y, grid.origin_y+grid.height*grid.resolution)
     ax.imshow(np.where(cells<0, .84, np.where(cells>0, .2, 1)), extent=extent, origin='lower',
@@ -105,5 +114,3 @@ def preview(path, grid, start, poses, markers):
         ax.annotate(str(tag['id']), (tag['x'], tag['y']), color='#b53a44')
     ax.quiver(*start[:2], math.cos(start[2]), math.sin(start[2]), color='#108265', scale=18)
     ax.set(title='092909 world layout · P = post group', xlabel='world x (m)', ylabel='world y (m)')
-    fig.savefig(path, dpi=160)
-    plt.close(fig)

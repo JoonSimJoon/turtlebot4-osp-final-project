@@ -16,10 +16,11 @@ if ! apt-cache show ros-jazzy-ros-base >/dev/null 2>&1; then
   # https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html
   task_tmp_dir="$(mktemp -d)"
   trap 'rm -rf -- "$task_tmp_dir"' EXIT
-  curl -fsSL https://api.github.com/repos/ros-infrastructure/ros-apt-source/releases/latest -o "$task_tmp_dir/release.json"
-  task_version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["tag_name"])' "$task_tmp_dir/release.json")"
-  [[ "$task_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'ROS apt release 버전을 확인할 수 없습니다.' >&2; exit 1; }
-  curl -fL "https://github.com/ros-infrastructure/ros-apt-source/releases/download/$task_version/ros2-apt-source_${task_version}.noble_all.deb" -o "$task_tmp_dir/ros2-apt-source.deb"
+  # Same Noble keyring/source package used on the verified Jazzy machine.
+  # A pinned public asset also works on clean machines without a GitHub API token.
+  task_source_url=https://github.com/ros-infrastructure/ros-apt-source/releases/download/1.3.0/ros2-apt-source_1.3.0.noble_all.deb
+  curl --retry 3 -fLsS "$task_source_url" -o "$task_tmp_dir/ros2-apt-source.deb"
+  echo "f31d84adf5054c7d60ded0e82c0f776a77ea33af53d08f40b9ad7c94cca55296  $task_tmp_dir/ros2-apt-source.deb" | sha256sum --check
   sudo dpkg -i "$task_tmp_dir/ros2-apt-source.deb"
 fi
 sudo apt-get update
@@ -30,7 +31,7 @@ sudo apt-get install -y \
   ros-jazzy-rmw-cyclonedds-cpp ros-jazzy-rviz2 ros-jazzy-rqt-image-view \
   ros-jazzy-nav2-rotation-shim-controller ros-jazzy-irobot-create-msgs \
   python3-colcon-common-extensions python3-numpy python3-scipy python3-opencv \
-  python3-pil python3-matplotlib python3-yaml python3-pytest python3-setuptools
+  python3-pil python3-tk python3-matplotlib python3-yaml python3-pytest python3-setuptools
 /usr/bin/python3 -c 'import cv2; assert hasattr(cv2, "aruco"), "OpenCV aruco module missing"'
 if [[ ! -f "$TB4_ROOT/config/robot.env" ]]; then
   cp -- "$TB4_ROOT/config/robot.env.example" "$TB4_ROOT/config/robot.env"

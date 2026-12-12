@@ -51,6 +51,7 @@ def main():
     parser.add_argument('world', nargs='?', help='기본 092909, 또는 다른 실행 폴더/map.yaml')
     parser.add_argument('--layout', type=Path, help='092909 장애물·마커 배치 YAML')
     parser.add_argument('--preview', type=Path, metavar='PNG', help='배치 지도를 저장하고 종료')
+    parser.add_argument('--edit', type=Path, metavar='YAML', help='지도에서 장애물을 선택·이동·회전하고 배치 저장')
     parser.add_argument('--latest', action='store_true', help='로컬에 기록된 최근 완주 지도 사용')
     parser.add_argument('--start', nargs=3, type=float, metavar=('X','Y','YAW'), help='원본 지도 좌표 기준 출발 자세')
     parser.add_argument('--no-rviz', action='store_true', help='그래픽 창 없이 실행')
@@ -60,9 +61,15 @@ def main():
     if args.duration is not None and not (math.isfinite(args.duration) and args.duration > 0):
         parser.error('--duration must be positive and finite')
     bundled = args.world in ('092909', None) and not args.latest
-    if (args.latest and args.world) or (not bundled and (args.layout or args.preview)):
-        parser.error('--layout/--preview use the bundled 092909 world; --latest takes no world argument')
+    if (args.latest and args.world) or (not bundled and (args.layout or args.preview or args.edit)):
+        parser.error('--layout/--preview/--edit use the bundled 092909 world; --latest takes no world argument')
     try:
+        if args.edit:
+            if args.layout or args.preview or args.start:
+                parser.error('--edit opens its own layout. Use --layout or --preview separately.')
+            from sim_editor import edit
+            edit(args.edit.expanduser())
+            return 0
         if bundled:
             layout = args.layout or BUNDLED/'layout.yaml'
             grid, default_start, objects, markers = compose(layout)
