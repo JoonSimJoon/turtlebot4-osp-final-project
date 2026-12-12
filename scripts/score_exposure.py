@@ -140,8 +140,10 @@ def load_run(directory, native):
     start = re.search(r'\[([\d.]+)\] \[explorer\]: Mission started', log)
     if not start:
         raise ValueError(f'No mission start in {directory}')
-    trace = np.loadtxt(directory/('sim_view_samples.csv' if native else 'sim_ground_truth.csv'),
-                       delimiter=',', skiprows=1, ndmin=2)
+    path = directory/('sim_view_samples.csv' if native else 'sim_ground_truth.csv')
+    if not path.exists():
+        path = path.with_suffix('.csv.gz')
+    trace = np.loadtxt(path, delimiter=',', skiprows=1, ndmin=2)
     trace[:,0] -= float(start[1])
     end = json.loads((directory/'summary.json').read_text())['elapsed_sec']
     trace = trace[(trace[:,0]>=0) & (trace[:,0]<=end), :4]

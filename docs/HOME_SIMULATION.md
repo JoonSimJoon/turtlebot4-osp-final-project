@@ -13,6 +13,12 @@ cd turtlebot4-osp-final-project
 
 기본값은 저장소의 092909 환경과 RViz이다. 화면 없이 전체 미션을 돌리려면 `./start.sh simulate --no-rviz`를 사용한다. `--duration 60`은 시작 준비를 포함해 60초 뒤 종료를 요청하는 짧은 점검용이다. 시뮬레이터를 실행한 터미널에서 Ctrl+C로 중단할 수 있다. 코드 변경 후에는 `./start.sh build`를 실행한다.
 
+## 영상 없는 반복 실험
+
+`./start.sh simulate --path-only --no-rviz`는 새로 빌드한 092909 시뮬레이션에서 카메라 보정과 TF를 사용한다. 이미지 생성과 ArUco 판독을 끄고 첫 벽과 평행한 두 구간에서 측면 회전을 우선한다. 점검용 그림은 `./start.sh analyze --sim-latest --no-replay`로 만들고, 실제 ID 확정은 별도 영상 모드에서 검증한다.
+
+`./start.sh score --history`로 이전 14회 동선을 다시 채점한다. `./start.sh score 실행폴더`는 같은 방식으로 새 주행을 비교하고, `--native`를 붙이면 보간 대신 경로 전용 실행에서 기록한 센서 시각의 자세로 계산한다. [평가 목표 및 전후 결과](../simulation/092909/comparison/exposure/README.md)와 [검증 비용·측정 방법](../simulation/092909/comparison/exposure/VERIFICATION.md)을 함께 확인한다.
+
 ## 장애물 배치 바꾸기
 
 지도 창에서 바로 옮기려면 다음 두 명령을 사용한다. 첫 실행은 기본 배치를 열고, 다음부터는 저장한 YAML을 연다.
