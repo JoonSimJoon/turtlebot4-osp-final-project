@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import math
 
 import cv2
 import numpy as np
 
+from .corner_diagonal import CornerDiagonal
+from .leg_curve import chair_leg_curves
 from .marker_geometry import rotate_vector
+from .protrusion_exit import ProtrusionExit
 from .protrusion_pass import ProtrusionPass
+from .wall_perimeter import PerimeterBand
 
 
 def wrap_angle(angle):
@@ -18,23 +22,29 @@ def wrap_angle(angle):
 
 @dataclass(frozen=True)
 class WallSettings:
-    approach_speed_m_s: float = .20
-    follow_speed_m_s: float = .14
-    straight_follow_speed_m_s: float = .20
-    approach_distance_m: float = .85
-    corner_distance_m: float = .72
-    front_arc_start_distance_m: float = .76
-    corner_standoff_m: float = .48
-    outside_min_distance_m: float = .38
-    outside_max_distance_m: float = .46
-    min_distance_m: float = .60
-    max_distance_m: float = .72
-    target_distance_m: float = .66
-    max_turn_rad_s: float = .30
+    approach_speed_m_s: float = .23
+    follow_speed_m_s: float = .18
+    straight_follow_speed_m_s: float = .23
+    approach_distance_m: float = 1.05
+    corner_distance_m: float = .92
+    front_arc_start_distance_m: float = .96
+    corner_standoff_m: float = .68
+    protrusion_standoff_m: float = .78
+    outside_min_distance_m: float = .58
+    outside_max_distance_m: float = .66
+    min_distance_m: float = .80
+    max_distance_m: float = .92
+    target_distance_m: float = .86
+    max_turn_rad_s: float = .34
+    inspection_turn_rad_s: float = .46
+    tip_turn_rad_s: float = .60
+    pass_right_margin_m: float = .02
+    pass_max_shift_m: float = .10
     leg_gap_m: float = .55
     search_max_deg: float = 110.
     alignment_timeout_sec: float = 30.
     corner_view_budget_sec: float = 60.
+    detection_range_m: float = 1.55
 
     def __post_init__(self):
         if not all(math.isfinite(value) and value > 0. for value in vars(self).values()):
@@ -54,6 +64,13 @@ class WallLine:
 
 
 @dataclass(frozen=True)
+class ScanCorner:
+    beam: int
+    shape: str
+    angle_deg: float
+
+
+@dataclass(frozen=True)
 class WallObservation:
     front_distance: float
     front_wall: WallLine | None
@@ -65,6 +82,16 @@ class WallObservation:
     protruding_side: bool = False
     virtual_side: bool = False
     physical_faces: tuple[WallSegment, ...] = ()
+    passing_front_distance: float | None = None
+    passing_clear: bool | None = None
+    turn_front_distance: float | None = None
+    passing_points: np.ndarray | None = field(default=None, repr=False, compare=False)
+    scan_corners: tuple[ScanCorner, ...] = ()
+    scan_stamp: int | None = None
+    leg_boundary: tuple[WallSegment, ...] = ()  # Measured aisle-facing chair boundary.
+    virtual_front: bool = False
+    scan_map_pose: tuple | None = None
+    leg_links: tuple[WallSegment, ...] = ()  # Physical gaps closed between measured feet.
 
 
 @dataclass
@@ -158,7 +185,8 @@ class RecessInspection:
 
     @property
     def return_radius(self):
-        return min(.10, self.speed)/self.rate
+        # Preserve the nominal 1/3 m return arc while scaling its traversal speed.
+        return min(1./3., self.speed/self.rate)
 
     def record_frame(self, stamp, yaw):
         if self.phase == 'photographing':
@@ -239,11 +267,13 @@ class WallSegment:
     line: WallLine
     virtual: bool = False
 
-    def distance_to(self, point):
+    def nearest_point(self, point):
         direction = self.end-self.start
         progress = (point-self.start) @ direction / (direction @ direction)
-        nearest = self.start + np.clip(progress, 0., 1.)*direction
-        return float(np.linalg.norm(point-nearest))
+        return self.start + np.clip(progress, 0., 1.)*direction
+
+    def distance_to(self, point):
+        return float(np.linalg.norm(point-self.nearest_point(point)))
 
     def front_distance(self, half_width):
         """Nearest forward intersection of this segment with the robot's lane."""
@@ -273,6 +303,35 @@ def _segment(a, b, *, virtual=False):
     return WallSegment(a, b, WallLine(math.atan2(dy, dx), abs(gap)), virtual)
 
 
+class LegGuideMemory:
+    """Keep a measured side span through brief gaps between scans."""
+
+    def __init__(self):
+        self.span = None
+        self.stamp = None
+
+    def side(self, fresh, pose, stamp, perimeter):
+        if pose is None or stamp is None or perimeter is None or (self.stamp is not None and stamp < self.stamp):
+            self.span = self.stamp = None
+            return fresh
+        c, s = math.cos(pose[2]), math.sin(pose[2])
+        axes = np.array([[c, -s], [s, c]])
+        if fresh is not None:
+            self.span = np.array([fresh.start, fresh.end]) @ axes.T + pose[:2] if fresh.virtual else None
+            self.stamp = stamp
+            return fresh
+        if self.span is None or stamp-self.stamp > 500_000_000:
+            self.span = None
+            return None
+        a, b = (self.span-pose[:2]) @ axes
+        edge = _segment(a, b, virtual=True)
+        if (edge is not None and edge.start[0] <= 0. <= edge.end[0] and max(a[1], b[1]) < -.10
+                and abs(edge.line.heading) <= math.radians(45) and perimeter.supported_edges([edge], pose)):
+            return edge
+        self.span = None
+        return None
+
+
 def _scan_runs(points, indices, beam_count, increment):
     """Split at depth discontinuities before fitting connected wall faces."""
     if not len(points):
@@ -287,22 +346,53 @@ def _scan_runs(points, indices, beam_count, increment):
     return runs
 
 
-def _wall_segments(runs):
-    segments = []
+def _fitted_outlines(runs):
     for run in runs:
         if len(run) < 6:
             continue
-        outline = cv2.approxPolyDP(run.astype(np.float32), .035, False).reshape(-1, 2)
+        yield cv2.approxPolyDP(run.astype(np.float32), .035, False).reshape(-1, 2)
+
+
+def _wall_segments(outlines):
+    segments = []
+    for outline in outlines:
         for a, b in zip(outline, outline[1:]):
             if np.linalg.norm(b-a) >= .20:
                 segments.append(_segment(a, b))
     return segments
 
 
-def _bridge_legs(runs, walls, max_gap):
+def _scan_corners(outlines, origin, points, beam_indices, max_distance):
+    """Use adjacent measured faces in the same continuous scan return."""
+    for outline in outlines:
+        for a, vertex, b in zip(outline, outline[1:], outline[2:]):
+            toward_laser = origin-vertex
+            if np.linalg.norm(toward_laser) > max_distance:
+                continue
+            u, v = a-vertex, b-vertex
+            lu, lv = np.linalg.norm(u), np.linalg.norm(v)
+            if min(lu, lv) < .20:
+                continue
+            cosine = float((u@v)/(lu*lv))
+            if abs(cosine) > math.sin(math.radians(15)):
+                continue
+            # For an exposed box corner both faces recede from the scanner.
+            # At a room's inside corner the scanner lies between the two arms.
+            projections = (toward_laser@u/lu, toward_laser@v/lv)
+            shape = 'ambiguous'
+            if max(projections) < 0.:
+                shape = 'convex'
+            elif min(projections) > 0.:
+                shape = 'concave'
+            nearest = np.argmin(np.sum((points-vertex)**2, axis=1))
+            yield ScanCorner(int(beam_indices[nearest]), shape, math.degrees(math.acos(cosine)))
+
+
+LEG_MAX_WIDTH_M = .24
+
+
+def bridge_chair_legs(legs, walls, max_gap):
     """Bridge neighboring compact returns across gaps too narrow for this route."""
-    legs = [run for run in runs if len(run) >= 2 and np.linalg.norm(np.ptp(run, axis=0)) <= .24
-            and np.min(np.linalg.norm(run, axis=1)) <= 2.5]
     if not legs:
         return []
     centers = np.array([np.median(points, axis=0) for points in legs])
@@ -310,7 +400,7 @@ def _bridge_legs(runs, walls, max_gap):
     links = []
     for i, points in enumerate(legs):
         for j in range(i+1, len(legs)):
-            if separation[i, j] > max_gap+.48:
+            if separation[i, j] > max_gap+2*LEG_MAX_WIDTH_M:
                 continue
             # A third leg closer to both ends keeps the chain from cutting across a row.
             if np.any(np.maximum(separation[i], separation[j]) < separation[i, j]-1e-6):
@@ -333,41 +423,24 @@ def _bridge_legs(runs, walls, max_gap):
     return [link for link in links if link is not None]
 
 
-def _rounded_links(links):
-    """Extract the exposed boundary of the buffered virtual links in base_link."""
-    if not links:
-        return []
-    resolution = .01
-    padding = 6  # .06 m beyond the original links
-    closing = 12  # Round narrow bends where multiple links meet.
-    points = np.asarray([(link.start, link.end) for link in links])
-    origin = points.reshape(-1, 2).min(axis=0) - (padding+closing+2)*resolution
-    pixels = np.rint((points-origin)/resolution).astype(np.int32)
-    width, height = pixels.reshape(-1, 2).max(axis=0) + padding+closing+3
-    centerlines = np.zeros((height, width), dtype=np.uint8)
-    for start, end in pixels:
-        cv2.line(centerlines, tuple(start), tuple(end), 255, 1)
+def _mapped_compact_return(run, grid, pose):
+    """Verify actual returns at the ends of a short cluster in the live map."""
+    c, s = math.cos(pose[2]), math.sin(pose[2])
+    pad = min(2, int(.08/grid.resolution))
+    for dx, dy in (run if len(run) == 1 else (run[0], run[-1])):
+        x, y = grid.world_to_cell(pose[0]+c*dx-s*dy, pose[1]+s*dx+c*dy)
+        if not grid.inside(x, y) or not any(
+                grid.data[row*grid.width+col] >= 65
+                for row in range(max(0, y-pad), min(grid.height, y+pad+1))
+                for col in range(max(0, x-pad), min(grid.width, x+pad+1))):
+            return False
+    return True
 
-    def disk(radius):
-        diameter = 2*radius+1
-        return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (diameter, diameter))
 
-    thick = cv2.dilate(centerlines, disk(padding))
-    closed = cv2.morphologyEx(thick, cv2.MORPH_CLOSE, disk(closing))
-    smooth = cv2.GaussianBlur(closed, (7, 7), 1.5) >= 128
-    # Preserve the original barrier through rasterization and smoothing.
-    contour_mask = (smooth | (centerlines != 0)).astype(np.uint8)
-    contours, _ = cv2.findContours(contour_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    rounded = []
-    for contour in contours:
-        outline = cv2.approxPolyDP(contour, .8, True).reshape(-1, 2)*resolution+origin
-        for a, b in zip(outline, np.roll(outline, -1, axis=0)):
-            dx, dy = b-a
-            # Outer contours run clockwise in these coordinates. Keep edges
-            # the robot approaches from outside the filled obstacle.
-            if dy*a[0]-dx*a[1] > 1e-6:
-                rounded.append(_segment(a, b, virtual=True))
-    return rounded
+def leg_guide_segments(links, perimeter, pose):
+    pieces = [_segment(a, b, virtual=True) for curve in chair_leg_curves(links)
+              for a, b in zip(curve, curve[1:]) if math.dist(a, b) > 1e-6]
+    return perimeter.supported_edges(pieces, pose)
 
 
 def _protruding_face(side, segments):
@@ -388,15 +461,23 @@ def _protruding_face(side, segments):
     return False
 
 
-def _side_geometry(segments, target_distance):
+def _side_geometry(segments, target_distance, detection_range_m):
     """Track a nearby side face and accept right turns only at connected ends."""
     side_faces = [s for s in segments if abs(s.line.heading) <= math.radians(45) and
-                  s.start[0] <= .45 and s.end[0] >= -.45 and .10 < s.line.distance <= 1.55]
+                  s.start[0] <= .45 and s.end[0] >= -.45 and .10 < s.line.distance <= detection_range_m]
     if not side_faces:
         return None, None
     side = min(side_faces, key=lambda s: abs(s.line.distance-target_distance) +
                max(float(s.start[0]), float(-s.end[0]), 0.) +
                (.15*abs(s.line.heading) if s.virtual else 0.))
+    if not side.virtual:
+        # A nearer connected row directly alongside the base hides the wall
+        # behind it, even when that farther wall is at the nominal standoff.
+        hidden_at = side.line.distance/math.cos(side.line.heading)
+        in_front = [s for s in side_faces if s.virtual and s.start[0] <= 0. <= s.end[0]
+                    and s.line.distance/math.cos(s.line.heading) < hidden_at]
+        if in_front:
+            side = min(in_front, key=lambda s: s.line.distance/math.cos(s.line.heading))
     if side.virtual or not -.45 <= side.end[0] <= .32 or side.end[1] >= -.20:
         return side, None
     for outgoing in segments:
@@ -417,9 +498,16 @@ def _side_geometry(segments, target_distance):
     return side, None
 
 
-def _wall_line(points, anchor):
-    """Fit a local line with enough support to distinguish a wall from a leg."""
-    nearby = points[np.linalg.norm(points-anchor, axis=1) <= .42]
+def _wall_line(runs, anchor):
+    """Fit a physical face using only the continuous return containing the hit."""
+    for run in runs:
+        if len(run) >= 6:
+            distance_sq = np.sum((run-anchor)**2, axis=1)
+            if np.any(distance_sq == 0.):
+                nearby = run[distance_sq <= .42**2]
+                break
+    else:
+        return None
     if len(nearby) < 6:
         return None
     center = nearby.mean(axis=0)
@@ -435,7 +523,9 @@ def _wall_line(points, anchor):
     return WallLine(math.atan2(tangent[1], tangent[0]), abs(gap))
 
 
-def observe_walls(scan, translation, rotation, robot_radius, target_distance, leg_gap=.55):
+def observe_walls(scan, translation, rotation, robot_radius, target_distance, leg_gap=.55, *, pass_right_margin=None,
+                  record_corners=False, corner_range_m=2.5, detection_range_m=WallSettings.detection_range_m,
+                  follow_obstacle_rows=False, grid=None, scan_map_pose=None, perimeter=None, guide_memory=None):
     """Project the scan into base_link and estimate the front and right wall lines."""
     if (not math.isfinite(scan.angle_min) or not math.isfinite(scan.angle_increment) or
             scan.angle_increment == 0.):
@@ -450,45 +540,89 @@ def observe_walls(scan, translation, rotation, robot_radius, target_distance, le
     if np.count_nonzero(forward & (finite | np.isposinf(ranges))) < 3:
         return None
     points = ranges[finite, None]*rays[finite] + np.asarray(translation[:2])
-    runs = _scan_runs(points, np.flatnonzero(finite), len(ranges), scan.angle_increment)
-    segments = _wall_segments(runs)
-    links = _bridge_legs(runs, segments, leg_gap)
-    rounded = _rounded_links(links)
+    beam_indices = np.flatnonzero(finite)
+    runs = _scan_runs(points, beam_indices, len(ranges), scan.angle_increment)
+    outlines = list(_fitted_outlines(runs))
+    segments = _wall_segments(outlines)
+    corners = tuple(_scan_corners(outlines, np.asarray(translation[:2]), points, beam_indices,
+                                  corner_range_m)) if record_corners else ()
+    legs = []
+    for run in runs:
+        width = np.linalg.norm(np.ptp(run, axis=0))
+        if width > (.36 if follow_obstacle_rows else LEG_MAX_WIDTH_M) or np.min(np.linalg.norm(run, axis=1)) > 2.5:
+            continue
+        if len(run) >= 2 and width <= LEG_MAX_WIDTH_M:
+            legs.append(run)
+        elif (follow_obstacle_rows and grid is not None and scan_map_pose is not None
+              and _mapped_compact_return(run, grid, scan_map_pose)):
+            legs.append(run)
+    links, guides = [], []
+    if legs and scan_map_pose is not None and grid is not None:
+        if perimeter is None:
+            perimeter = PerimeterBand(grid)
+        centers = np.array([np.median(run, axis=0) for run in legs])
+        supported = perimeter.contains(centers, scan_map_pose)
+        wall_legs = [leg for leg, keep in zip(legs, supported) if keep]
+        links = bridge_chair_legs(wall_legs, segments, leg_gap)
+        links = perimeter.supported_edges(links, scan_map_pose)
+        guides = leg_guide_segments(links, perimeter, scan_map_pose)
     x, y = points.T
     front = points[(x > 0.) & (np.abs(y) <= robot_radius+.06)]
-    right = points[(y < -.10) & (y > -1.55) & (np.abs(x) <= .45)]
+    right = points[(y < -.10) & (y >= -detection_range_m) & (np.abs(x) <= .45)]
     front_wall = None
     anchor = None
-    side, outside_corner = _side_geometry(segments+rounded, target_distance)
+    side, outside_corner = _side_geometry(segments+guides, target_distance, detection_range_m)
     right_wall = side.line if side is not None else None
     protruding_side = side is not None and _protruding_face(side, segments)
     front_distance = math.inf
     if len(front):
         anchor = front[np.argmin(front[:, 0])]
         front_distance = float(anchor[0])
-        front_wall = _wall_line(points, anchor)
+        front_wall = _wall_line(runs, anchor)
         if front_wall is None and segments:
             nearest = min(segments, key=lambda s: s.distance_to(anchor))
             if nearest.distance_to(anchor) <= .05:
                 front_wall = nearest.line
-    for link in rounded:
-        distance = link.front_distance(robot_radius+.06)
+    passing_front = passing_clear = turn_front = None
+    if pass_right_margin is not None:
+        # Only the right edge of a translating robot can pass closer. Keep
+        # the full forward stop distance and all virtual chair-leg boundaries.
+        width = robot_radius+min(pass_right_margin, .06)
+        passing_front = float(np.min(x[(x > 0.) & (y >= -width) & (y <= robot_radius+.06)], initial=math.inf))
+        # Keep the middle and left side of the forward stop zone for a
+        # leftward pass. Right-side returns are checked along the actual arc.
+        turn_front = float(np.min(x[(x > 0.) & (y >= -robot_radius/2) & (y <= robot_radius+.06)], initial=math.inf))
+        passing_clear = not np.any((x*x+y*y <= (robot_radius+.06)**2) & (y >= -width))
+    virtual_front = False
+    for edge in guides:
+        distance = edge.front_distance(robot_radius+.06)
+        if passing_front is not None:
+            passing_front = min(passing_front, distance)
+            turn_front = min(turn_front, distance)
         if distance < front_distance:
-            front_distance, front_wall = distance, link.line
-        elif (front_wall is None and anchor is not None and distance <= front_distance+.08 and
-              link.distance_to(anchor) <= .08):
-            front_wall = link.line
+            front_distance, front_wall, virtual_front = distance, edge.line, True
     if right_wall is None and len(right):
         reference = np.array([0., -target_distance])
         for index in np.argsort(np.linalg.norm(right-reference, axis=1))[:8]:
-            candidate = _wall_line(points, right[index])
-            if candidate is not None and abs(candidate.heading) <= math.radians(45):
+            candidate = _wall_line(runs, right[index])
+            if (candidate is not None and .10 < candidate.distance <= detection_range_m
+                    and abs(candidate.heading) <= math.radians(45)):
                 right_wall = candidate
                 break
-    virtual_blocked = any(link.distance_to((0., 0.)) <= robot_radius+.04 for link in links+rounded)
-    rotation_clear = not virtual_blocked and not np.any(x*x+y*y <= (robot_radius+.06)**2)
+    links_close = any(link.distance_to((0., 0.)) <= robot_radius+.04 for link in links)
+    virtual_blocked = links_close or any(edge.distance_to((0., 0.)) <= robot_radius+.04 for edge in guides)
+    rotation_clear = not links_close and not np.any(x*x+y*y <= (robot_radius+.06)**2)
+    stamp = scan.header.stamp if hasattr(scan, 'header') else None
+    stamp_ns = stamp.sec*10**9+stamp.nanosec if stamp is not None else None
+    if guide_memory is not None:
+        remembered = guide_memory.side(side, scan_map_pose, stamp_ns, perimeter)
+        if right_wall is None and remembered is not None and remembered.line.distance <= detection_range_m:
+            side, right_wall = remembered, remembered.line
     return WallObservation(front_distance, front_wall, right_wall, outside_corner, len(links), virtual_blocked,
-                           rotation_clear, protruding_side, side is not None and side.virtual, tuple(segments))
+                           rotation_clear, protruding_side, side is not None and side.virtual, tuple(segments),
+                           passing_front, passing_clear, turn_front, points if pass_right_margin is not None else None,
+                           corners, stamp_ns, tuple(guides),
+                           virtual_front, tuple(scan_map_pose) if scan_map_pose is not None else None, tuple(links))
 
 
 class RightWallFollower:
@@ -503,6 +637,10 @@ class RightWallFollower:
         self.close_face = None
         self.protrusion_pass = None
         self.last_pass_tip = None
+        self.protrusion_exit = None
+        self.diagonal = None
+        self.last_diagonal_vertex = None
+        self.diagonal_right_exit = False
         self.pass_completed = False
         self.search_origin = None
         self.search_started = None
@@ -591,24 +729,32 @@ class RightWallFollower:
         if self.state == 'aligning_corner':
             # Keep the arc radius within the space available before the wall.
             radius = max(0., observation.front_distance-cfg.corner_standoff_m)
-            speed = min(.10, .4*abs(turn), abs(turn)*radius)
+            speed = min(.11, .4*abs(turn), abs(turn)*radius)
         return speed, turn
+
+    def _tracked_view_gap(self, wall, position, heading):
+        if self.close_face is None or wall is None:
+            return None
+        x, y, previous_heading, view_gap = self.close_face
+        predicted_gap = -math.sin(heading)*(position[0]-x)+math.cos(heading)*(position[1]-y)
+        if (abs(wrap_angle(heading-previous_heading)) > math.radians(20)
+                or abs(predicted_gap-wall.distance) > .14):
+            self.close_face = None
+            return None
+        return view_gap
 
     def _follow_line(self, wall, front_distance, position, yaw, *, protruding=False):
         cfg = self.settings
         lower, upper = cfg.min_distance_m, cfg.max_distance_m
         heading = yaw+wall.heading
         nx, ny = -math.sin(heading), math.cos(heading)
-        if self.close_face is not None:
-            x, y, previous_heading = self.close_face
-            predicted_gap = nx*(position[0]-x)+ny*(position[1]-y)
-            if (abs(wrap_angle(heading-previous_heading)) > math.radians(20)
-                    or abs(predicted_gap-wall.distance) > .14):
-                self.close_face = None
+        view_gap = self._tracked_view_gap(wall, position, heading)
         if protruding or self.close_face is not None:
             # Track the physical face in odometry even when its ends leave the scan.
-            self.close_face = (position[0]-nx*wall.distance, position[1]-ny*wall.distance, heading)
+            self.close_face = (position[0]-nx*wall.distance, position[1]-ny*wall.distance, heading, view_gap)
             lower, upper = cfg.outside_min_distance_m, cfg.outside_max_distance_m
+            if view_gap is not None:
+                lower, upper = max(lower, view_gap-.04), max(upper, view_gap+.04)
         gap_error = wall.distance-max(lower, min(upper, wall.distance))
         correction = math.atan2(gap_error, .55)
         correction = max(-math.radians(24.), min(math.radians(24.), correction))
@@ -624,7 +770,7 @@ class RightWallFollower:
         self.state = 'searching_right_wall'
         self.search_origin, self.search_started = yaw, now
         self.wall_seen_since = self.blocked_since = None
-        return 0., -min(.24, self.settings.max_turn_rad_s)
+        return 0., -min(.28, self.settings.max_turn_rad_s)
 
     def _search_right_wall(self, observation, yaw, now):
         self.blocked_since = None
@@ -642,10 +788,10 @@ class RightWallFollower:
             return 0., 0.
         if self.wall_seen_since is not None:
             return 0., 0.
-        return 0., -min(.24, self.settings.max_turn_rad_s, max(.08, 1.2*remaining))
+        return 0., -min(.28, self.settings.max_turn_rad_s, max(.08, 1.2*remaining))
 
     def command(self, observation, yaw, now, *, position=(0., 0.), grid=None, map_pose=None, robot_radius=.22,
-                camera_half_fov=math.radians(28.)):
+                stopped=False, ros_time=None, camera_mount=(0., 0., 0.)):
         cfg = self.settings
         if self.state == 'blocked':
             return 0., 0.
@@ -654,10 +800,14 @@ class RightWallFollower:
         if not observation.rotation_clear:
             return self._wait(now, 'wall_footprint_obstructed')
         self.pass_completed = False
+        self.diagonal_right_exit = False
+        if self.last_diagonal_vertex is not None and math.dist(position, self.last_diagonal_vertex) > 2.5:
+            self.last_diagonal_vertex = None
         if self.last_pass_tip is not None and map_pose is not None and math.dist(map_pose[:2], self.last_pass_tip) > 2.5:
             self.last_pass_tip = None
         if self.state == 'following' and grid is not None and map_pose is not None:
-            self.protrusion_pass = ProtrusionPass.approach(observation, map_pose, grid, robot_radius, now, camera_half_fov)
+            self.protrusion_pass = ProtrusionPass.approach(
+                observation, map_pose, grid, robot_radius, now, cfg.protrusion_standoff_m)
             if (self.protrusion_pass is not None and self.last_pass_tip is not None
                     and math.dist(self.protrusion_pass.tip, self.last_pass_tip) < .55):
                 self.protrusion_pass = None
@@ -665,16 +815,61 @@ class RightWallFollower:
                 self.last_pass_tip = tuple(self.protrusion_pass.tip)
                 self.close_face = self.blocked_since = None
                 self.state = 'approaching_protrusion'
+        if self.state == 'following' and grid is not None and map_pose is not None:
+            wall = observation.right_wall
+            approach_gap = self._tracked_view_gap(wall, position, yaw+wall.heading) if wall is not None else None
+            self.protrusion_exit = ProtrusionExit.plan(observation, position, yaw, map_pose, grid, robot_radius,
+                                                       now, tracked=approach_gap is not None)
+            if self.protrusion_exit is not None:
+                self.close_face = self.blocked_since = None
+            else:
+                self.diagonal = CornerDiagonal.plan(observation, position, yaw, map_pose, grid, robot_radius,
+                                                    cfg, now, self.last_diagonal_vertex, approach_gap)
+                if self.diagonal is not None:
+                    self.last_diagonal_vertex = self.diagonal.vertex
+                    self.state = 'following_diagonal'
+                    self.close_face = self.blocked_since = None
+        if self.protrusion_exit is not None:
+            route = self.protrusion_exit
+            self.blocked_since = None
+            command = route.command(observation, position, yaw, map_pose, grid, robot_radius, cfg, now,
+                                    stopped, now if ros_time is None else ros_time, camera_mount)
+            self.state = route.phase
+            if route.failure:
+                self.state, self.failure = 'blocked', route.failure
+            elif route.complete:
+                self.protrusion_exit = None
+                self.state = 'following'
+                if observation.front_distance > cfg.front_arc_start_distance_m:
+                    return self._follow_line(observation.right_wall, observation.front_distance, position, yaw)
+            return command
+        if self.diagonal is not None:
+            self.blocked_since = None
+            command = self.diagonal.command(observation, position, yaw, map_pose, grid, robot_radius, cfg, now)
+            if command is not None:
+                return command
+            self.diagonal_right_exit = self.diagonal.complete and self.diagonal.clockwise
+            self.diagonal = None
+            self.state = 'following'
+            return 0., 0.
         if self.protrusion_pass is not None:
             manoeuvre = self.protrusion_pass
             command = manoeuvre.step(observation, map_pose, grid, robot_radius, cfg, now)
             if command is not None:
                 self.blocked_since = None
-                self.state = 'viewing_protrusion' if manoeuvre.viewing else 'approaching_protrusion'
+                self.state = 'passing_protrusion' if manoeuvre.exit_heading is not None else 'approaching_protrusion'
                 return command
             self.protrusion_pass = None
             self.state = 'following'
             self.pass_completed = manoeuvre.complete
+            if manoeuvre.complete:
+                # Anchor the measured viewing face in odometry even if it briefly
+                # leaves the scan during handoff. Other faces use their usual band.
+                heading = yaw+wrap_angle(manoeuvre.exit_heading-map_pose[2])
+                normal = np.array((-math.sin(manoeuvre.exit_heading), math.cos(manoeuvre.exit_heading)))
+                gap = manoeuvre.exit_gap+np.dot(np.asarray(map_pose[:2])-manoeuvre.path[-1], normal)
+                self.close_face = (position[0]+math.sin(heading)*gap, position[1]-math.cos(heading)*gap,
+                                   heading, manoeuvre.exit_gap)
             if (manoeuvre.complete and observation.right_wall is not None and not observation.virtual_side
                     and observation.front_distance > cfg.front_arc_start_distance_m):
                 return self._follow_line(observation.right_wall, observation.front_distance, position, yaw,
@@ -704,7 +899,8 @@ class RightWallFollower:
             if observation.front_distance <= cfg.approach_distance_m:
                 return self._align_to_front_wall(observation, yaw, now)
             self.blocked_since = None
-            return cfg.approach_speed_m_s, 0.
+            spare = observation.front_distance-cfg.approach_distance_m
+            return min(cfg.approach_speed_m_s, cfg.follow_speed_m_s+.3*spare), 0.
         if (observation.front_distance <= cfg.corner_distance_m
                 or (observation.front_distance <= cfg.front_arc_start_distance_m
                     and self._front_wall_can_turn(observation.front_wall))):

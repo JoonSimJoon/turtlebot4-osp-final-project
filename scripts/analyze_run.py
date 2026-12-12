@@ -2,12 +2,14 @@
 """Analyze a saved TurtleBot run and render its estimated camera coverage offline."""
 import argparse
 from collections import Counter, defaultdict
+from contextlib import contextmanager
 import csv
 import json
 import math
 from pathlib import Path
 import re
 import sys
+import tempfile
 from types import SimpleNamespace
 
 import matplotlib
@@ -19,11 +21,10 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from matplotlib.transforms import Affine2D
 import numpy as np
-from PIL import Image
-import yaml
 
 from collect_logs import ROOT, select_run
 sys.path.insert(0, str(ROOT / 'src/tb4_mission'))
+from tb4_mission.map_io import load_map_yaml
 from tb4_mission.frontier import GridMap
 from tb4_mission.visual_coverage import VisualCoverage
 
@@ -43,15 +44,18 @@ def rows(path):
 
 
 def load_map(directory):
-    meta = yaml.safe_load((directory / 'map.yaml').read_text())
-    if meta.get('mode', 'trinary') != 'trinary':
-        raise ValueError('Only trinary occupancy maps are supported.')
-    pixels = np.asarray(Image.open(directory / meta['image']).convert('L'))[::-1]
-    probability = pixels/255. if meta['negate'] else 1.-pixels/255.
-    data = np.where(probability > meta['occupied_thresh'], 100,
-                    np.where(probability < meta['free_thresh'], 0, -1)).astype(np.int8)
-    h, w = pixels.shape
-    return GridMap(w, h, meta['resolution'], *meta['origin'], data.ravel())
+    if not (directory/'map.yaml').is_file() and (directory/'simulation.json').is_file():
+        snapshots = sorted((directory/'slam_frames').glob('*.npz'))
+        if snapshots:
+            return load_slam_frame(snapshots[-1])
+    return load_map_yaml(directory/'map.yaml')
+
+
+def load_slam_frame(path):
+    with np.load(path, allow_pickle=False) as snapshot:
+        cells = snapshot['cells']
+        height, width = cells.shape
+        return GridMap(width, height, float(snapshot['resolution']), *snapshot['origin'], cells.ravel())
 
 
 def events(directory):
@@ -64,7 +68,8 @@ def events(directory):
         for line in stream:
             match = pattern.search(line)
             if match and match[2].startswith(('Mission started', 'Mission finished', 'Right-wall',
-                                              'Protrusion pass', 'Readiness lost', 'Sensors and Nav2 stable')):
+                                              'Protrusion pass', 'Readiness lost', 'Sensors and Nav2 stable',
+                                              'Sensor reception: ')):
                 result.append((float(match[1]), match[2].strip()))
     return result
 
@@ -199,12 +204,28 @@ def pass_windows(log):
     for t, msg in log:
         if msg.endswith(' -> approaching_protrusion.'):
             start, viewing = t, None
-        elif msg.endswith(' -> viewing_protrusion.'):
+        elif msg.endswith((' -> passing_protrusion.', ' -> viewing_protrusion.')):
             viewing = t
         elif start is not None and ' -> ' in msg and msg.startswith('Right-wall scan control'):
             if viewing is not None:
                 yield start, viewing, t
             start = viewing = None
+
+
+def inspection_turns(log):
+    """Pair the outbound turn and return of each logged recess inspection."""
+    start = returning = None
+    for stamp, message in log:
+        if message.startswith('Right-wall camera check at'):
+            start = returning = None
+        elif message.endswith('lead_in -> photographing.'):
+            start = stamp
+        elif message.endswith('photographing -> rejoining.'):
+            returning = stamp
+        elif message.startswith(('Right-wall camera check finished', 'Right-wall camera check aborted')):
+            if start is not None and returning is not None:
+                yield start, returning, stamp
+            start = returning = None
 
 
 def corner_face_counts(corners, states, grid, patch_size, approach, exit_pose):
@@ -232,9 +253,10 @@ def corner_face_counts(corners, states, grid, patch_size, approach, exit_pose):
     if len(set(map(tuple, labels))) != 4 or np.max(abs(uv-np.where(labels,high,low))) > .20:
         return {}
     results = {}
-    for name, axis_index, normal_quarter in [('side',1,quarter+1), ('back',0,quarter)]:
+    for name, axis_index, normal_quarter, edge in [('front',0,quarter+2,0), ('side',1,quarter+1,1),
+                                                  ('back',0,quarter,1)]:
         normal = (round(math.cos(normal_quarter*math.pi/2)),round(math.sin(normal_quarter*math.pi/2)))
-        line = np.mean(uv[labels[:,axis_index] == 1, axis_index])
+        line = np.mean(uv[labels[:,axis_index] == edge, axis_index])
         groups = {}
         for state, patches in states.items():
             count = 0
@@ -319,9 +341,201 @@ def render(directory, grid, vis, states, source, fov, poses, targets, samples, d
     return out
 
 
+def report_reception(directory, log):
+    stops = []
+    for _, message in log:
+        if message.startswith('Sensor reception: '):
+            try:
+                sample = json.loads(message.removeprefix('Sensor reception: '))
+            except json.JSONDecodeError:
+                continue
+            if sample.get('event') == 'stop':
+                stops.append(sample)
+    if not stops:
+        return
+    # Use laptop monotonic time: a wall-clock correction cannot move an event.
+    arrivals = defaultdict(list)
+    for row in rows(directory/'sensor_arrivals.csv'):
+        arrivals[row['sensor']].append(float(row['monotonic_sec']))
+    links = list(rows(directory/'robot_link.csv'))
+    for stop in stops:
+        now = stop['monotonic_sec']
+        print(f"수신 정지 #{stop['episode']} ({stop['reason']}), 탐사 타이머 간격 {stop['tick_gap_sec']} s")
+        for sensor in ('scan', 'odom', 'image'):
+            times = arrivals[sensor]
+            index = np.searchsorted(times, now, side='right')
+            observer_age = round(now-times[index-1], 3) if index else None
+            print(f"  {sensor}: 독립 기록 노드의 마지막 수신 후 {observer_age} s", end='')
+            if sensor != 'image':
+                print(f", 탐사 노드 수신 후 {stop[sensor+'_receive_age_sec']} s"
+                      f", 메시지 나이 {stop[sensor+'_header_age_sec']} s", end='')
+            print()
+        near = [r for r in links if abs(float(r['monotonic_sec'])-now) <= 2.]
+        if near:
+            replies = [r['rtt_ms'] for r in near if r['rtt_ms']]
+            print('  정지 전후 2초 로봇 ping:', dict(Counter(r['ping_status'] for r in near)),
+                  'RTT(ms):', ', '.join(replies) or '측정 없음')
+
+
+def sim_floor_pixels(grid):
+    cells = np.asarray(grid.data).reshape(grid.height, grid.width)
+    return np.where(cells < 0, 0, np.where(cells >= 65, 2, 1))
+
+
+def draw_sim_floor(ax, grid):
+    transform = Affine2D().rotate(grid.origin_yaw).translate(grid.origin_x, grid.origin_y)
+    image = ax.imshow(sim_floor_pixels(grid), origin='lower', interpolation='nearest',
+                      extent=(0, grid.width*grid.resolution, 0, grid.height*grid.resolution),
+                      transform=transform+ax.transData, cmap=ListedColormap(['#dce1e5', '#fafafa', '#353e45']),
+                      vmin=0, vmax=2)
+    bounds = np.asarray([grid.cell_to_world(x,y) for x in (-.5, grid.width-.5) for y in (-.5, grid.height-.5)])
+    ax.set(xlabel='x (m)', ylabel='y (m)', aspect='equal',
+           xlim=(bounds[:,0].min()-.15, bounds[:,0].max()+.15), ylim=(bounds[:,1].min()-.15, bounds[:,1].max()+.15))
+    return image
+
+
+def plot_trace(ax, poses, label, color, style='-'):
+    for i, part in enumerate(np.split(poses, np.flatnonzero(np.diff(poses[:,0]) > 2.5)+1)):
+        if len(part):
+            ax.plot(part[:,1], part[:,2], style, c=color, lw=1.8, label=label if i == 0 else None)
+
+
+@contextmanager
+def plot_output(path):
+    with tempfile.TemporaryDirectory(dir=path.parent) as directory:
+        temporary = Path(directory)/path.name
+        yield temporary
+        temporary.replace(path)
+
+
+def render_simulation_replay(directory, grid, poses, lap, boxes):
+    """Replay actual SLAM updates, robot poses and the end-of-lap handoff."""
+    from matplotlib.animation import PillowWriter
+    from matplotlib.patches import FancyArrowPatch
+
+    if len(poses) < 2:
+        return
+    fig, ax = plt.subplots(figsize=(5.0, 6.6), layout='constrained')
+    floor = draw_sim_floor(ax, grid)
+    snapshots = sorted((directory/'slam_frames').glob('*.npz'))
+    frame_times = [int(path.stem)*1e-9 for path in snapshots]
+    current_frame = -1
+    floor.set_visible(not snapshots)
+    ax.set_xlabel('SLAM map (m)' if snapshots else 'Final SLAM map (m)')
+    title = ax.set_title('', loc='left', fontsize=11, weight='bold')
+    wall_line, = ax.plot([], [], color='#246997', linewidth=1.8)
+    box_line, = ax.plot([], [], color='#a84285', linewidth=1.8)
+    pointer = FancyArrowPatch((0, 0), (0, 0), arrowstyle='-|>', mutation_scale=16,
+                              color='#ce4d0e', linewidth=2.5, zorder=6)
+    ax.add_patch(pointer)
+    outlines = []
+    for box in boxes.values():
+        vertices = np.asarray(box['vertices'] + [box['vertices'][0]])
+        line, = ax.plot(*vertices.T, color='#168651', linewidth=2, visible=False)
+        outlines.append(line)
+
+    # Break the plotted line at outages. Preserve both actual poses on either side.
+    gaps = np.flatnonzero(np.diff(poses[:, 0]) > 2.5) + 1
+    trail = np.insert(poses, gaps, poses[gaps], axis=0)
+    trail[gaps + np.arange(len(gaps)), 1:3] = np.nan
+    split = np.searchsorted(trail[:, 0], lap, side='right')
+    times = np.linspace(poses[0, 0], poses[-1, 0], min(150, len(poses)))
+    writer = PillowWriter(fps=9)
+    try:
+        with plot_output(directory/'sim-drive.gif') as replay, writer.saving(fig, replay, dpi=85):
+            for stamp in times:
+                frame = np.searchsorted(frame_times, stamp, side='right') - 1
+                if frame > current_frame:
+                    visible = load_slam_frame(snapshots[frame])
+                    floor.set_data(sim_floor_pixels(visible))
+                    floor.set_extent((0, visible.width*visible.resolution, 0, visible.height*visible.resolution))
+                    floor.set_transform(Affine2D().rotate(visible.origin_yaw)
+                                        .translate(visible.origin_x, visible.origin_y) + ax.transData)
+                    floor.set_visible(True)
+                    current_frame = frame
+                stop = np.searchsorted(trail[:, 0], stamp, side='right')
+                wall_line.set_data(*trail[:min(stop, split), 1:3].T)
+                box_line.set_data(*trail[split:stop, 1:3].T)
+                for outline in outlines:
+                    outline.set_visible(stamp >= lap)
+                pose = at_time(poses, stamp)
+                pointer.set_visible(pose is not None)
+                if pose is not None:
+                    x, y, yaw = pose
+                    pointer.set_positions((x, y), (x+.65*math.cos(yaw), y+.65*math.sin(yaw)))
+                stage = 'Right-wall mapping' if stamp < lap else 'After wall lap'
+                title.set_text(f'{stage}   ·   {stamp - poses[0, 0]:.0f} s')
+                writer.grab_frame()
+    finally:
+        plt.close(fig)
+
+
+def render_simulation(directory):
+    """Compare routes in the recorded world and show decisions in the new SLAM frame."""
+    grid = load_map(directory)
+    summary = optional_json(directory/'summary.json') or optional_json(directory/'state.json')
+    wall = summary.get('right_wall') or {}
+    poses = recorded_poses(directory, ('map', 'base_link'), -math.inf, math.inf)
+    lap = next((t for t, msg in events(directory) if msg.startswith('Right-wall lap complete')), math.inf)
+    world = Path(optional_json(directory/'simulation.json').get('world') or '')
+    if not world.is_absolute():
+        world = directory/world
+    reference = np.empty((0, 4))
+    if world.is_file() and (world.parent/'reference-path.csv').is_file():
+        reference = np.loadtxt(world.parent/'reference-path.csv', delimiter=',', skiprows=1, ndmin=2)
+    elif world.is_file() and (world.parent/'sensor_tf.csv').is_file():
+        source_events = events(world.parent)
+        begin = next((t for t, msg in source_events if msg.startswith('Mission started')), -math.inf)
+        end = next((t for t, msg in source_events if msg.startswith(('Right-wall lap complete', 'Mission finished'))), math.inf)
+        reference = recorded_poses(world.parent, ('map', 'base_link'), begin, end)
+    if len(reference):
+        fig, (ref_ax, ax) = plt.subplots(1, 2, figsize=(12.5, 7.5), layout='constrained')
+        draw_sim_floor(ref_ax, load_map_yaml(world))
+        truth = np.asarray([[float(r[k]) for k in ('unix_sec', 'world_x', 'world_y')]
+                            for r in rows(directory/'sim_ground_truth.csv')]).reshape(-1, 3)
+        plot_trace(ref_ax, reference, 'Recorded lap (original layout)', '#a56313', '--')
+        plot_trace(ref_ax, truth[truth[:,0] <= lap], 'Simulated wall lap', '#246997')
+        plot_trace(ref_ax, truth[truth[:,0] > lap], 'Simulated route after lap', '#a84285')
+        ref_ax.set_title(f'Recorded environment\n{world.parent.name}', loc='left', weight='bold')
+        ref_ax.legend(loc='upper center', bbox_to_anchor=(.5, -.11), fontsize=9)
+    else:
+        fig, ax = plt.subplots(figsize=(7.6, 7.2), layout='constrained')
+    draw_sim_floor(ax, grid)
+    plot_trace(ax, poses[poses[:,0] <= lap], 'Wall lap', '#246997')
+    plot_trace(ax, poses[poses[:,0] > lap], 'After lap', '#a84285')
+    corners = [(c['x'], c['y']) for c in wall.get('detected_corners', []) if c.get('box_candidate')]
+    if corners:
+        ax.scatter(*zip(*corners), c='#df832b', s=16, label='Convex LiDAR corners')
+    boxes = {}
+    for key in ('box_inspections', 'queued_boxes', 'deferred_boxes'):
+        for box in wall.get(key, []):
+            boxes[tuple(box['center'])] = box
+    # Keep plot IDs stable while inspections move between the queue and retry list.
+    for i, center in enumerate(sorted(boxes, reverse=True), 1):
+        box = boxes[center]
+        vertices = np.asarray(box['vertices']+[box['vertices'][0]])
+        ax.plot(*vertices.T, c='#168651', lw=2.5, label='Estimated boxes' if i == 1 else None)
+        faces = box.get('faces') or []
+        label = f'B{i}' + (f' · {faces.count("viewed")}/{len(faces)} faces' if faces else '')
+        ax.annotate(label, center, xytext=(4, 6), textcoords='offset points', color='#0c6037',
+                    bbox=dict(boxstyle='round,pad=.15', fc='white', alpha=.8, ec='none'))
+    ax.set_title('New SLAM map\nSimulated mission', loc='left', weight='bold')
+    if len(poses) or corners or boxes:
+        ax.legend(loc='upper center', bbox_to_anchor=(.5, -.11), fontsize=9, ncol=2)
+    path = directory/'sim-result.png'
+    with plot_output(path) as output:
+        fig.savefig(output, dpi=150)
+    plt.close(fig)
+    render_simulation_replay(directory, grid, poses, lap, boxes)
+    return path
+
+
 def analyze(directory):
     summary = optional_json(directory/'summary.json')
+    if not summary and (directory/'simulation.json').is_file():
+        summary = optional_json(directory/'state.json')
     log = events(directory)
+    report_reception(directory, log)
     begin = next((t for t,m in log if m.startswith('Mission started')), -math.inf)
     end = next((t for t,m in reversed(log) if m.startswith('Mission finished')), math.inf)
     opts = dict(arg.split(':=',1) for arg in optional_json(directory/'session.json').get('command',[]) if ':=' in arg)
@@ -330,6 +544,10 @@ def analyze(directory):
     if not math.isfinite(begin):
         begin = poses[0,0] if len(poses) else (log[0][0] if log else 0.)
     grid = load_map(directory)
+    if (directory/'simulation.json').is_file():
+        print(render_simulation(directory))
+        from sim_evaluation import evaluate
+        evaluate(directory, summary, poses)
     vis, states, source, fov = camera_states(directory, grid, poses, frame)
     final = optional_json(directory/'targets_finalized.json')
     if final.get('frame_id',frame) != frame:
@@ -360,6 +578,13 @@ def analyze(directory):
         pos = at_time(poses,mid)
         if pos is not None:
             samples.append((f'Pass {mid-begin:.0f}s',pos))
+        for stamp, message in log:
+            if not start <= stamp <= finish or not message.startswith('Readiness lost'):
+                continue
+            # Plot the last actual pose before the stop; TF may be missing during recovery.
+            before = part[part[:,0] <= stamp]
+            if len(before) and stamp-before[-1,0] <= 2.:
+                samples.append((f'Before pause {before[-1,0]-begin:.0f}s', before[-1,1:]))
         detail = part[:,1:3]
         if len(part):
             nearby = [(c['x'],c['y']) for c in wall.get('detected_corners', [])
@@ -375,7 +600,12 @@ def analyze(directory):
             samples.append((f'{tag} {t-begin:.0f}s',pos))
             detail = np.vstack((detail,pos[:2]))
     for t,msg in log:
-        if msg.startswith(('Right-wall camera check','Readiness lost','Sensors and Nav2 stable')):
+        if msg.startswith('Right-wall stop:'):
+            before = poses[poses[:,0] <= t]
+            if len(before) and t-before[-1,0] <= 2.:
+                samples.append((f'Stop {t-begin:.0f}s',before[-1,1:]))
+                detail = np.vstack((detail,before[-1,1:3]))
+        if msg.startswith(('Right-wall stop:', 'Right-wall camera check','Readiness lost','Sensors and Nav2 stable')):
             print(f'{t-begin:5.1f}s  {msg}')
     print('wall-follow distance (m):', wall.get('route_m'), 'inspection camera time (s):',wall.get('camera_view_sec'))
     if not samples and len(poses):
@@ -386,11 +616,15 @@ def analyze(directory):
         visits = replay_wall_visits(directory, grid, vis, states['observed'], poses)
         if visits:
             print('wall sightings (estimated):', dict(sorted(Counter(map(len, visits.values())).items())))
+            turns = list(inspection_turns(log))
             for patch, windows in sorted(visits.items()):
                 if len(windows) >= 2:
                     x, y = (cell*vis.patch_size for cell in patch[:2])
                     periods = ', '.join(f'{start-begin:.1f}-{stop-begin:.1f}s' for start,stop,_ in windows)
-                    print(f'  ({x:.2f}, {y:.2f}), normal {patch[2:]}: {periods}')
+                    in_turn = sum(any(start <= a[0] < returning <= b[0] <= end for start, returning, end in turns)
+                                  for a, b in zip(windows, windows[1:]))
+                    print(f'  ({x:.2f}, {y:.2f}), normal {patch[2:]}: {periods}'
+                          f' (same inspection turn/return: {in_turn}/{len(windows)-1})')
             print(render_visits(directory, grid, vis, states, poses, visits, targets))
 
 
@@ -398,8 +632,16 @@ def analyze(directory):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('run', nargs='?', help='saved mission run directory (default: latest)')
+    parser.add_argument('--sim-latest', action='store_true', help='analyze the latest local simulation')
     args = parser.parse_args()
+    if args.sim_latest and args.run:
+        parser.error('Specify either an explicit run or --sim-latest')
     try:
+        if args.sim_latest:
+            latest = max((Path.home()/'tb4-sim-runs').glob('*/simulation.json'), default=None)
+            if latest is None:
+                raise ValueError('아직 저장한 시뮬레이션 결과가 없습니다.')
+            args.run = latest.parent
         directory, warnings = select_run(args.run)
         for warning in warnings:
             print(warning,file=sys.stderr)

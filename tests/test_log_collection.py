@@ -52,6 +52,8 @@ def test_archive_contains_run_evidence_without_credentials_or_external_files(wor
     (run / 'marker_quality.csv').write_text('opencv_ids,accepted_ids\n[],[]\n')
     (run / 'sensor_tf.csv').write_text('kind,z\ntf,-0.11\n')
     (run / 'robot_safety.csv').write_text('kind,source\nrosout,motion_control\n')
+    (run / 'sensor_arrivals.csv').write_text('sensor,header_stamp_sec\nscan,123\n')
+    (run / 'robot_link.csv').write_text('ping_status,rtt_ms\nreply,4.1\n')
     snapshots = run / 'marker_snapshots'
     snapshots.mkdir()
     for name in ('0001-raw.png', '0001-annotated.png', '0001.json'):
@@ -85,7 +87,7 @@ def test_archive_contains_run_evidence_without_credentials_or_external_files(wor
     assert 'run/velocity.csv' in names and 'run/paths.csv' in names
     assert 'run/marker_events.csv' in names
     assert 'run/marker_quality.csv' in names
-    assert 'run/sensor_tf.csv' in names
+    assert {'run/sensor_tf.csv', 'run/sensor_arrivals.csv', 'run/robot_link.csv'} <= set(names)
     assert 'run/robot_safety.csv' in names
     assert 'run/marker_snapshots/0001-raw.png' in names
     assert 'run/marker_snapshots/0001-annotated.png' in names

@@ -30,7 +30,7 @@ sudo apt-get install -y \
   ros-jazzy-rmw-cyclonedds-cpp ros-jazzy-rviz2 ros-jazzy-rqt-image-view \
   ros-jazzy-nav2-rotation-shim-controller ros-jazzy-irobot-create-msgs \
   python3-colcon-common-extensions python3-numpy python3-scipy python3-opencv \
-  python3-yaml python3-pytest python3-setuptools
+  python3-pil python3-matplotlib python3-yaml python3-pytest python3-setuptools
 /usr/bin/python3 -c 'import cv2; assert hasattr(cv2, "aruco"), "OpenCV aruco module missing"'
 if [[ ! -f "$TB4_ROOT/config/robot.env" ]]; then
   cp -- "$TB4_ROOT/config/robot.env.example" "$TB4_ROOT/config/robot.env"

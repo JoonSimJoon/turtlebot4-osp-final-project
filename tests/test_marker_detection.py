@@ -55,14 +55,30 @@ def test_ros_detector_publishes_only_nonignored_ids_from_mixed_frame(tmp_path, m
         image.header.frame_id = 'camera'
         node.on_image(image)
         node.process_image()
+        # Five distinct decoded frames with no LiDAR never become a target.
+        # Reprocessing a frame must not contribute to the threshold either.
+        from copy import deepcopy
+        alerts = []
+        monkeypatch.setattr(node.marker_sound, 'submit', alerts.append)
+        node.process_image()
+        assert len(node.seen_frames[817]) == 1
+        for i in range(1, 5):
+            frame = deepcopy(image)
+            frame.header.stamp.sec, frame.header.stamp.nanosec = divmod(stamp+i*1_000_000, 1_000_000_000)
+            node.on_image(frame)
+            node.process_image()
+        node.publish()
+        assert len(node.seen_frames[817]) == 5
+        assert not node.confirmed_ids and not alerts and not node.last_mapped_targets
+        assert (tmp_path/'targets.csv').read_text() == 'id,x,y\n'
     finally:
         if node is not None:
             node.destroy_node()
         rclpy.try_shutdown()
 
-    assert published_ids == [[817]]
+    assert published_ids and all(ids == [817] for ids in published_ids)
     with (tmp_path/'marker_events.csv').open() as stream:
-        assert [int(row['id']) for row in csv.DictReader(stream)] == [817]
+        assert {int(row['id']) for row in csv.DictReader(stream)} == {817}
     metadata = json.loads((tmp_path/'marker_snapshots/0001.json').read_text())
     assert metadata['accepted_ids'] == [817]
     assert [record['id'] for record in metadata['filter_diagnostics']['decoded']] == [817]
@@ -105,7 +121,7 @@ def test_missing_detection_still_records_raw_frame_and_filter_stage(tmp_path,mon
 
 
 @pytest.mark.parametrize('evidence_failure,verify_on_arrival', [
-    (None, False), ('snapshot', False), ('preview', False), (None, True),
+    (None, False), ('snapshot', False), ('preview', False), ('map_tf', False), (None, True),
 ])
 @pytest.mark.parametrize('odom_z', [0.0, -0.8])
 def test_ros_pipeline_localizes_confirms_and_exports(tmp_path, monkeypatch, evidence_failure,
@@ -215,14 +231,33 @@ def test_ros_pipeline_localizes_confirms_and_exports(tmp_path, monkeypatch, evid
             feed(.87, 1.5, tilt=math.radians(40))
             assert node.store.tracks == {}  # Pre-arrival and oblique frames cannot confirm.
         assert not marker_alerts
-        for age in (.76, .55, .34):
+        # Passive mode counts distinct camera frames even 30 ms apart.
+        near_frames = (.76, .55, .34) if verify_on_arrival else (.55, .52, .49)
+        for age in near_frames[:-1]:
             feed(age, 1.5)
+            assert not marker_alerts
+        if evidence_failure == 'map_tf':
+            from tf2_ros import TransformException
+            lookup = node.tf.lookup_transform
+            def missing_map(target, *args, **kwargs):
+                if target == 'map':
+                    raise TransformException('map temporarily unavailable')
+                return lookup(target, *args, **kwargs)
+            with monkeypatch.context() as patch:
+                patch.setattr(node.tf, 'lookup_transform', missing_map)
+                feed(near_frames[-1], 1.5)
+            node.publish()
+            assert not marker_alerts and not node.confirmed_ids and not node.last_mapped_targets
+            # TF coming back alone never promotes the skipped detection.
+            feed(.4, 1.5)
+        else:
+            feed(near_frames[-1], 1.5)
         with (tmp_path/"targets.csv").open() as stream:
             targets = list(csv.DictReader(stream))
         assert len(targets) == 1
         assert targets[0]["id"] == "817"
         assert (float(targets[0]["x"]), float(targets[0]["y"])) == pytest.approx((1.5, .3), abs=.01)
-        assert node.store.tracks[817].observations == 3
+        assert 817 in node.confirmed_ids
         pin = next(m for m in pins[-1].markers if m.ns == 'targets')
         label = next(m for m in pins[-1].markers if m.ns == 'target_labels')
         assert pin.type == Marker.SPHERE and pin.header.frame_id == 'map'
@@ -244,7 +279,7 @@ def test_ros_pipeline_localizes_confirms_and_exports(tmp_path, monkeypatch, evid
         assert any(e['id'] == '817' and e['status'] == 'confirmed' for e in events)
         assert marker_alerts == [node.play_confirmation_sound]
         feed(.16, 1.5)
-        assert node.store.tracks[817].observations == 4
+        assert 817 in node.confirmed_ids
         assert len(marker_alerts) == 1
         node.on_state(String(data='{"state":"stopping"}'))
         assert not node.tracking_active
@@ -372,4 +407,127 @@ def test_preview_does_no_work_without_viewer_and_is_rate_limited(tmp_path):
     finally:
         if node is not None:
             node.destroy_node()
+        rclpy.try_shutdown()
+
+
+def test_live_rgb_survives_raw_buffer_rollover_and_recovers_capture_time_tf(tmp_path, monkeypatch):
+    """60 FPS RGB, 10 Hz LiDAR and camera TF arriving 0.55 s late."""
+    import csv
+    import math
+    from types import SimpleNamespace
+
+    rclpy = pytest.importorskip('rclpy')
+    from rclpy.time import Time
+    from geometry_msgs.msg import TransformStamped
+    from sensor_msgs.msg import CameraInfo, LaserScan
+    from tb4_mission.marker_detector import MarkerDetector
+
+    monkeypatch.setenv('ROS_DOMAIN_ID', '183')
+    monkeypatch.setenv('ROS_LOCALHOST_ONLY', '1')
+    rclpy.init(args=['--ros-args', '-p', f'output_dir:={tmp_path}', '-p', 'processing_hz:=30.0',
+                     '-p', 'save_detection_images:=false', '-p', 'play_marker_sound:=false'])
+    node = None
+    try:
+        node = MarkerDetector()
+        start = 20_000_000_000
+        now = start
+        monkeypatch.setattr('tb4_mission.marker_detector.time', SimpleNamespace(monotonic=lambda: now/1e9))
+        monkeypatch.setattr(node, 'get_clock', lambda: SimpleNamespace(now=lambda: Time(nanoseconds=now)))
+        ready, views = [], []
+        node.ready_pub = SimpleNamespace(publish=lambda msg: ready.append(msg.data))
+        node.camera_view_pub = SimpleNamespace(get_subscription_count=lambda: 1, publish=views.append)
+        info = CameraInfo(width=160, height=160, distortion_model='plumb_bob')
+        info.header.frame_id = 'camera'
+        info.k = [180., 0., 79.5, 0., 180., 79.5, 0., 0., 1.]
+        info.d = [0.]*5
+        node.on_info(info)
+        for parent, child in [('map', 'odom'), ('odom', 'laser'), ('odom', 'base_link')]:
+            tf = TransformStamped()
+            tf.header.frame_id, tf.child_frame_id = parent, child
+            tf.transform.rotation.w = 1.
+            node.tf.set_transform_static(tf, 'test')
+        camera = TransformStamped()
+        camera.header.frame_id, camera.child_frame_id = 'odom', 'camera'
+        rotation = camera.transform.rotation
+        rotation.x, rotation.y, rotation.z, rotation.w = -.5, .5, -.5, .5
+        camera.transform.translation.z = .5
+        plain = np.full((160,160,3), 255, dtype=np.uint8)
+        marked = plain.copy()
+        generate = getattr(cv2.aruco, 'generateImageMarker', None) or cv2.aruco.drawMarker
+        code = generate(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_ARUCO_ORIGINAL), 817, 100)
+        marked[30:130,30:130,:] = code[:,:,None]
+
+        for i in range(85):
+            now = start+round(i*1e9/60)
+            tf_ns = now-550_000_000
+            camera.header.stamp = Time(nanoseconds=tf_ns).to_msg()
+            camera.transform.translation.x = (tf_ns-start)/1e9
+            node.tf.set_transform(camera, 'test')
+            if i % 6 == 0:
+                scan = LaserScan()
+                scan.header.frame_id = 'laser'
+                scan.header.stamp = Time(nanoseconds=now).to_msg()
+                scan.angle_min, scan.angle_increment = -.5, .01
+                scan.range_min, scan.range_max = .1, 8.
+                scan.ranges = [1.4/math.cos(-.5+j*.01) for j in range(101)]
+                node.on_scan(scan)
+            image = node.bridge.cv2_to_compressed_imgmsg(marked if i < 14 else plain)
+            image.header.frame_id = 'camera'
+            image.header.stamp = Time(nanoseconds=now).to_msg()
+            node.on_compressed_image(image)
+            if i % 2 == 0:
+                node.process_image()
+                node.publish()
+            if i == 33:  # All marked RGB frames have left the 20-image buffer.
+                assert not node.confirmed_ids and not ready[-1]
+                assert len(node.seen_frames[817]) >= 5 and node.pending_frames
+
+        assert node.confirmed_ids == {817} and ready[-1]
+        assert node.last_mapped_targets[0]['x'] == pytest.approx(1.4, abs=.03)
+        assert views
+        for view in views:
+            image_ns = Time.from_msg(view.header.stamp).nanoseconds
+            assert view.pose.position.x == pytest.approx((image_ns-start)/1e9, abs=.0001)
+        # No TF advances: the real-time readiness signal must still expire.
+        now += 2_000_000_000
+        node.process_image()
+        node.publish()
+        assert not ready[-1] and not node.pending_frames
+        node.flush_events()
+        with (tmp_path/'marker_events.csv').open() as stream:
+            detections = [row['image_stamp_sec'] for row in csv.DictReader(stream)
+                          if row['status'] == 'id_detected']
+        assert len(detections) >= 5 and len(detections) == len(set(detections))
+    finally:
+        if node is not None:
+            node.destroy_node()
+        rclpy.try_shutdown()
+
+
+def test_resumed_map_markers_survive_reset_and_missing_tf(tmp_path, monkeypatch):
+    import csv
+    rclpy = pytest.importorskip('rclpy')
+    from std_srvs.srv import Trigger
+    from tb4_mission.marker_detector import MarkerDetector
+
+    monkeypatch.setenv('ROS_DOMAIN_ID', '183')
+    monkeypatch.setenv('ROS_LOCALHOST_ONLY', '1')
+    source = tmp_path/'previous'
+    source.mkdir()
+    saved = 'id,x,y\n42,-7.720813,1.569884\n'
+    (source/'targets.csv').write_text(saved)
+    rclpy.init(args=['--ros-args', '-p', f'output_dir:={tmp_path}', '-p', f'resume_boxes:={source}'])
+    try:
+        node = MarkerDetector()
+        try:
+            assert node.reset_targets(Trigger.Request(), Trigger.Response()).success
+            node.publish(observed_ids=[817])
+            assert [t['id'] for t in node.last_mapped_targets] == [42]
+            assert not node.confirmed_ids
+            with (tmp_path/'targets.csv').open() as stream:
+                assert [r['id'] for r in csv.DictReader(stream)] == ['42']
+            assert (source/'targets.csv').read_text() == saved
+        finally:
+            node.destroy_node()
+    finally:
         rclpy.try_shutdown()

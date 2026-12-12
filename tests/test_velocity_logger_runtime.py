@@ -49,6 +49,10 @@ def test_velocity_trace_records_every_stage_and_flushes_on_close(tmp_path):
         assert all(float(row['linear_m_s']) == pytest.approx(.15) for row in rows)
         assert all(float(row['angular_rad_s']) == pytest.approx(-.2) for row in rows)
         assert all(float(row['message_stamp_sec']) == 123 for row in rows)
+        with (tmp_path/'sensor_arrivals.csv').open() as f:
+            arrivals = list(csv.DictReader(f))
+        assert arrivals and all(r['sensor'] == 'odom' for r in arrivals)
+        assert all(float(r['header_stamp_sec']) == 123. and float(r['monotonic_sec']) > 0 for r in arrivals)
         with (tmp_path/'paths.csv').open() as f:
             paths = list(csv.DictReader(f))
         assert paths[0]['frame'] == 'map'

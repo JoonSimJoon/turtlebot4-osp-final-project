@@ -12,6 +12,12 @@ def test_timer_takes_precedence_at_exact_deadline():
     assert terminal_reason(30.0, [2, 7, 29]) == 'targets_found'
 
 
+def test_continuous_run_keeps_recorded_targets_and_honors_deadline():
+    for targets in ([3, 920, 4], [3, 920, 4, 12]):
+        assert terminal_reason(125., targets, stop_on_target_count=False) is None
+        assert terminal_reason(600., targets, stop_on_target_count=False) == 'time_limit'
+
+
 def test_target_ids_require_real_coordinates_and_valid_original_dictionary_id():
     payload = {'targets': [
         {'id': 8, 'x': 1, 'y': 2, 'observations': 3},

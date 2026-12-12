@@ -4,6 +4,7 @@ import argparse
 from datetime import datetime
 import fcntl
 import json
+import math
 import os
 from pathlib import Path
 import shlex
@@ -44,9 +45,37 @@ def arguments(argv):
     profiles.add_argument('--surface-view', action='store_true', help='Use the experimental surface routes')
     profiles.add_argument('--visual-coverage', action='store_true', help='Rank standard Nav2 goals by unseen surfaces')
     profiles.add_argument('--right-wall', action='store_true', help='Follow the right wall and scan for markers')
+    profiles.add_argument('--right-wall-1m', action='store_true', help='Hold a 0.95 m lane past protrusions and inspect C')
+    boxes = parser.add_mutually_exclusive_group()
+    boxes.add_argument('--resume-boxes', type=Path, metavar='RUN_DIR',
+                       help='Resume unfinished box inspection on a previous wall-lap map')
+    boxes.add_argument('--restart-boxes', type=Path, metavar='RUN_DIR',
+                       help='Inspect all saved box candidates again, starting with fresh observations')
+    poses = parser.add_mutually_exclusive_group()
+    poses.add_argument('--manual-pose', action='store_true',
+                       help='Set the current robot pose in RViz when resuming after moving the robot')
+    poses.add_argument('--initial-pose', nargs=3, type=float, metavar=('X', 'Y', 'YAW'),
+                       help='Start box inspection at this map pose (meters and radians)')
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--map-only', action='store_true', help='Explore until reachable frontier goals are exhausted')
     args = parser.parse_args(argv)
+    args.resume_boxes = args.resume_boxes or args.restart_boxes
+    if (args.manual_pose or args.initial_pose) and not args.resume_boxes:
+        parser.error('An initial pose override requires --resume-boxes or --restart-boxes')
+    if args.initial_pose and not all(map(math.isfinite, args.initial_pose)):
+        parser.error('--initial-pose requires three finite coordinates')
+    if args.resume_boxes:
+        if args.surface_view or args.visual_coverage or args.right_wall:
+            parser.error('Saved box inspection uses the --right-wall-1m profile')
+        args.resume_boxes = args.resume_boxes.expanduser().resolve()
+        required_files = ['summary.json', 'map.yaml', 'map.pgm']
+        if not args.restart_boxes:
+            required_files.append('targets.csv')
+        for filename in required_files:
+            if not (args.resume_boxes / filename).is_file():
+                parser.error(f'Missing resume input: {args.resume_boxes / filename}')
+        args.right_wall_1m = True
+    args.right_wall = args.right_wall or args.right_wall_1m
     if args.map_only and args.mode != 'explore':
         parser.error('--map-only is available with explore')
     if args.surface_view and (args.action != 'run' or args.mode != 'explore' or args.map_only):
@@ -78,6 +107,14 @@ def launch_command(args, output):
                f'autostart:={str(args.mode == "explore").lower()}',
                f'rviz:={"false" if args.no_rviz else os.getenv("RVIZ", "true")}',
                f'camera_view:={str(args.camera_view).lower()}']
+    if args.resume_boxes:
+        command.append(f'resume_boxes:={args.resume_boxes}')
+        if args.restart_boxes:
+            command.append('restart_boxes:=true')
+        if args.manual_pose:
+            command.append('manual_pose:=true')
+        if args.initial_pose:
+            command.append('initial_pose:=' + ','.join(map(str, args.initial_pose)))
     if args.map_only:
         command.append('mapping_only:=true')
     if args.surface_view:
@@ -86,6 +123,8 @@ def launch_command(args, output):
         command.append('visual_coverage:=true')
     if args.right_wall:
         command.append('right_wall:=true')
+    if args.right_wall_1m:
+        command.append('straight_wall:=true')
     if args.target_count is not None:
         command.append(f'target_count:={args.target_count}')
     if args.map:
@@ -102,6 +141,8 @@ def launch_command(args, output):
         'robot_radius': ('ROBOT_RADIUS', '0.22'),
         'inflation_radius': ('INFLATION_RADIUS', '0.45'),
     }
+    if args.right_wall and os.getenv('RIGHT_WALL_MAX_LINEAR_SPEED'):
+        settings['max_linear_speed'] = ('RIGHT_WALL_MAX_LINEAR_SPEED', '0.23')
     for name, (env, default) in settings.items():
         command.append(f'{name}:={os.getenv(env, default)}')
     if os.getenv('OAKD_SENSOR_PROFILE') == 'wide':

@@ -44,7 +44,7 @@ class TargetStore:
         if len(point) != 3 or not all(math.isfinite(v) for v in (*point, stamp)):
             return False
         track = self.tracks.setdefault(marker_id, Track())
-        if stamp-track.last_stamp < self.min_interval:
+        if stamp <= track.last_stamp or stamp-track.last_stamp < self.min_interval:
             return False
         if not track.confirmed and stamp-track.last_stamp > self.candidate_window:
             track.samples.clear()

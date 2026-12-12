@@ -37,7 +37,8 @@ marker_detector:
     processing_hz: 30.0
     sync_tolerance_sec: 0.15
     sensor_max_age_sec: 1.5
-    confirmations: 3
+    confirmation_frames: 5
+    confirmations: 3  # Explicit approach-and-verify mode
     confirmation_spread_m: 0.35
     confirmation_window_sec: 4.0
     surface_max_gap_m: 0.20

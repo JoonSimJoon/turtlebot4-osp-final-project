@@ -19,8 +19,8 @@ MAX_BYTES = 100 * 1024 * 1024
 RUN_FILES = {
     'console.log', 'session.json', 'state.json', 'summary.json', 'shutdown.json',
     'failure.json', 'cancel_unconfirmed.json', 'targets.csv', 'targets_finalized.json',
-    'map.yaml', 'map.pgm', 'map.png', 'velocity.csv', 'paths.csv', 'marker_events.csv',
-    'sensor_tf.csv',
+    'map.yaml', 'map.pgm', 'map.png', 'velocity.csv', 'paths.csv', 'box_routes.jsonl', 'marker_events.csv',
+    'sensor_tf.csv', 'sensor_arrivals.csv', 'robot_link.csv',
     'robot_safety.csv',
     'marker_quality.csv',
     'visual_coverage.json', 'wall-coverage.png',

@@ -51,20 +51,40 @@ class WallSegment:
         return dx*self.ux+dy*self.uy, -dx*self.uy+dy*self.ux
 
 
-def surface_path_clear(grid, poses, robot_radius, *, unknown_radius=None):
-    """Check the swept footprint in known space along densely spaced poses."""
+SURFACE_MARGIN_M = .09
+
+
+def surface_path_clear(grid, poses, robot_radius, *, unknown_radius=None, right_margin=None,
+                       departure_margin=None):
+    """Check the swept footprint. departure_margin is for straight escape segments only."""
     # Points are spaced by at most 0.08 m along the center line. The two
     # neighboring disks cover the chord between them, with extra tracking room.
-    padding = (robot_radius + .09) / grid.resolution
+    padding = (robot_radius + SURFACE_MARGIN_M) / grid.resolution
     unknown_limit = padding if unknown_radius is None else unknown_radius / grid.resolution
+    departure_limit = None if departure_margin is None else (robot_radius + departure_margin) / grid.resolution
     c, s = math.cos(grid.origin_yaw), math.sin(grid.origin_yaw)
 
     def lattice(x, y):
         dx, dy = x-grid.origin_x, y-grid.origin_y
         return (c*dx+s*dy)/grid.resolution, (-s*dx+c*dy)/grid.resolution
 
-    for x, y, _ in poses:
+    if departure_limit is not None:
+        poses = tuple(poses)
+        if not poses:
+            return False
+        sx, sy = lattice(*poses[0][:2])
+        ex, ey = lattice(*poses[-1][:2])
+        travel_x, travel_y = ex-sx, ey-sy
+    inside_margin = False
+    for x, y, heading in poses:
         px, py = lattice(x, y)
+        inside_margin = False
+        if right_margin is not None:
+            # Project the entire grid cell onto the lane normal. Clip only
+            # cells wholly outside the right edge of the passing footprint.
+            nx, ny = -math.sin(heading-grid.origin_yaw), math.cos(heading-grid.origin_yaw)
+            limit = -(robot_radius+right_margin)/grid.resolution
+            half_cell = .5*(abs(nx)+abs(ny))
         for row in range(math.floor(py-padding), math.floor(py+padding)+1):
             for col in range(math.floor(px-padding), math.floor(px+padding)+1):
                 gap = math.hypot(max(col-px, px-col-1, 0.), max(row-py, py-row-1, 0.))
@@ -73,8 +93,19 @@ def surface_path_clear(grid, poses, robot_radius, *, unknown_radius=None):
                 inside = grid.inside(col, row)
                 value = grid.data[row*grid.width+col] if inside else -1
                 if value > 25 or (value < 0 and gap <= unknown_limit):
+                    if (right_margin is not None and
+                            (col+.5-px)*nx+(row+.5-py)*ny+half_cell < limit):
+                        continue
+                    if departure_limit is not None and value > 25:
+                        # Only relax a cell already in the starting margin. Moving
+                        # away from its nearest point increases clearance all along the segment.
+                        dx = sx - min(max(sx, col), col+1)
+                        dy = sy - min(max(sy, row), row+1)
+                        if departure_limit < math.hypot(dx, dy) <= padding and dx*travel_x + dy*travel_y > 0.:
+                            inside_margin = True
+                            continue
                     return False
-    return True
+    return not inside_margin  # The final footprint must recover the full padding.
 
 
 class SurfaceNavigation:

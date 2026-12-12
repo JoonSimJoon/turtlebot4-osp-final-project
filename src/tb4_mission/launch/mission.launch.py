@@ -39,7 +39,16 @@ def launch_setup(context):
     mapping_only = value('mapping_only') == 'true'
     surface_view = value('surface_view') == 'true'
     visual_coverage = value('visual_coverage') == 'true'
-    right_wall = value('right_wall') == 'true'
+    straight_wall = LaunchConfiguration('straight_wall', default='false').perform(context) == 'true'
+    resume = LaunchConfiguration('resume_boxes', default='').perform(context)
+    initial = LaunchConfiguration('initial_pose', default='').perform(context)
+    if initial and not resume:
+        raise ValueError('An explicit initial pose requires a saved box inspection map')
+    restart = LaunchConfiguration('restart_boxes', default='false').perform(context) == 'true'
+    if restart and not resume:
+        raise ValueError('Restarting box inspection requires a saved run directory')
+    straight_wall = straight_wall or bool(resume)
+    right_wall = straight_wall or value('right_wall') == 'true'
     target_count_override = value('target_count')
     target_profile = {}
     if target_count_override:
@@ -58,9 +67,18 @@ def launch_setup(context):
     if right_wall and (mode != 'explore' or mapping_only or surface_view or visual_coverage or approach_markers):
         raise ValueError('right_wall requires explore with passive marker detection')
     simulated = value('use_sim_time') == 'true'
+    simulated_base = LaunchConfiguration('simulated_base', default='false').perform(context) == 'true'
     package = Path(get_package_share_directory('tb4_mission'))
     vendor = Path(get_package_share_directory('turtlebot4_navigation'))
     output = Path(value('output_dir')).expanduser().resolve()
+    resume_params = {}
+    if resume:
+        from tb4_mission.box_resume import saved_boxes
+        source = Path(resume).expanduser().resolve()
+        if source == output:
+            raise ValueError('Resume output must differ from the source run')
+        saved_boxes(source, value('map_frame'), restart=restart)
+        resume_params['resume_boxes'] = str(source)
     config_dir = output / 'config'
     config_dir.mkdir(parents=True, exist_ok=True)
     frames = dict(map_frame=value('map_frame'), odom_frame=value('odom_frame'), base_frame=value('base_frame'))
@@ -84,7 +102,7 @@ def launch_setup(context):
     def include(name, arguments):
         return include_vendor(vendor, name, arguments)
 
-    if mode in ('slam', 'explore'):
+    if mode in ('slam', 'explore') and not resume:
         slam = slam_parameters(read_config('slam.yaml'), odom_frame=value('slam_odom_frame'),
                                map_frame=frames['map_frame'], base_frame=frames['base_frame'],
                                scan_topic=scan)
@@ -97,12 +115,29 @@ def launch_setup(context):
                                                    'use_sim_time': value('use_sim_time')})]),
         ])
     else:
-        map_path = Path(value('map')).expanduser()
+        map_path = source / 'map.yaml' if resume else Path(value('map')).expanduser()
         if not map_path.is_absolute() or not map_path.is_file():
             raise ValueError('navigate requires map:=/absolute/path/to/map.yaml')
         localization = read_config('localization.yaml')
         replace_frames(localization, **frames)
         localization['amcl']['ros__parameters']['scan_topic'] = scan
+        if resume:
+            from tb4_mission.box_resume import saved_robot_pose
+            manual = LaunchConfiguration('manual_pose', default='false').perform(context) == 'true'
+            if initial:
+                coordinates = [float(v) for v in initial.split(',')]
+                if manual or len(coordinates) != 3 or not all(map(math.isfinite, coordinates)):
+                    raise ValueError('Specify either manual_pose or a finite initial_pose x,y,yaw')
+                pose = dict(zip(('x', 'y', 'yaw'), coordinates))
+            else:
+                pose = None if manual else saved_robot_pose(source, frames['map_frame'], frames['base_frame'])
+            amcl = localization['amcl']['ros__parameters']
+            amcl.update(set_initial_pose=pose is not None, always_reset_initial_pose=True, update_min_d=.04)
+            if pose is not None:
+                amcl['initial_pose'] = dict(**pose, z=0.)
+                logger.info(f"Initial robot pose x={pose['x']:.2f}, y={pose['y']:.2f}, yaw={pose['yaw']:.3f}")
+            else:
+                logger.info('Set the robot position and heading with 2D Pose Estimate in RViz.')
         localization.setdefault('map_server', {}).setdefault('ros__parameters', {})['frame_id'] = frames['map_frame']
         actions.append(include('localization.launch.py', {'map': str(map_path),
                        'params': save_config('localization.yaml', localization), 'use_sim_time': value('use_sim_time')}))
@@ -112,6 +147,11 @@ def launch_setup(context):
                               angular=float(value('max_angular_speed')), radius=float(value('robot_radius')),
                               inflation=float(value('inflation_radius')), scan_topic=scan,
                               mapping_only=mapping_only, surface_view=surface_view, **frames)
+        if simulated_base:
+            nav['collision_monitor']['ros__parameters']['cmd_vel_out_topic'] = '/tb4_sim/base_command'
+        if resume:
+            # The resume localization probe returns along its short approach.
+            nav['velocity_smoother']['ros__parameters']['min_velocity'][0] = -.05
         navigator = nav.setdefault('bt_navigator', {}).setdefault('ros__parameters', {})
         tree_name = 'default_nav_to_pose_bt_xml'
         original_tree = navigator.get(tree_name)
@@ -125,6 +165,7 @@ def launch_setup(context):
                                              forward_only=True))
         navigator[tree_name] = str(tree_path)
         actions.append(Node(package='tb4_mission', executable='velocity_logger',
+                            remappings=[('cmd_vel', '/tb4_sim/base_command')] if simulated_base else [],
                             name='velocity_logger', parameters=[{
                                 'use_sim_time': simulated, 'output_dir': str(output),
                                 'scan_topic': scan, **frames}],
@@ -136,13 +177,18 @@ def launch_setup(context):
     if markers_enabled:
         actions.append(Node(package='tb4_mission', executable='marker_detector', name='marker_detector',
                             parameters=[str(package / 'config' / 'mission.yaml'), shared,
-                                        {**camera, 'image_topic': value('image_topic'),
+                                        {**camera, **({} if restart else resume_params), 'image_topic': value('image_topic'),
                                          'verify_on_arrival': approach_markers}],
                             output='screen'))
     if mode == 'explore':
         explorer_config = [str(package / 'config' / 'mission.yaml')]
         if surface_view or right_wall:
             profile = package / 'config' / ('right_wall.yaml' if right_wall else 'surface_nav.yaml')
+            applied_profile = config_dir / profile.name
+            applied_profile.write_text(profile.read_text())
+            explorer_config.append(str(applied_profile))
+        if straight_wall:
+            profile = package / 'config' / 'right_wall_1m.yaml'
             applied_profile = config_dir / profile.name
             applied_profile.write_text(profile.read_text())
             explorer_config.append(str(applied_profile))
@@ -156,16 +202,18 @@ def launch_setup(context):
                             parameters=[*explorer_config, shared,
                                         mapping_profile, target_profile,
                                         {'autostart': value('autostart') == 'true',
+                                         'box_require_four_faces': simulated_base,
                                          'mapping_only': mapping_only,
                                          'visual_coverage': visual_coverage,
                                          'right_wall': right_wall,
-                                         **camera,
+                                         'restart_boxes': restart,
+                                         **camera, **resume_params,
                                          'approach_markers': approach_markers,
                                          'mapping_linear_speed': float(value('max_linear_speed')),
                                          'mapping_angular_speed': float(value('max_angular_speed')),
                                          'robot_radius': float(value('robot_radius'))}], output='screen'))
     if value('rviz') == 'true':
-        if right_wall:
+        if right_wall and not simulated_base:
             try:
                 get_package_share_directory('rqt_image_view')
             except PackageNotFoundError:
@@ -177,6 +225,11 @@ def launch_setup(context):
         rviz_config = yaml.safe_load((package / 'config' / 'mission.rviz').read_text())
         manager = rviz_config['Visualization Manager']
         manager['Global Options']['Fixed Frame'] = frames['map_frame']
+        if simulated_base:
+            manager['Displays'].append({'Class': 'rviz_default_plugins/MarkerArray',
+                                        'Name': 'Simulated robot, path and box estimates', 'Enabled': True,
+                                        'Topic': {'Value': '/tb4_sim/estimates', 'Depth': 1,
+                                                  'Reliability Policy': 'Reliable', 'Durability Policy': 'Transient Local'}})
         for display in manager['Displays']:
             if display['Name'] == 'Camera Raw':
                 display['Enabled'] = False
@@ -185,6 +238,8 @@ def launch_setup(context):
                 display['Enabled'] = markers_enabled and marker_window is None and value('camera_view') == 'true'
                 if display['Enabled']:
                     manager['Global Options']['Frame Rate'] = 30
+            elif display['Name'] == 'Navigation Path' and straight_wall:
+                display['Topic']['Value'] = '/mission/box_path'
             elif display['Name'] == 'Surface Exploration Path':
                 display['Enabled'] = surface_view
             elif display['Name'] == 'Visual Coverage':
@@ -211,11 +266,11 @@ def launch_setup(context):
 
 def generate_launch_description():
     defaults = {
-        'mode': 'explore', 'map': '',
+        'mode': 'explore', 'map': '', 'resume_boxes': '', 'restart_boxes': 'false', 'manual_pose': 'false', 'initial_pose': '',
         'output_dir': str(Path.home() / 'tb4-runs' / datetime.now().strftime('%Y%m%d-%H%M%S-%f')),
         'autostart': 'false', 'rviz': 'true', 'use_sim_time': 'false', 'marker_detection': 'false',
-        'mapping_only': 'false', 'camera_view': 'false', 'surface_view': 'false',
-        'visual_coverage': 'false', 'right_wall': 'false', 'approach_markers': 'false', 'target_count': '',
+        'mapping_only': 'false', 'camera_view': 'false', 'surface_view': 'false', 'simulated_base': 'false',
+        'visual_coverage': 'false', 'right_wall': 'false', 'straight_wall': 'false', 'approach_markers': 'false', 'target_count': '',
         'image_topic': 'oakd/rgb/preview/image_raw', 'camera_info_topic': 'oakd/rgb/preview/camera_info',
         'camera_calibration_scale': '1.0',
         'scan_topic': 'scan', 'map_frame': 'map', 'odom_frame': 'odom', 'base_frame': 'base_link',
@@ -227,7 +282,8 @@ def generate_launch_description():
     for name, default in defaults.items():
         choices = ['slam', 'explore', 'navigate'] if name == 'mode' else None
         if name in ('autostart', 'rviz', 'use_sim_time', 'marker_detection', 'mapping_only', 'camera_view',
-                    'surface_view', 'visual_coverage', 'right_wall', 'approach_markers'):
+                    'surface_view', 'visual_coverage', 'right_wall', 'straight_wall', 'approach_markers', 'manual_pose',
+                    'restart_boxes', 'simulated_base'):
             choices = ['true', 'false']
         arguments.append(DeclareLaunchArgument(name, default_value=default, choices=choices))
     return LaunchDescription([*arguments, OpaqueFunction(function=launch_setup)])

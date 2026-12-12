@@ -4,6 +4,9 @@ import math
 import xml.etree.ElementTree as ET
 
 
+NAV_GOAL_XY_TOLERANCE = .15
+
+
 def replanning_tree(source_xml, interval_sec=3.0, *, forward_only=False):
     """Adjust periodic replanning and optionally omit reverse recovery motions."""
     if not math.isfinite(interval_sec) or not 0.5 <= interval_sec <= 5.0:
@@ -70,7 +73,7 @@ def nav2_parameters(source, *, linear=0.2, angular=0.6, radius=0.2,
     for critic in ('GoalCritic', 'PathFollowCritic'):
         controller.setdefault(critic, {})['threshold_to_consider'] = horizon
     result['controller_server']['ros__parameters'].setdefault('general_goal_checker', {}).update(
-        xy_goal_tolerance=0.15)
+        xy_goal_tolerance=NAV_GOAL_XY_TOLERANCE)
     # Allow the bounded initial heading grace + translation watchdog to run
     # before Nav2's own progress checker aborts a legitimate initial turn.
     result['controller_server']['ros__parameters'].setdefault('progress_checker', {}).update(

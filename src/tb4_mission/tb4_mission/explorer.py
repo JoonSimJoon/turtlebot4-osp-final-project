@@ -2,6 +2,7 @@
 
 import json
 from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
 import math
 from pathlib import Path
 import signal
@@ -10,7 +11,7 @@ import time
 import numpy as np
 from action_msgs.msg import GoalStatus
 from builtin_interfaces.msg import Duration
-from geometry_msgs.msg import Point, PoseStamped, TwistStamped
+from geometry_msgs.msg import Point, PoseStamped, PoseWithCovarianceStamped, TwistStamped
 from lifecycle_msgs.msg import State
 from lifecycle_msgs.srv import GetState
 from nav2_msgs.action import FollowPath, NavigateToPose, Spin
@@ -25,16 +26,23 @@ from rclpy.signals import SignalHandlerOptions
 from rclpy.time import Time
 from sensor_msgs.msg import CameraInfo, LaserScan
 from std_msgs.msg import Bool, String
-from std_srvs.srv import Trigger
+from std_srvs.srv import Empty, Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
 from visualization_msgs.msg import Marker, MarkerArray
 
+from .box_resume import probe_scan_clear, saved_boxes
+from .box_boundary import LegWallEvidence, exclude_leg_wall_boxes
+from .box_route import BoxRouteGrid
+from .box_inspection import BoxInspection, BoxVisit, find_boxes, match_box_markers
 from .corner_inspection import CornerGoal, NEARBY_CORNER_ROUTE_M, corner_visible, right_angle_corners
 from .frontier import FrontierGoal, GridMap, find_coverage_goal, find_frontiers, planning_context, find_marker_approach
 from .fast_frontier import plan_mapping, frontier_near, StartPositionBlocked
 from .map_io import save_map, save_wall_coverage_map, write_json
+from .launch_config import NAV_GOAL_XY_TOLERANCE
 from .marker_geometry import rotate_vector, scale_camera_intrinsics, transform_point
-from .right_wall import RecessInspection, RightWallFollower, WallSettings, observe_walls
+from .straight_wall import StraightWallFollower
+from .right_wall import LegGuideMemory, RecessInspection, RightWallFollower, WallLine, WallSettings, observe_walls
+from .wall_perimeter import PerimeterBand
 from .surface_navigation import SurfaceNavigation, surface_path_clear
 from .visual_coverage import VisualCoverage, return_arc_poses, straight_poses
 from .mission_logic import (GoalBlacklist, GoalFailureCounts, confirmed_target_ids,
@@ -51,9 +59,10 @@ class Explorer(Node):
             'map_topic': 'map', 'scan_topic': 'scan',
             'camera_info_topic': 'oakd/rgb/preview/camera_info',
             'camera_calibration_scale': 1.0,
-            'autostart': False, 'time_limit_sec': 600.0, 'target_count': 3,
+            'autostart': False, 'time_limit_sec': 600.0, 'target_count': 3, 'stop_on_target_count': True,
             'mapping_only': False, 'surface_view': False, 'visual_coverage': False, 'approach_markers': False,
-            'right_wall': False,
+            'right_wall': False, 'straight_wall': False, 'resume_boxes': '', 'restart_boxes': False,
+            'inspect_boxes_beside_wall': False, 'box_require_four_faces': False, 'box_wall_clearance_m': .55, 'box_wall_range_m': 8.,
             **{f'wall_{name}': value for name, value in wall_defaults.items()},
             'mapping_linear_speed': 0.20, 'mapping_angular_speed': 0.60,
             'mapping_sensor_range': 3.0,
@@ -82,12 +91,37 @@ class Explorer(Node):
         for key, value in defaults.items():
             self.declare_parameter(key, value)
         self.p = {key: self.get_parameter(key).value for key in defaults}
+        self.box_inspection = None
+        self.box_handoff_at = None
+        self.box_visits = []
+        self.deferred_boxes = []
+        self.retry_wall_mission = self.p['right_wall'] and self.p['straight_wall']
+        self.box_retry_at = None
+        self.box_route_job = None
+        self.box_view_job = None
+        self.box_detour = None
+        self.box_detour_retry_at = 0.
+        self.box_blocked_since = None
+        self.box_blocked_scan = None
+        self.wall_loop_completed = False
+        self.box_queue = []
+        self.box_wall_samples = []
+        self.leg_wall = LegWallEvidence()
+        self.leg_guide_memory = LegGuideMemory()
+        self.box_candidates = []
+        self.confirmed_locations = {}
+        if self.p['inspect_boxes_beside_wall'] and not self.p['right_wall']:
+            raise ValueError('Box inspection requires a right-wall lap')
+        if not math.isfinite(self.p['box_wall_clearance_m']) or self.p['box_wall_clearance_m'] <= 0.:
+            raise ValueError('Box-to-wall clearance must be positive')
+        if not math.isfinite(self.p['box_wall_range_m']) or self.p['box_wall_range_m'] <= self.p['box_wall_clearance_m']:
+            raise ValueError('Box inspection range must exceed wall clearance')
         self.wall_follower = None
         if self.p['right_wall']:
             settings = WallSettings(**{name: self.p[f'wall_{name}'] for name in wall_defaults})
             if min(settings.corner_standoff_m, settings.outside_min_distance_m) <= self.p['robot_radius']+.06:
                 raise ValueError('Corner standoff must exceed the LiDAR rotation clearance')
-            self.wall_follower = RightWallFollower(settings)
+            self.wall_follower = StraightWallFollower(settings) if self.p['straight_wall'] else RightWallFollower(settings)
         if self.p['visual_coverage'] and any(self.p[key] for key in ('mapping_only', 'surface_view', 'approach_markers')):
             raise ValueError('Visual coverage requires standard exploration with passive marker detection')
         if self.p['right_wall'] and any(self.p[k] for k in ('mapping_only', 'visual_coverage', 'surface_view',
@@ -147,8 +181,10 @@ class Explorer(Node):
         self.surface_path_client = None
         if self.p['surface_view'] and not self.p['mapping_only']:
             self.surface_navigation = SurfaceNavigation()
+        if self.p['surface_view'] or self.p['inspect_boxes_beside_wall']:
             self.surface_path_client = ActionClient(self, FollowPath, 'follow_path')
-            self.surface_path_pub = self.create_publisher(NavigationPath, 'mission/wave_path', 1)
+            self.surface_path_pub = self.create_publisher(
+                NavigationPath, 'mission/box_path' if self.p['inspect_boxes_beside_wall'] else 'mission/wave_path', 1)
         if self.visual_coverage is not None:
             self.visual_coverage_pub = self.create_publisher(MarkerArray, 'mission/visual_coverage', latched)
             self.create_subscription(CameraInfo, self.p['camera_info_topic'], self._visual_camera_info,
@@ -175,6 +211,7 @@ class Explorer(Node):
         self.tf = Buffer(cache_time=RclpyDuration(seconds=10.0))
         self.tf_listener = TransformListener(self.tf, self)
         self.grid = None
+        self.wall_perimeter = None
         self.map_seen = self.scan_seen = self.perception_seen = 0.0
         self.perception_ready = False
         self.phase, self.reason = 'waiting', 'waiting_for_sensors_and_nav2'
@@ -227,6 +264,8 @@ class Explorer(Node):
         self.wall_corner_map_updates = -1
         self.wall_corner_candidates = []
         self.wall_detected_corners = []
+        self.corner_scan_stamp = None
+        self.pending_scan_corners = []
         self.wall_corner_exit = None
         self.wall_camera_view = None
         self.wall_view_checked_at = -math.inf
@@ -234,6 +273,7 @@ class Explorer(Node):
         self.wall_camera_seconds = 0.
         self.wall_views_completed = 0
         self.wall_views_aborted = 0
+        self.wall_views_skipped = 0
         self.last_frontier_check = 0.0
         self.action_map_updates = 0
         self.mapping_metrics = {}
@@ -257,6 +297,7 @@ class Explorer(Node):
         self.successful_navigation_goals = 0
         self.exploration_metrics = {}
         self.last_action_result = None
+        self.retry_result_at = None
         self.last_action_error = None
         self.last_no_goal_report = 0.0
         self.last_state_export = 0.0
@@ -267,11 +308,103 @@ class Explorer(Node):
         self.need_spin = self.p['initial_spin'] and not self.p['mapping_only'] and self.visual_coverage is None
         self.blacklist = GoalBlacklist(self.p['blacklist_ttl_sec'], self.p['blacklist_radius'])
         self.last_readiness = 'No map yet'
+        self.resume_localized = False
+        self.probe_phase = None
+        if self.p['resume_boxes']:
+            if not self.retry_wall_mission or not self.p['inspect_boxes_beside_wall']:
+                raise ValueError('Box resume requires the post-lap box inspection profile')
+            self.box_queue, self.box_visits, self.wall_detected_corners, targets = saved_boxes(
+                self.p['resume_boxes'], self.p['map_frame'], restart=self.p['restart_boxes'])
+            self.box_candidates = [v.box for v in self.box_queue + self.box_visits]
+            self.confirmed_locations = {i: (t['x'], t['y']) for i, t in targets.items()}
+            self.wall_loop_completed = True
+            self.probe_phase = 'settle'
+            self.probe_pose_stamp = self.probe_stop_stamp = 0
+            self.probe_retry_at = 0.
+            self.probe_update = None
+            self.nomotion_client = self.create_client(Empty, 'request_nomotion_update')
+            self.create_subscription(PoseWithCovarianceStamped, 'amcl_pose', self._resume_pose, latched)
+            self.get_logger().info(f'Loaded {len(self.box_queue)} candidates; checking against the saved map.')
+        self.previous_tick = time.monotonic()
+        self.tick_gap = 0.
+        self.invalid_scan_count = 0
         # A steady timer keeps the 600-second limit and sensor watchdog alive even
         # if simulated /clock is paused or a bag stops publishing.
         self.timer = self.create_timer(0.2, self._tick,
                                       clock=Clock(clock_type=ClockType.STEADY_TIME))
         self.get_logger().info('Mission waiting. Use mission/start, or enable autostart.')
+
+    def _resume_pose(self, msg):
+        pose = msg.pose.pose
+        q = pose.orientation
+        if (msg.header.frame_id == self.p['map_frame'] and Time.from_msg(msg.header.stamp).nanoseconds > 0
+                and all(math.isfinite(v) for v in (pose.position.x, pose.position.y))
+                and math.isclose(math.hypot(q.x, q.y, q.z, q.w), 1., abs_tol=.01)):
+            self.resume_localized = True
+            self.probe_pose_stamp = max(self.probe_pose_stamp, Time.from_msg(msg.header.stamp).nanoseconds)
+
+    def _probe_clear(self, direction, distance):
+        try:
+            pose = self._robot_pose()
+            heading = pose[2] if direction > 0 else pose[2]+math.pi
+            path = straight_poses(*pose[:2], heading, distance)
+            scan = self.wall_scan
+            tf = self.tf.lookup_transform(self.p['base_frame'], scan.header.frame_id, Time()).transform
+            t, q = tf.translation, tf.rotation
+            return (surface_path_clear(self.grid, path, self.p['robot_radius']) and
+                    probe_scan_clear(scan, (t.x, t.y), (q.x, q.y, q.z, q.w), direction, distance,
+                                     self.p['robot_radius']))
+        except (TransformException, ValueError):
+            return False
+
+    def _probe_stop(self, phase, detail):
+        self._stop_wall_motion()
+        self.probe_phase = phase
+        self.probe_stop_stamp = self.get_clock().now().nanoseconds
+        self.get_logger().info(f'Resume localization: {detail}')
+
+    def _probe_tick(self, now):
+        """One bounded odometry-measured excursion before the first box route."""
+        phase = self.probe_phase
+        self.reason = 'resume_localization_' + phase
+        odom = self.wall_odom
+        p, q = odom.pose.pose.position, odom.pose.pose.orientation
+        yaw = math.atan2(2*(q.w*q.z+q.x*q.y), 1-2*(q.y*q.y+q.z*q.z))
+        if phase in ('settle', 'turnaround', 'update'):
+            self._stop_wall_motion()
+            twist = odom.twist.twist
+            if (abs(twist.linear.x) >= .02 or abs(twist.angular.z) >= .06 or
+                    Time.from_msg(odom.header.stamp).nanoseconds <= self.probe_stop_stamp):
+                return
+            if phase == 'update':
+                if self.probe_pose_stamp > self.probe_stop_stamp:
+                    self.probe_phase = None
+                    self.reason = 'post_lap_box_inspection'
+                    self.get_logger().info('Resume localization: fresh AMCL pose received; planning box route.')
+                elif now >= self.probe_retry_at and self.nomotion_client.service_is_ready():
+                    if self.probe_update is not None and not self.probe_update.done():
+                        self.nomotion_client.remove_pending_request(self.probe_update)
+                    self.probe_update = self.nomotion_client.call_async(Empty.Request())
+                    self.probe_retry_at = now+2.
+                return
+            if phase == 'settle':
+                self.probe_origin = (p.x, p.y, yaw)
+            self.probe_phase = 'forward' if phase == 'settle' else 'return'
+            self.probe_leg_started = now
+        x, y, heading = self.probe_origin
+        dx, dy = p.x-x, p.y-y
+        along = dx*math.cos(heading)+dy*math.sin(heading)
+        forward = self.probe_phase == 'forward'
+        remaining = .12-along if forward else along
+        if (not math.isfinite(along) or abs(math.remainder(yaw-heading, math.tau)) > .15 or
+                abs(dy*math.cos(heading)-dx*math.sin(heading)) > .04 or now-self.probe_leg_started >= 4.5):
+            self._probe_stop('update', 'motion deviated or timed out; requesting stationary update')
+        elif remaining <= .01:
+            self._probe_stop('turnaround' if forward else 'update', f'{self.probe_phase} leg complete ({along:.3f} m)')
+        elif not self._probe_clear(1 if forward else -1, remaining+.04):
+            self._probe_stop('update', f'{self.probe_phase} path unavailable; requesting stationary update')
+        else:
+            self._publish_wall_velocity(.05 if forward else -.05, 0.)
 
     def _map(self, msg):
         if msg.header.frame_id.lstrip('/') != self.p['map_frame'].lstrip('/'):
@@ -284,6 +417,20 @@ class Explorer(Node):
                                 origin.x, origin.y, yaw, tuple(msg.data))
             self.map_seen = time.monotonic()
             self.map_updates += 1
+            if self.p['right_wall'] and (self.wall_perimeter is None or self.wall_perimeter.grid != self.grid):
+                self.wall_perimeter = PerimeterBand(self.grid)
+            if self.map_updates == 1 and self.p['resume_boxes']:
+                kept = exclude_leg_wall_boxes(self.grid, [v.box for v in self.box_queue], self.wall_detected_corners,
+                                              self.p['box_wall_clearance_m'], self.p['wall_leg_gap_m'],
+                                              perimeter=self.wall_perimeter)
+                kept_ids = {id(box) for box in kept}
+                self.box_queue = [visit for visit in self.box_queue if id(visit.box) in kept_ids]
+                self.box_candidates = kept + [v.box for v in self.box_visits]
+                self.get_logger().info(f'After the chair-leg wall check: {len(kept)} pending boxes.')
+                if not kept:
+                    self.probe_phase = None
+                    self.target_ids.update(self.confirmed_locations)
+                    self._finish('right_wall_loop_complete')
         except ValueError as error:
             self.get_logger().warning(f'Ignoring invalid map: {error}')
 
@@ -292,16 +439,27 @@ class Explorer(Node):
             self.scan_seen = time.monotonic()
             if self.p['right_wall']:
                 self.wall_scan = msg
+        else:
+            self.invalid_scan_count += 1
 
     def _wall_odometry(self, msg):
         self.wall_odom = msg
         self.wall_odom_received = time.monotonic()
 
     def _targets(self, msg):
-        if self.phase != 'running':
+        box_recovery = self.phase == 'recovering' and self.p['inspect_boxes_beside_wall']
+        if self.phase != 'running' and not box_recovery:
             return
         try:
-            self.target_ids = confirmed_target_ids(json.loads(msg.data))
+            payload = json.loads(msg.data)
+            self.target_ids = confirmed_target_ids(payload)
+            if self.p['inspect_boxes_beside_wall'] and isinstance(payload, dict) and payload.get('frame_id') == self.p['map_frame']:
+                self.confirmed_locations = {t['id']: (float(t['x']), float(t['y'])) for t in payload.get('targets', [])
+                                            if confirmed_target_ids({'targets': [t]})}
+                if self.box_inspection is not None:
+                    match_box_markers(self.box_candidates, self.confirmed_locations, grid=self.grid,
+                                      clearance=self.p['robot_radius']+.09,
+                                      scan_points=() if box_recovery else self.box_inspection.live_points)
             if self.visual_coverage is not None and self.started is not None:
                 for marker_id in self.target_ids:
                     self.visual_target_times.setdefault(marker_id, round(time.monotonic()-self.started, 2))
@@ -358,9 +516,21 @@ class Explorer(Node):
             point = (p.x, p.y, p.z)
             translation = (t.x, t.y, t.z)
             forward = rotate_vector((0., 0., 1.), (q.x, q.y, q.z, q.w))
+            if self.box_inspection is not None and self.box_inspection.arrived is not None:
+                x, y, _ = transform_point(point, translation, rotation)
+                dx, dy, _ = rotate_vector(forward, rotation)
+                if math.hypot(dx, dy) > .1:
+                    self.box_inspection.record_frame(self.grid, (x, y), math.atan2(dy, dx),
+                                                     Time.from_msg(message.header.stamp).nanoseconds*1e-9)
             if self.visual_coverage is not None:
                 if self.visual_coverage.camera_signature is not None:
                     self.visual_coverage.record_frame(self.grid, point, forward, translation, rotation)
+                    if (self.wall_follower is not None and self.wall_follower.protrusion_exit is not None
+                            and self.wall_follower.protrusion_exit.phase == 'observe_tip'
+                            and math.hypot(*forward[:2]) >= .1):
+                        self.wall_follower.protrusion_exit.record_frame(
+                            Time.from_msg(message.header.stamp).nanoseconds*1e-9,
+                            point[:2], math.atan2(forward[1], forward[0]))
                     if self.wall_camera_view is not None and math.hypot(*forward[:2]) >= .1:
                         stamp = Time.from_msg(message.header.stamp).nanoseconds*1e-9
                         yaw = math.atan2(forward[1], forward[0])-self.visual_coverage.camera_mount[2]
@@ -471,10 +641,17 @@ class Explorer(Node):
         return translation.x, translation.y, yaw
 
     def _readiness(self, now):
-        if self.grid is None or now - self.map_seen > self.p['map_timeout_sec']:
+        if self.grid is None or (not self.p.get('resume_boxes') and now - self.map_seen > self.p['map_timeout_sec']):
             return False, 'map_missing_or_stale'
+        if self.p.get('resume_boxes') and not self.resume_localized:
+            return False, 'waiting_for_initial_pose_in_saved_map'
         if now - self.scan_seen > self.p['scan_timeout_sec']:
             return False, 'scan_missing_or_stale'
+        inspecting = self.box_inspection is not None or bool(self.box_queue or self.deferred_boxes)
+        if inspecting and not self.surface_path_client.server_is_ready():
+            return False, 'box_navigation_not_ready'
+        # Box travel uses LiDAR and localization. At the viewpoint, only
+        # capture-time camera poses can credit a face, and observe() bounds the wait.
         if not self.p['mapping_only'] and not self.p['right_wall'] and (not self.perception_ready or
                 now - self.perception_seen > self.p['perception_timeout_sec']):
             return False, 'camera_lidar_perception_not_ready'
@@ -510,12 +687,27 @@ class Explorer(Node):
             self.phase, self.reason = 'running', 'planning_mapping'
             self.get_logger().info('Mapping started; Nav2 controls all movement.')
             return True, 'Mapping started'
+        self.reset_retry_at = self.started
         self.phase, self.reason = 'starting', 'resetting_targets'
         self.target_ids.clear()
-        self.reset_future = self.reset_client.call_async(Trigger.Request())
-        self.reset_future.add_done_callback(self._reset_done)
+        self._request_target_reset()
         self._publish_state()
         return True, 'Start accepted; clearing targets before autonomous motion.'
+
+    def _request_target_reset(self):
+        try:
+            self.reset_future = self.reset_client.call_async(Trigger.Request())
+            self.reset_future.add_done_callback(self._reset_done)
+        except Exception as error:
+            self._reset_failed(error)
+
+    def _reset_failed(self, error):
+        if self.retry_wall_mission:
+            self.reset_future = None
+            self.reset_retry_at = time.monotonic()+2.
+            self.get_logger().warning(f'Target reset pending, retrying before motion: {error}')
+        else:
+            self._finish(f'target_reset_failed: {error}')
 
     def _reset_done(self, future):
         if self.phase != 'starting':
@@ -523,13 +715,17 @@ class Explorer(Node):
         try:
             result = future.result()
             if not result.success:
-                self._finish('target_reset_failed: ' + result.message)
-                return
+                raise RuntimeError(result.message)
         except Exception as error:
-            self._finish(f'target_reset_failed: {error}')
+            self._reset_failed(error)
             return
         self.phase, self.reason = 'running', 'planning_exploration'
         self.target_ids.clear()
+        if self.p.get('resume_boxes'):
+            self.target_ids.update(self.confirmed_locations)
+            self.reason = 'post_lap_box_inspection'
+            self.get_logger().info('Localization ready. Resuming box inspection.')
+            return
         self.get_logger().info('Mission started; driving straight to a wall.' if self.p['right_wall'] else
                                'Mission started; Nav2 controls all movement.')
 
@@ -544,6 +740,8 @@ class Explorer(Node):
 
     def _tick(self):
         now = time.monotonic()
+        self.tick_gap = now-self.previous_tick
+        self.previous_tick = now
         self._poll_lifecycle(now)
         if now - self.last_state >= 1.0:
             self._publish_state()
@@ -556,26 +754,36 @@ class Explorer(Node):
             if self.p['autostart'] and ready:
                 self._start()
             return
-        if (self.phase in ('starting', 'running', 'recovering') and not self.p['mapping_only']
+        if (not self.retry_wall_mission and self.phase in ('starting', 'running', 'recovering') and not self.p['mapping_only']
                 and (self.visual_coverage is None or self.p['right_wall'])):
             reason = terminal_reason(now - self.started, self.target_ids,
-                                     self.p['time_limit_sec'], self.p['target_count'])
+                                     self.p['time_limit_sec'], self.p['target_count'],
+                                     stop_on_target_count=self.p['stop_on_target_count'])
             if reason:
                 self._finish(reason)
                 return
         if self.phase == 'starting':
-            if now - self.started > 5.0:
+            if self.retry_wall_mission:
+                if self.reset_future is None and now >= self.reset_retry_at and self.reset_client.service_is_ready():
+                    self._request_target_reset()
+            elif now - self.started > 5.0:
                 self._finish('target_reset_timeout')
             return
         if self.phase == 'stopping':
             self._stop_wall_motion()
             if self._motion_stop_confirmed(now):
                 self._save_and_complete()
-            elif now - self.cancel_started > self.p['cancel_timeout_sec']:
+            elif (not (self.retry_wall_mission and self.reason == 'right_wall_loop_complete')
+                  and now - self.cancel_started > self.p['cancel_timeout_sec']):
                 self.phase = 'error'
                 self.reason += ':cancel_unconfirmed'
                 self.get_logger().error('Robot stop could not be confirmed.')
                 self._save_and_complete(error=True)
+            return
+        if self.phase == 'motion_unconfirmed':
+            self._stop_wall_motion()
+            if self.goal_handle is not None and self.retry_result_at is not None and now >= self.retry_result_at:
+                self._watch_action_result(self.goal_handle, self.action_token)
             return
         if self.phase == 'recovering':
             self._recovery_tick(now)
@@ -587,30 +795,62 @@ class Explorer(Node):
         if not ready:
             self._begin_sensor_recovery(now, detail)
             return
+        if self.probe_phase is not None:
+            self._probe_tick(now)
+            return
         if self.surface_navigation is not None:
             self._record_visible_surfaces(now)
         if self.visual_coverage is not None:
             self._publish_visual_coverage(now)
-        if self.p['right_wall'] and now - self.wall_corner_checked_at >= 1.:
+        if self.p['right_wall'] and not self.wall_loop_completed and now - self.wall_corner_checked_at >= 1.:
             self._record_wall_corners(now)
         if self.pending_goal is not None or self.goal_handle is not None:
             if self.cancel_requested:
-                if now - self.cancel_started > self.p['cancel_timeout_sec']:
+                if self.retry_wall_mission:
+                    self._stop_wall_motion()
+                elif now - self.cancel_started > self.p['cancel_timeout_sec']:
                     self._finish('action_cancel_timeout')
                 return
+            if self.box_inspection is not None:
+                box = self.box_inspection.box
+                try:
+                    pose = self._robot_pose()
+                    box.record_position(pose[:2])
+                except (TransformException, ValueError):
+                    self._begin_sensor_recovery(now, 'box_pose_unavailable')
+                    return
+                if box.stop_for_marker and (box.approached or self.box_inspection.phase != 'approaching_marker'):
+                    self._cancel_action('box_within_2m' if box.approached else 'box_switch_to_approach')
+                    return
+                # At the photographed position, let the observation controller
+                # align the actual camera. Wait for FollowPath to release the base.
+                if (self.goal_handle is not None and self.box_inspection.phase == 'approaching'
+                        and math.dist(pose[:2], self.box_inspection.view.xy) <= NAV_GOAL_XY_TOLERANCE):
+                    self._stop_wall_motion()
+                    self._log_box_route('handoff_to_camera_alignment', dict(base_xy=list(pose[:2])))
+                    self._cancel_action('box_camera_alignment')
+                    return
             if (self.navigation_marker_id in self.target_ids and self.action_kind == 'navigate'):
                 self._cancel_action('marker_confirmed')
                 return
             if self._interrupt_for_marker(now):
                 return
-            if self.navigation_surface_path is not None and self.map_updates != self.surface_path_checked_map:
-                self.surface_path_checked_map = self.map_updates
-                if not self._remaining_surface_path_clear():
-                    self.get_logger().info('Surface exploration path no longer clear on the current map; requesting cancellation.')
-                    self._cancel_action('surface_path_blocked')
-                    return
+            if self.navigation_surface_path is not None:
+                if self.box_inspection is not None:
+                    self._monitor_box_route(now)
+                    if self.cancel_requested or self.phase != 'running':
+                        return
+                elif self.map_updates != self.surface_path_checked_map:
+                    self.surface_path_checked_map = self.map_updates
+                    if not self._remaining_surface_path_clear():
+                        self._cancel_action('surface_path_blocked')
+                        return
             if self.pending_goal is not None and now - self.action_started > self.p['goal_response_timeout_sec']:
-                self._finish('goal_acceptance_timeout')
+                if self.retry_wall_mission:
+                    self._stop_wall_motion()
+                    self._cancel_action('goal_acceptance_timeout')
+                else:
+                    self._finish('goal_acceptance_timeout')
             elif now - self.action_started > (self.p['spin_timeout_sec'] + 5.0
                                              if self.action_kind == 'spin' else self.p['goal_timeout_sec']):
                 self._cancel_action('goal_timeout')
@@ -645,40 +885,83 @@ class Explorer(Node):
         if self.p['mapping_only']:
             self._mapping_tick(now)
             return
+        if self.wall_loop_completed and self.p['inspect_boxes_beside_wall']:
+            self._box_tick(now)
+            return
         if self.p['right_wall']:
             self._right_wall_tick(now)
             return
         self._exploration_tick(now)
 
+    def _log_reception(self, event, reason, now):
+        ros_now = self.get_clock().now().nanoseconds*1e-9
+        def age(last):
+            return round(now-last, 4) if math.isfinite(last) and last > 0 else None
+
+        snapshot = {'event': event, 'reason': reason, 'unix_sec': time.time(), 'monotonic_sec': now,
+                    'episode': self.sensor_recovery_count, 'tick_gap_sec': round(self.tick_gap, 4),
+                    'scan_receive_age_sec': age(self.scan_seen), 'odom_receive_age_sec': age(self.wall_odom_received),
+                    'map_receive_age_sec': age(self.map_seen), 'perception_receive_age_sec': age(self.perception_seen),
+                    'perception_ready': self.perception_ready, 'invalid_scans_total': self.invalid_scan_count}
+        for name, msg in [('scan', self.wall_scan), ('odom', self.wall_odom)]:
+            stamp = Time.from_msg(msg.header.stamp).nanoseconds*1e-9 if msg is not None else None
+            snapshot[name+'_stamp_sec'] = stamp
+            snapshot[name+'_header_age_sec'] = round(ros_now-stamp, 4) if stamp else None
+        self.get_logger().info('Sensor reception: ' + json.dumps(snapshot, allow_nan=False))
+
     def _begin_sensor_recovery(self, now, detail):
         self._stop_wall_motion()
+        if self.probe_phase is not None:
+            self._probe_stop('update', 'sensor interruption; requesting stationary update after recovery')
+        # An unsent plan can finish while stopped. Dispatch still rechecks the
+        # current pose, latest LiDAR and grid when all sensors are ready again.
+        keep_plan = (self.box_route_job is not None and not self.box_route_job[2]
+                     and self.goal_handle is None and self.pending_goal is None)
+        self._discard_box_detour()
+        # View searches also compute their full route now. They only run while
+        # stationary and their result is checked against fresh evidence below.
+        if self.goal_handle is not None or self.pending_goal is not None:
+            self._discard_box_view_job()
+        if self.box_inspection is not None or self.box_queue:
+            self._log_box_route('sensor_stop', dict(source=detail, ahead_m=None))
+        if self.box_route_job is not None and not keep_plan:
+            self.box_route_job[1].cancel()
+            self.box_route_job = None
         self.wall_last_position = None
         self.marker_verify_id = None
+        if self.box_inspection is not None and not keep_plan:
+            self.box_inspection.interrupt(retry_goal=True)
         self.phase, self.reason = 'recovering', 'sensor_recovery:' + detail
         self.sensor_recovery_started = now
         self.sensor_ready_since = None
         self.sensor_recovery_count += 1
+        self._log_reception('stop', detail, now)
         if self.pending_goal is not None or self.goal_handle is not None:
             self._cancel_action('sensor_recovery')
-        self.get_logger().warning(
-            f'Readiness lost ({detail}); cancelling motion and waiting up to '
-            f'{self.p["sensor_recovery_timeout_sec"]:.1f}s for stable recovery.')
+        wait = 'until stable recovery' if self.retry_wall_mission else f'up to {self.p["sensor_recovery_timeout_sec"]:.1f}s'
+        self.get_logger().warning(f'Readiness lost ({detail}); cancelling motion and waiting {wait}.')
         if self.wall_camera_view is not None:
             self.get_logger().info(f'Right-wall recess inspection paused during {self.wall_camera_view.phase}.')
         self._publish_state()
 
     def _recovery_tick(self, now):
         active = self.pending_goal is not None or self.goal_handle is not None
-        if active and now-self.cancel_started > self.p['cancel_timeout_sec']:
+        if self.retry_wall_mission:
+            self._stop_wall_motion()
+        if not self.retry_wall_mission and active and now-self.cancel_started > self.p['cancel_timeout_sec']:
             self.phase, self.reason = 'error', 'sensor_recovery_cancel_unconfirmed'
             self._save_and_complete(error=True)
             return
+        previous = self.last_readiness
         ready, self.last_readiness = self._readiness(now)
+        if previous != self.last_readiness:
+            self._log_reception('readiness_change', self.last_readiness, now)
         if not ready or active:
             self.sensor_ready_since = None
         elif self.sensor_ready_since is None:
             self.sensor_ready_since = now
-        if now-self.sensor_recovery_started >= self.p['sensor_recovery_timeout_sec']:
+        if not self.retry_wall_mission and now-self.sensor_recovery_started >= self.p['sensor_recovery_timeout_sec']:
+            self._log_reception('timeout', self.last_readiness, now)
             self._finish('sensor_recovery_timeout:' + self.last_readiness)
             return
         if (self.sensor_ready_since is not None and
@@ -689,6 +972,15 @@ class Explorer(Node):
                 self.wall_camera_view.resume(now, self.sensor_recovery_started,
                                              self.get_clock().now().nanoseconds*1e-9)
                 self.get_logger().info(f'Right-wall recess inspection resuming at {self.wall_camera_view.phase}.')
+            if self.box_inspection is None and self.wall_follower is not None and self.wall_follower.protrusion_exit is not None:
+                route = self.wall_follower.protrusion_exit
+                route.started += duration
+                if route.phase == 'observe_tip':
+                    route.phase, route.frames = 'settle_at_tip', 0
+            if self.wall_follower is not None and self.wall_follower.state == 'seeking_setback_wall':
+                self.wall_follower.probe_started += duration
+                self.wall_follower.probe_wall = self.wall_follower.probe_stamp = None
+            self._log_reception('resume', self.last_readiness, now)
             self.phase, self.reason = 'running', 'sensor_recovered_replanning'
             self.empty_since = None
             self.need_spin = False
@@ -933,7 +1225,8 @@ class Explorer(Node):
 
     def _remaining_surface_path_clear(self):
         try:
-            x, y, _ = self._robot_pose()
+            pose = self._robot_pose()
+            x, y = pose[:2]
         except (TransformException, ValueError):
             return False
         poses = self.navigation_surface_path.poses
@@ -958,12 +1251,66 @@ class Explorer(Node):
         for corner in self.wall_corner_candidates:
             if not corner_visible(self.grid, xy, corner, max_distance=1.8):
                 continue
-            if any(math.dist(corner, (seen['x'], seen['y'])) <= .20
-                   for seen in self.wall_detected_corners):
+            self._remember_corner(corner, now, 'map')
+
+    def _remember_corner(self, xy, observed_at, source, hit=None, scan_stamp_ns=None):
+        elapsed = round(observed_at-self.started, 2)
+        record = None
+        best = math.inf
+        for seen in self.wall_detected_corners:
+            distance = math.hypot(xy[0]-seen['x'], xy[1]-seen['y'])
+            tolerance = .12 if source == 'lidar' and 'lidar' in seen['sources'] else .20
+            if distance <= tolerance and distance < best:
+                record, best = seen, distance
+        if record is None:
+            record = dict(x=xy[0], y=xy[1], first_seen_sec=elapsed, sources=[])
+            self.wall_detected_corners.append(record)
+            self.get_logger().info(f'Right-angle corner observed at ({xy[0]:.2f}, {xy[1]:.2f}) '
+                                   f'in {self.p["map_frame"]} ({source}).')
+        if source not in record['sources']:
+            record['sources'].append(source)
+        record['first_seen_sec'] = min(record['first_seen_sec'], elapsed)
+        if hit is None or scan_stamp_ns <= record.get('last_scan_stamp_ns', -1):
+            return
+        if 'lidar_observations' not in record:
+            record.update(x=xy[0], y=xy[1])
+        record.update(lidar_observations=record.get('lidar_observations', 0)+1,
+                      last_scan_sec=elapsed, last_scan_stamp_ns=scan_stamp_ns,
+                      last_corner_shape=hit.shape, last_angle_deg=round(hit.angle_deg, 1))
+        record['box_candidate'] = record.get('box_candidate', False) or hit.shape == 'convex'
+
+    def _record_scan_corners(self, scan, hits, now):
+        stamp = Time.from_msg(scan.header.stamp)
+        if stamp.nanoseconds != self.corner_scan_stamp:
+            self.corner_scan_stamp = stamp.nanoseconds
+            interval = scan.time_increment
+            if not math.isfinite(interval) or interval < 0.:
+                interval = 0.
+            for hit in hits:
+                angle = scan.angle_min+hit.beam*scan.angle_increment
+                distance = scan.ranges[hit.beam]
+                point = (distance*math.cos(angle), distance*math.sin(angle), 0.)
+                beam_time = stamp+RclpyDuration(seconds=hit.beam*interval)
+                self.pending_scan_corners.append((now, stamp.nanoseconds, scan.header.frame_id, beam_time, point, hit))
+        pending = []
+        for item in self.pending_scan_corners:
+            observed_at, scan_stamp_ns, frame, beam_time, point, hit = item
+            try:
+                transform = self.tf.lookup_transform(self.p['map_frame'], frame, beam_time).transform
+            except TransformException:
+                # TF can trail a scan during a turn. Retry without blocking motion.
+                if now-observed_at < 1.:
+                    pending.append(item)
                 continue
-            x, y = corner
-            self.wall_detected_corners.append(dict(x=x, y=y, first_seen_sec=round(now-self.started, 2)))
-            self.get_logger().info(f'Right-angle corner observed at ({x:.2f}, {y:.2f}) in {self.p["map_frame"]}.')
+            t, q = transform.translation, transform.rotation
+            try:
+                xy = transform_point(point, (t.x, t.y, t.z), (q.x, q.y, q.z, q.w))[:2]
+            except ValueError:
+                continue
+            if not all(map(math.isfinite, xy)):
+                continue
+            self._remember_corner(xy, observed_at, 'lidar', hit, scan_stamp_ns)
+        self.pending_scan_corners = pending
 
     def _wall_stamp_recent(self, message):
         if message is None:
@@ -987,12 +1334,13 @@ class Explorer(Node):
         if self.wall_follower is not None:
             self._publish_wall_velocity(0., 0.)
 
-    def _motion_stop_confirmed(self, now):
+    def _motion_stop_confirmed(self, now, stopped_at=None):
         if self.pending_goal is not None or self.goal_handle is not None:
             return False
         if not self.wall_motion_sent:
             return True
-        if (self.wall_odom_received <= self.cancel_started+.20 or now-self.wall_odom_received > .5 or
+        stopped_at = self.cancel_started if stopped_at is None else stopped_at
+        if (self.wall_odom_received <= stopped_at+.20 or now-self.wall_odom_received > .5 or
                 not self._wall_stamp_recent(self.wall_odom)):
             return False
         measured = self.wall_odom.twist.twist
@@ -1013,8 +1361,8 @@ class Explorer(Node):
         settings = self.wall_follower.settings
         remaining = settings.corner_view_budget_sec-self.wall_view_spent
         mission_remaining = self.p['time_limit_sec']-(now-self.started)
-        rate = min(settings.max_turn_rad_s, self.p['mapping_angular_speed'])
-        speed = min(.12, settings.follow_speed_m_s, self.p['mapping_linear_speed'])
+        rate = min(settings.inspection_turn_rad_s, self.p['mapping_angular_speed'])
+        speed = min(settings.follow_speed_m_s, self.p['mapping_linear_speed'])
         selection = self.visual_coverage.right_corner_view(
             self.grid, *pose, robot_radius=self.p['robot_radius'],
             speed=speed, rate=rate, time_budget=min(remaining, mission_remaining))
@@ -1073,12 +1421,15 @@ class Explorer(Node):
                          self.p['time_limit_sec']-(now-self.started))
             # Prefer a view from here. Allow one short, verified step only if it
             # restores sight of the same face. The return arc is checked when used.
+            pending = view.patches
+            if self.visual_coverage.reprojection is None:
+                pending = pending-self.visual_coverage.observed
             for step in ((0.,) if view.adjusted_entry else (0., .15)):
                 approach = straight_poses(*pose[:2], heading, step)
                 if step and (not drive_clear or not surface_path_clear(self.grid, approach, self.p['robot_radius'])):
                     break
                 aim = self.visual_coverage.aim_at_recess(
-                    self.grid, *approach[-1][:2], heading, view.angle, view.patches, view.rate, budget-step/view.speed)
+                    self.grid, *approach[-1][:2], heading, view.angle, pending, view.rate, budget-step/view.speed)
                 if aim is None:
                     continue
                 view.angle = aim.angle
@@ -1114,15 +1465,60 @@ class Explorer(Node):
             if view.phase == 'blocked':
                 self._finish('right_wall_corner_view_return_timeout')
 
+    def _wall_scan_pose(self, stamp, allow_nearby):
+        if not stamp.nanoseconds:
+            return None
+        try:
+            try:
+                tf = self.tf.lookup_transform(self.p['map_frame'], self.p['base_frame'], stamp)
+            except TransformException:
+                # A scan may arrive just before its odometry TF. Only accept a
+                # neighboring transform if motion at the farthest leg is sub-cell.
+                if not allow_nearby or self.wall_odom is None or self.grid is None:
+                    return None
+                tf = self.tf.lookup_transform(self.p['map_frame'], self.p['base_frame'], Time())
+                dt = abs(stamp.nanoseconds-Time.from_msg(tf.header.stamp).nanoseconds)*1e-9
+                odom_dt = abs(stamp.nanoseconds-Time.from_msg(self.wall_odom.header.stamp).nanoseconds)*1e-9
+                twist = self.wall_odom.twist.twist
+                motion = dt*(math.hypot(twist.linear.x, twist.linear.y)+2.5*abs(twist.angular.z))
+                if not (dt <= .06 and odom_dt <= .10 and motion <= self.grid.resolution/2):
+                    return None
+            t, q = tf.transform.translation, tf.transform.rotation
+            dx, dy, _ = rotate_vector((1., 0., 0.), (q.x, q.y, q.z, q.w))
+            return t.x, t.y, math.atan2(dy, dx)
+        except TransformException:
+            return None
+
+    def _wall_observation(self, *, record_corners, follow_obstacle_rows=False):
+        scan = self.wall_scan
+        settings = self.wall_follower.settings
+        stamp = Time.from_msg(scan.header.stamp)
+        scan_map_pose = self._wall_scan_pose(stamp, follow_obstacle_rows)
+        try:
+            tf = self.tf.lookup_transform(self.p['base_frame'], scan.header.frame_id, Time()).transform
+            t, q = tf.translation, tf.rotation
+            pass_margin = settings.pass_right_margin_m if self.p.get('straight_wall') or self.box_inspection else None
+            observation = observe_walls(
+                scan, (t.x, t.y, t.z), (q.x, q.y, q.z, q.w), self.p['robot_radius'],
+                settings.target_distance_m, settings.leg_gap_m, pass_right_margin=pass_margin,
+                detection_range_m=settings.detection_range_m, follow_obstacle_rows=follow_obstacle_rows,
+                grid=self.grid, scan_map_pose=scan_map_pose, perimeter=self.wall_perimeter,
+                guide_memory=self.leg_guide_memory if follow_obstacle_rows else None,
+                corner_range_m=self.p['box_wall_range_m']+1.5 if self.p['inspect_boxes_beside_wall'] else 2.5,
+                record_corners=record_corners and stamp.nanoseconds != self.corner_scan_stamp)
+            if (record_corners and self.p['inspect_boxes_beside_wall'] and observation is not None
+                    and observation.leg_boundary):
+                self.leg_wall.record(observation.leg_boundary, scan_map_pose, stamp.nanoseconds)
+            return observation
+        except (TransformException, ValueError):
+            return None
+
     def _right_wall_tick(self, now):
         scan = self.wall_scan
         settings = self.wall_follower.settings
         try:
             pose = self._robot_pose()
-            tf = self.tf.lookup_transform(self.p['base_frame'], scan.header.frame_id, Time()).transform
-            t, q = tf.translation, tf.rotation
-            observation = observe_walls(scan, (t.x, t.y, t.z), (q.x, q.y, q.z, q.w), self.p['robot_radius'],
-                                        settings.target_distance_m, settings.leg_gap_m)
+            observation = self._wall_observation(record_corners=True, follow_obstacle_rows=True)
         except (TransformException, ValueError):
             observation = None
         if observation is None:
@@ -1130,10 +1526,11 @@ class Explorer(Node):
             if self.empty_since is None:
                 self.empty_since = now
                 self.get_logger().warning('Waiting for valid forward LiDAR readings and their base transform.')
-            elif now-self.empty_since >= self.p['no_goal_timeout_sec']:
+            elif not self.retry_wall_mission and now-self.empty_since >= self.p['no_goal_timeout_sec']:
                 self._finish('right_wall_scan_sectors_unavailable')
             return
         self.empty_since = None
+        self._record_scan_corners(scan, observation.scan_corners, now)
         self.wall_virtual_links_max = max(self.wall_virtual_links_max, observation.virtual_links)
         follower = self.wall_follower
         previous = follower.state
@@ -1141,28 +1538,92 @@ class Explorer(Node):
         q = odom_pose.orientation
         yaw = math.atan2(2*(q.w*q.z+q.x*q.y), 1-2*(q.y*q.y+q.z*q.z))
         xy = odom_pose.position.x, odom_pose.position.y
+        view = self.wall_camera_view
+        if (view is not None and view.phase == 'lead_in' and self.visual_coverage.reprojection is None
+                and view.patches and view.patches.issubset(self.visual_coverage.observed)):
+            # Frames acquired on approach have already covered every intended face.
+            # The wall follower can issue its next safe command in this same tick.
+            self.wall_view_spent += view.elapsed(now)
+            self.wall_views_skipped += 1
+            self.wall_progress_checkpoint = None
+            self.wall_camera_view = None
+            self.get_logger().info('Right-wall camera check skipped: all planned patches observed on approach.')
         if self.wall_camera_view is not None:
             self._corner_camera_tick(now, pose, xy, yaw, observation)
             return
-        if (previous == 'following' and observation.right_wall is not None
+        if (not self.p.get('straight_wall') and previous == 'following' and observation.right_wall is not None
                 and abs(observation.right_wall.heading) <= math.radians(20.)
                 and observation.front_distance > settings.corner_distance_m
                 and self._start_corner_camera_view(pose, xy, yaw, now, observation)):
             self._corner_camera_tick(now, pose, xy, yaw, observation)
             return
-        angles = self.visual_coverage.camera_angles
+        previous_diagonal = follower.diagonal
+        previous_route = follower.protrusion_exit
+        previous_shift = getattr(follower, 'pass_shift', 0.)
+        measured = self.wall_odom.twist.twist
         linear, angular = follower.command(observation, yaw, now, position=xy, grid=self.grid,
                                            map_pose=pose, robot_radius=self.p['robot_radius'],
-                                           camera_half_fov=min(-angles[0], angles[-1]))
+                                           stopped=abs(measured.linear.x) < .02 and abs(measured.angular.z) < .06,
+                                           ros_time=self.get_clock().now().nanoseconds*1e-9,
+                                           camera_mount=self.visual_coverage.camera_mount)
+        if getattr(follower, 'pass_shift', 0.) > previous_shift:
+            self.get_logger().info(f'Straight pass: tracking {100*follower.pass_shift:.1f} cm left of the original lane.')
         self.reason = 'right_wall_' + follower.state
         if previous != follower.state:
             self.get_logger().info(f'Right-wall scan control: {previous} -> {follower.state}.')
-            if previous == 'approaching_protrusion' and follower.state == 'viewing_protrusion':
-                self.wall_corner_exit = xy, now
-            elif previous in ('approaching_protrusion', 'viewing_protrusion') and not follower.pass_completed:
+            if follower.state == 'aligning_corner' and observation.virtual_front:
+                self.get_logger().info(f'Turning along linked obstacles at {observation.front_distance:.2f} m; '
+                                       f'{observation.virtual_links} nearby links.')
+            if follower.state == 'searching_clear_route':
+                self.get_logger().info(f'Rechecking nearby routes after {follower.escape_reason}.')
+            if follower.state == 'checking_blocked_pass':
+                self.get_logger().info(f'Straight pass stopped for boundary check: {follower.recheck_detail}.')
+            if previous_shift > getattr(follower, 'pass_shift', 0.) and follower.state == 'passing_straight':
+                self.get_logger().info(f'Straight pass resumed at {100*follower.pass_shift:.1f} cm offset.')
+            if previous == 'checking_blocked_pass':
+                self.get_logger().info(f'Stopped boundary check: {follower.recheck_detail}; next state {follower.state}.')
+            if (previous == 'passing_straight' and follower.state == 'aligning_corner'
+                    and not observation.virtual_front and len(follower.reclassified_tips) == 2):
+                self.get_logger().info(f'Front and right walls form a corner at '
+                                       f'{follower.reclassified_tips[1].round(2)} in odom. '
+                                       'Ending straight pass and turning left to follow the front wall.')
+            if follower.state == 'seeking_setback_wall':
+                self.get_logger().info(f'Right-wall corner A {follower.probe_corner.round(2)} in odom; '
+                                       'looking for a recessed parallel wall.')
+            if follower.state == 'setback_join_long_wall':
+                route = follower.protrusion_exit
+                self.get_logger().info(f'Recessed wall confirmed in odom from {route.wall_point.round(2)} '
+                                       f'to {route.wall_end.round(2)}; joining from {np.round(xy, 2)}.')
+            elif previous == 'setback_join_long_wall' and follower.state == 'following':
+                gap = observation.right_wall.distance if observation.right_wall is not None else math.inf
+                outcome = 'joined' if previous_route.complete else previous_route.failure
+                self.get_logger().info(f'Recessed wall handoff: {outcome}, measured right gap {gap:.2f} m.')
+            elif previous == 'seeking_setback_wall':
+                self.get_logger().info(f'Setback probe ended after {now-follower.probe_started:.1f}s, '
+                                       f'{math.dist(xy, follower.probe_origin):.2f} m: {follower.probe_reason}.')
+            if follower.state == 'to_tip':
+                route = follower.protrusion_exit
+                self.get_logger().info(f'Protrusion exit in odom: C {route.corner.round(2)}, stop P {route.stop.round(2)}.')
+            if follower.state in ('find_long_wall', 'restore_wall_heading'):
+                self.get_logger().info(f'Protrusion tip confirmed in camera view: {follower.protrusion_exit.frames} frames.')
+            if follower.state == 'approaching_protrusion':
+                route = follower.protrusion_pass
+                self.get_logger().info(f'Protrusion entry in map: incoming wall B {route.wall_start.round(2)}, '
+                                       f'outer tip A {route.tip.round(2)}.')
+            if follower.state == 'following_diagonal':
+                route = follower.diagonal
+                self.get_logger().info(f'Right-wall diagonal in odom: entry {route.entry.round(2)}, '
+                                       f'exit {route.exit.round(2)}, vertex {route.vertex.round(2)}, '
+                                       f'virtual wall {route.wall_start.round(2)} to {route.wall_end.round(2)}.')
+            elif previous_diagonal is not None:
+                outcome = 'completed' if previous_diagonal.complete else 'interrupted'
+                self.get_logger().info(f'Right-wall diagonal {outcome}.')
+            if (previous in ('approaching_protrusion', 'passing_protrusion') and
+                    follower.state == 'following' and not follower.pass_completed):
                 self.wall_corner_exit = None
                 self.get_logger().info('Protrusion pass interrupted before rejoining the outgoing face.')
-            elif previous == 'rounding_corner' and follower.state in ('following', 'searching_right_wall'):
+            elif follower.diagonal_right_exit or (previous == 'rounding_corner' and follower.state in (
+                    'following', 'searching_right_wall')):
                 self.wall_corner_exit = xy, now
             elif follower.state not in ('following', 'searching_right_wall'):
                 self.wall_corner_exit = None
@@ -1179,26 +1640,406 @@ class Explorer(Node):
             if checkpoint is None or math.dist(xy, checkpoint[0]) >= self.p['translation_progress_m']:
                 self.wall_progress_checkpoint = xy, now
             elif now-checkpoint[1] >= self.p['translation_stall_timeout_sec']:
-                self._finish('right_wall_no_translation_progress')
+                if self.retry_wall_mission:
+                    follower.start_route_search('no_translation_progress')
+                    self._stop_wall_motion()
+                    self.reason = 'right_wall_searching_clear_route'
+                    self.get_logger().warning('No translation progress; stopping to select another clear direction.')
+                else:
+                    self._finish('right_wall_no_translation_progress')
                 return
         if self.wall_last_position is not None:
             distance = math.dist(xy, self.wall_last_position)
             if .002 <= distance <= .25 and follower.state in (
-                    'following', 'rounding_corner', 'approaching_protrusion', 'viewing_protrusion'):
+                    'following', 'following_diagonal', 'rounding_corner', 'approaching_protrusion', 'passing_protrusion',
+                    'to_tip', 'merge_long_wall', 'passing_straight', 'seeking_setback_wall', 'setback_join_long_wall',
+                    'searching_clear_route'):
                 self.wall_travel += distance
         self.wall_last_position = xy
         if self.wall_start is None and follower.state == 'following':
             self.wall_start = pose
+        if self.p['inspect_boxes_beside_wall'] and linear > 0.:
+            self._record_box_wall_sample(pose, xy, yaw, observation)
         if (self.wall_start is not None and self.wall_travel >= 3. and
                 math.dist(pose[:2], self.wall_start[:2]) <= .45 and
                 abs(math.remainder(pose[2]-self.wall_start[2], math.tau)) <= .7):
-            self._finish('right_wall_loop_complete')
+            self.wall_loop_completed = True
+            self._stop_wall_motion()
+            if self.p['inspect_boxes_beside_wall']:
+                self._queue_lap_boxes(pose)
+                self.box_handoff_at = now
+                self.reason = 'wall_loop_complete_selecting_boxes'
+                self.get_logger().info(f'Right-wall lap complete. Queued {len(self.box_queue)} boxes.')
+                self._publish_state()
+            else:
+                self._finish('right_wall_loop_complete')
             return
         self._publish_wall_velocity(linear, angular)
 
     def _spin_allowed(self, x, y):
         return not any(math.hypot(x - sx, y - sy) < self.p['spin_retry_distance']
                        for sx, sy in self.spin_blocked_positions)
+
+    def _record_box_wall_sample(self, pose, odom_xy, odom_yaw, observation):
+        follower = self.wall_follower
+        if follower.state == 'following' and not observation.virtual_side:
+            wall = observation.right_wall
+        elif (isinstance(follower, StraightWallFollower) and follower.state in ('passing_straight', 'to_tip')
+              and follower.wall_origin is not None):
+            # Across a projection, measure from the original long wall.
+            heading = follower.wall_heading
+            normal = (-math.sin(heading), math.cos(heading))
+            gap = float((np.asarray(odom_xy)-follower.wall_origin) @ normal)
+            wall = WallLine(math.remainder(heading-odom_yaw, math.tau), gap)
+        else:
+            return
+        if wall is None or abs(wall.heading) > math.radians(25):
+            return
+        if self.box_wall_samples:
+            last_pose, last_wall = self.box_wall_samples[-1]
+            if (math.dist(last_pose[:2], pose[:2]) < .04 and abs(last_wall.distance-wall.distance) < .04
+                    and abs(math.remainder(pose[2]+wall.heading-last_pose[2]-last_wall.heading, math.tau)) < .04):
+                return
+        self.box_wall_samples.append((pose, wall))
+
+    def _queue_lap_boxes(self, pose):
+        # Classify all remembered corners together on the loop-closing map. A box
+        # can become identifiable after the robot has already passed it abreast.
+        self.box_candidates = find_boxes(self.grid, self.wall_detected_corners, self.p['box_wall_clearance_m'],
+                                         leg_gap=self.p['wall_leg_gap_m'], observed_leg_wall=self.leg_wall.points(),
+                                         perimeter=self.wall_perimeter)
+        for box in self.box_candidates:
+            box.require_four_faces = self.p.get('box_require_four_faces', False)
+            distances = (box.beside_wall(sample, wall, self.p['box_wall_range_m'])
+                         for sample, wall in self.box_wall_samples)
+            gap = min((d for d in distances if d is not None), default=None)
+            if gap is not None:
+                self.box_queue.append(BoxVisit(box, pose, gap, phase='queued'))
+
+    def _box_route_grid(self):
+        inspection = self.box_inspection
+        virtual = inspection.route_points[len(inspection.live_points):]
+        return BoxRouteGrid(self.grid, [box.vertices for box in self.box_candidates],
+                            inspection.live_points, self.p['robot_radius'], virtual)
+
+    def _discard_box_detour(self):
+        if self.box_detour is not None:
+            self.box_detour[1].cancel()
+        self.box_detour = None
+        self.box_blocked_since = None
+        self.box_blocked_scan = None
+        self.box_detour_retry_at = 0.
+
+    def _log_box_route(self, event, detail):
+        data = dict(event=event, action_token=self.action_token, **detail)
+        self.get_logger().info('Box route: '+json.dumps(data, allow_nan=False))
+
+    def _monitor_box_route(self, now):
+        try:
+            pose = self._robot_pose()
+        except (TransformException, ValueError):
+            self._begin_sensor_recovery(now, 'box_pose_unavailable')
+            return
+        observation = self._wall_observation(record_corners=False)
+        if observation is None or observation.passing_points is None:
+            self._begin_sensor_recovery(now, 'box_scan_unavailable')
+            return
+        scan_pose = getattr(observation, 'scan_map_pose', None) or pose
+        self.box_inspection.update_scan(scan_pose, observation.passing_points, observation.leg_boundary)
+        grid = self._box_route_grid()
+        poses = self.navigation_surface_path.poses
+        progress = min(range(self.surface_path_progress, len(poses)), key=lambda i: math.dist(pose[:2], poses[i][:2]))
+        self.surface_path_progress = progress
+        block = grid.first_block(pose, poses[progress:])
+        if block is None:
+            if self.box_blocked_since is not None:
+                self._log_box_route('path_clear_again', dict(source='fresh_check', ahead_m=None))
+            self._discard_box_detour()
+            return
+
+        # Include a sensor/control reaction interval and braking at the configured
+        # profile's 0.5 m/s² deceleration. A 0.60 m floor covers low-speed turns.
+        speed = max(self.p['mapping_linear_speed'], abs(self.wall_odom.twist.twist.linear.x))
+        horizon = max(.60, speed*max(1.2, self.tick_gap+.5) + speed**2/(2*.5))
+        detail = dict(**block, braking_horizon_m=round(horizon, 3), base_xy=[round(v, 3) for v in pose[:2]])
+        if block['ahead_m'] <= horizon:
+            self._stop_wall_motion()
+            self._discard_box_detour()
+            self._log_box_route('braking_stop', detail)
+            self.box_inspection.interrupt(retry_goal=True)
+            self._cancel_action('box_path_blocked')
+            return
+
+        if self.box_blocked_since is None:
+            self.box_blocked_since = now
+            self.box_blocked_scan = self.scan_seen
+        if self.box_detour is None:
+            if now >= self.box_detour_retry_at:
+                self._log_box_route('plan_distant_detour', detail)
+                goal = FrontierGoal(*poses[-1], 0., 0, 0.)
+                self.box_detour = (goal, self.planning_pool.submit(grid.plan, pose, [poses[-1]]))
+            return
+        goal, future = self.box_detour
+        if not future.done() or now-self.box_blocked_since < .4 or self.scan_seen == self.box_blocked_scan:
+            return
+        routes = self._planned_box_legs(future)
+        _, detour_block = grid.rejoin(pose, routes[0]) if routes else (None, dict(source='no_connected_route'))
+        if detour_block is not None:
+            self.box_detour = None
+            self.box_detour_retry_at = now+1.
+            self._log_box_route('no_clear_detour_yet', dict(**detail, detour_obstruction=detour_block))
+            return
+        # Keep following until there is a usable alternative. Only one FollowPath
+        # action owns the base, even if cancellation acknowledgement is delayed.
+        self.box_route_job = (goal, future, True)
+        self.box_detour = None
+        self._log_box_route('switch_to_detour', detail)
+        self._cancel_action('box_route_swap')
+
+    def _planned_box_legs(self, future):
+        try:
+            return future.result()
+        except (ValueError, ArithmeticError, RuntimeError) as error:
+            self.get_logger().warning(f'Unable to compute box inspection path: {error}')
+            return []
+
+    def _start_box_route(self, goal, pose):
+        inspection = self.box_inspection
+        goals = [(goal.x, goal.y, goal.yaw)]
+        if inspection.phase == 'approaching' and inspection.plan and inspection.plan[0] is inspection.view:
+            goals.extend((*view.xy, view.yaw) for view in inspection.plan[1:])
+        obstacles = self._box_route_grid()
+        self.box_route_job = (goal, self.planning_pool.submit(obstacles.plan, pose, goals), False)
+        self.reason = 'planning_box_route'
+
+    def _dispatch_box_route(self, pose):
+        goal, future, moving = self.box_route_job
+        inspection = self.box_inspection
+        if inspection.box.stop_for_marker and inspection.phase != 'approaching_marker':
+            future.cancel()
+            self.box_route_job = None
+            inspection.interrupt()
+            return
+        if not future.done():
+            return
+        self.box_route_job = None
+        routes = self._planned_box_legs(future)
+        self._dispatch_box_legs(goal, routes, pose, moving)
+
+    def _dispatch_box_legs(self, goal, routes, pose, moving):
+        inspection = self.box_inspection
+        block = dict(source='no_connected_route', ahead_m=None)
+        if routes:
+            obstacles = self._box_route_grid()
+            if moving:
+                joined, block = obstacles.rejoin(pose, routes[0])
+                if joined is not None:
+                    routes = [joined, *routes[1:]]
+            else:
+                block = obstacles.first_block(pose, routes[0].poses)
+        if block is not None:
+            self._log_box_route('retry_before_dispatch', block)
+            if moving:
+                inspection.interrupt(retry_goal=True)
+            else:
+                inspection.navigation_result(False)
+            self.reason = 'box_route_blocked'
+            return
+        self._send_navigation(goal, surface_path=routes[0])
+        if self.phase != 'running' or (self.pending_goal is None and self.goal_handle is None):
+            return
+        # Keep every planned waypoint, including the unsent legs, for offline overlays.
+        record = dict(stamp=time.time(), frame=self.p['map_frame'], box=inspection.box.vertices.mean(axis=0).tolist(),
+                      legs=[route.poses for route in routes], dispatched_leg=1)
+        try:
+            with (self.output_dir/'box_routes.jsonl').open('a') as stream:
+                stream.write(json.dumps(record)+'\n')
+        except OSError as error:
+            self.get_logger().warning(f'Could not record box route: {error}')
+
+    def _discard_box_view_job(self):
+        if self.box_view_job is not None:
+            self.box_view_job[1].cancel()
+            self.box_view_job = None
+
+    def _plan_box_view(self, pose, now):
+        # Visibility raycasts and the viewpoint search must not delay
+        # scan/odom callbacks. Only the ROS thread commits inspection state.
+        inspection = self.box_inspection
+        visit = self.box_visits[-1]
+        if self.box_view_job is None:
+            snapshot = deepcopy(inspection)
+            polygons = [box.vertices for box in self.box_candidates]
+            future = self.planning_pool.submit(snapshot.checked_entry_routes, self.grid, pose, polygons)
+            self.box_view_job = (snapshot, future)
+        snapshot, future = self.box_view_job
+        if not future.done():
+            self._stop_wall_motion()
+            return
+        self.box_view_job = None
+        try:
+            routes = future.result()
+        except (ValueError, ArithmeticError, RuntimeError) as error:
+            self.get_logger().warning(f'Box viewpoint search failed: {error}')
+            routes = []
+        found = bool(routes)
+        inspection.view, inspection.plan = snapshot.view, snapshot.plan
+        inspection.missing_faces = snapshot.missing_faces
+        inspection.interrupted_view = None
+        visit.unplanned_faces = snapshot.missing_faces
+        if not found and snapshot.plan_failure:
+            self._log_box_route('no_view_plan', dict(box=inspection.box.vertices.mean(axis=0).tolist(),
+                                                     **snapshot.plan_failure))
+        if found and not inspection.view_visible(self.grid, inspection.view):
+            self._stop_wall_motion()
+            self.reason = 'rechecking_box_visibility'
+            return
+        if visit.phase == 'planning':
+            if not found:
+                visit.phase, visit.unplanned_faces = 'deferred', snapshot.missing_faces
+                self.box_visits.pop()
+                self.deferred_boxes.append(visit)
+                self.box_inspection = None
+                self._stop_wall_motion()
+                return
+            visit.phase = 'inspecting'
+            visit.departure_plan = [dict(x=float(v.xy[0]), y=float(v.xy[1]), faces=[i+1 for i in v.sides])
+                                    for v in inspection.plan]
+            self.get_logger().info(f'After lap: box {len(self.box_visits)}, {len(inspection.plan)} planned stops.')
+        goal = inspection.finish_entry_check(found, now)
+        if goal is not None:
+            self._log_box_route('selected_view', dict(box=inspection.box.vertices.mean(axis=0).tolist(),
+                                                      faces=[i+1 for i in inspection.view.sides],
+                                                      section=(inspection.view.section+1
+                                                               if inspection.view.section is not None else None),
+                                                      missing_full_views=inspection.missing_faces))
+            self._dispatch_box_legs(goal, routes, pose, False)
+        else:
+            self._stop_wall_motion()
+
+    def _box_tick(self, now):
+        if self.box_handoff_at is not None:
+            self._stop_wall_motion()
+            if not self._motion_stop_confirmed(now, self.box_handoff_at):
+                if not self.retry_wall_mission and now-self.box_handoff_at > self.p['cancel_timeout_sec']:
+                    self._finish('box_handoff_stop_unconfirmed')
+                return
+            self.box_handoff_at = None
+        if self.box_inspection is None and not self.box_queue:
+            if not self.deferred_boxes or not self.retry_wall_mission:
+                incomplete = self.deferred_boxes or any(v.phase == 'incomplete' for v in self.box_visits)
+                self._finish('post_lap_boxes_incomplete' if incomplete else 'right_wall_loop_complete')
+                return
+            self._stop_wall_motion()
+            if self.box_retry_at is None:
+                self.box_retry_at = now+self.p['planning_interval_sec']
+                self.reason = 'waiting_to_retry_boxes'
+                self.get_logger().info(f'Wall lap complete. Retrying {len(self.deferred_boxes)} pending boxes after replanning interval.')
+            if now < self.box_retry_at:
+                return
+            self.box_retry_at = None
+            self.box_queue.extend(self.deferred_boxes)
+            self.deferred_boxes.clear()
+        try:
+            pose = self._robot_pose()
+        except (TransformException, ValueError):
+            self._stop_wall_motion()
+            return
+        if self.box_inspection is not None:
+            box = self.box_inspection.box
+            if box.record_position(pose[:2]) and box.stop_for_marker:
+                self.box_inspection.end_patrol()
+        if (self.box_inspection is not None and self.box_inspection.phase == 'done'
+                and (not box.stop_for_marker or box.approached)):
+            if self.box_route_job is not None:
+                self.box_route_job[1].cancel()
+                self.box_route_job = None
+            self._discard_box_view_job()
+            visit = self.box_visits[-1]
+            complete = (visit.box.approached if visit.box.stop_for_marker else
+                        all(face == 'viewed' for face in visit.box.faces))
+            visit.phase = 'finished' if complete else 'incomplete'
+            self.box_inspection = None
+            # A changed map or viewpoint may now permit a previously blocked
+            # tour. Only retry after a different box was actually inspected.
+            if complete or not self.retry_wall_mission:
+                self.box_queue.extend(self.deferred_boxes)
+                self.deferred_boxes.clear()
+            else:
+                self.box_visits.pop()
+                self.deferred_boxes.append(visit)
+            self._stop_wall_motion()
+            self.box_handoff_at = now
+            return
+        if ((self.box_route_job is not None and not self.box_route_job[1].done()) or
+                (self.box_view_job is not None and not self.box_view_job[1].done()
+                 and self.box_inspection is not None and not self.box_inspection.box.stop_for_marker)):
+            self._stop_wall_motion()
+            return
+        observation = self._wall_observation(record_corners=False)
+        if observation is None:
+            self._stop_wall_motion()
+            if self.empty_since is None:
+                self.empty_since = now
+            elif not self.retry_wall_mission and now-self.empty_since >= self.p['no_goal_timeout_sec']:
+                self._finish('box_scan_sectors_unavailable')
+            return
+        self.empty_since = None
+        scan_pose = getattr(observation, 'scan_map_pose', None) or pose
+        if self.box_inspection is None:
+            index = min(range(len(self.box_queue)),
+                        key=lambda i: math.dist(pose[:2], self.box_queue[i].box.vertices.mean(axis=0)))
+            visit = self.box_queue.pop(index)
+            if visit.phase == 'incomplete':
+                visit.box.faces = ['pending' if face == 'unobserved' else face for face in visit.box.faces]
+            visit.departure = pose
+            visit.box.record_position(pose[:2])
+            inspection = BoxInspection(visit.box, self.visual_coverage.camera_angles,
+                                       self.visual_coverage.camera_mount, self.p['robot_radius'])
+            inspection.update_scan(scan_pose, observation.passing_points, getattr(observation, 'leg_boundary', ()))
+            match_box_markers(self.box_candidates, self.confirmed_locations, grid=self.grid,
+                              clearance=self.p['robot_radius']+.09, scan_points=inspection.live_points)
+            visit.phase = 'planning'
+            self.box_visits.append(visit)
+            self.box_inspection = inspection
+            self.reason = 'post_lap_box_inspection'
+        inspection = self.box_inspection
+        inspection.update_scan(scan_pose, observation.passing_points, getattr(observation, 'leg_boundary', ()))
+        if self.box_route_job is not None:
+            self._dispatch_box_route(pose)
+            return
+        if inspection.box.stop_for_marker:
+            self._discard_box_view_job()
+            self.box_visits[-1].phase = 'inspecting'
+            self._stop_wall_motion()
+            goal = inspection.marker_goal(self.grid, pose[:2])
+            if goal is not None:
+                self.reason = 'post_lap_box_approach_within_2m'
+                self._send_navigation(goal)
+            elif not inspection.box.approached:
+                visit = self.box_visits.pop()
+                visit.phase = 'deferred'
+                self.deferred_boxes.append(visit)
+                self.box_inspection = None
+                self.box_handoff_at = now
+                self.get_logger().warning('Confirmed box marker, but could not reach the 2 m approach radius.')
+            return
+        if inspection.phase == 'entry':
+            if self.box_view_job is None and inspection.observe_here(self.grid, pose):
+                self._stop_wall_motion()
+                self.reason = 'box_observing_in_place'
+                self.get_logger().info(f'Observing box faces {[s+1 for s in inspection.view.sides]} at current pose.')
+                return
+            self._plan_box_view(pose, now)
+            return
+        if inspection.phase == 'observing':
+            twist = self.wall_odom.twist.twist
+            stopped = abs(twist.linear.x) < .02 and abs(twist.angular.z) < .06
+            self.reason = f'box_{len(self.box_visits)}_observing'
+            turn = inspection.observe(self.grid, pose, observation, stopped, now,
+                                      self.get_clock().now().nanoseconds*1e-9)
+            self._publish_wall_velocity(0., turn)
+            return
 
     def _mapping_tick(self, now):
         """Plan off the ROS callback thread so sensor/stop watchdogs stay live."""
@@ -1340,9 +2181,17 @@ class Explorer(Node):
             self.pending_goal.add_done_callback(lambda future: self._goal_response(future, token))
         except Exception as error:
             self.pending_goal = None
-            self._finish(f'goal_send_failed:{error}')
+            self._action_fault(f'goal_send_failed:{error}')
 
     def _send_navigation(self, frontier, marker_id=None, *, surface_path=None):
+        if self.box_inspection is not None and surface_path is None:
+            try:
+                pose = self._robot_pose()
+            except (TransformException, ValueError):
+                self._begin_sensor_recovery(time.monotonic(), 'box_pose_unavailable')
+                return
+            self._start_box_route(frontier, pose)
+            return
         self.navigation_marker_id = marker_id
         self.navigation_surface_view = surface_path is not None
         self.navigation_surface_path = surface_path
@@ -1357,8 +2206,11 @@ class Explorer(Node):
         if not self.p['mapping_only'] and self.observation_anchor is None:
             try:
                 self.observation_anchor = self._robot_pose()[:2]
-            except TransformException as error:
-                self._finish(f'navigation_pose_unavailable:{error}')
+            except (TransformException, ValueError) as error:
+                if self.retry_wall_mission:
+                    self._begin_sensor_recovery(time.monotonic(), 'navigation_pose_unavailable')
+                else:
+                    self._finish(f'navigation_pose_unavailable:{error}')
                 return
         if self.p['mapping_only']:
             self.mapping_corner = frontier.corner if isinstance(frontier, CornerGoal) else None
@@ -1378,7 +2230,7 @@ class Explorer(Node):
                 path.poses.append(pose)
             self.navigation_path = path
             self.surface_path_pub.publish(path)
-            goal = FollowPath.Goal(path=path, controller_id='SurfaceWave')
+            goal = FollowPath.Goal(path=path, controller_id='FollowPath' if surface_path.kind == 'box' else 'SurfaceWave')
             self._dispatch(self.surface_path_client, goal, 'navigate', (frontier.x, frontier.y))
             return
         goal = NavigateToPose.Goal()
@@ -1495,7 +2347,7 @@ class Explorer(Node):
         try:
             handle = future.result()
         except Exception as error:
-            self._finish(f'goal_response_failed:{error}')
+            self._action_fault(f'goal_response_failed:{error}')
             return
         if not handle.accepted:
             self.last_action_result = dict(action=self.action_kind, accepted=False,
@@ -1506,15 +2358,26 @@ class Explorer(Node):
             self._action_complete(False)
             return
         self.goal_handle = handle
-        handle.get_result_async().add_done_callback(lambda f: self._action_result(f, token))
+        self._watch_action_result(handle, token)
         if self.phase != 'running' or self.cancel_requested:
             self._request_cancel()
+
+    def _watch_action_result(self, handle, token):
+        self.retry_result_at = None
+        try:
+            handle.get_result_async().add_done_callback(lambda f: self._action_result(f, token))
+        except Exception as error:
+            self._action_fault(f'action_result_unavailable:{error}')
 
     def _action_result(self, future, token):
         if token != self.action_token:
             return
         try:
             result = future.result()
+            if self.retry_wall_mission and result.status not in (
+                    GoalStatus.STATUS_SUCCEEDED, GoalStatus.STATUS_ABORTED, GoalStatus.STATUS_CANCELED):
+                self._action_fault('action_terminal_status_unconfirmed')
+                return
             success = (result.status == GoalStatus.STATUS_SUCCEEDED and
                        getattr(result.result, 'error_code', 0) == 0)
             code = getattr(result.result, 'error_code', 0)
@@ -1525,12 +2388,12 @@ class Explorer(Node):
                                            error_code=int(code), error_msg=detail)
             if not success and self.action_cancel_reason is None and self.phase == 'running':
                 self.last_action_error = dict(self.last_action_result)
-            if not success and self.action_cancel_reason != 'frontier_observed':
+            if not success and self.action_cancel_reason not in ('frontier_observed', 'box_camera_alignment'):
                 self.get_logger().warning(f'{self.action_kind} failed: status={result.status}, '
                                           f'error_code={code}, error_msg={detail}')
         except Exception as error:
             self.get_logger().warning(f'Action result unavailable: {error}')
-            self._finish('action_result_unavailable')
+            self._action_fault('action_result_unavailable')
             return
         self.goal_handle = None
         if self.p['mapping_only'] and self.phase == 'running' and not success:
@@ -1540,9 +2403,31 @@ class Explorer(Node):
             if getattr(result.result, 'error_code', 0) == 102:
                 self._finish('navigation_tf_error')
                 return
+        resume = self.phase == 'motion_unconfirmed'
         self._action_complete(success)
+        if resume:
+            self._begin_sensor_recovery(time.monotonic(), 'action_termination_confirmed')
 
     def _action_complete(self, success):
+        if self.box_inspection is not None and self.action_kind == 'navigate':
+            inspection = self.box_inspection
+            if self.navigation_surface_path is not None:
+                self.surface_path_pub.publish(NavigationPath(header=self.navigation_path.header))
+                self.navigation_surface_path = self.navigation_path = None
+            self._discard_box_detour()
+            swapping = self.action_cancel_reason == 'box_route_swap'
+            if swapping and (success or self.phase != 'running'):
+                self.box_route_job = None
+            if not swapping or success or self.phase != 'running':
+                aligned_handoff = (self.action_cancel_reason == 'box_camera_alignment'
+                                   and (success or (self.last_action_result or {}).get('status') == GoalStatus.STATUS_CANCELED))
+                inspection.navigation_result(self.phase == 'running' and
+                                             (aligned_handoff or (success and (swapping or not self.cancel_requested))))
+            self.action_kind = self.action_goal = self.action_cancel_reason = None
+            self.cancel_requested, self.cancel_future = False, None
+            if success:
+                self.successful_navigation_goals += 1
+            return
         stop_for_stalls = False
         corner, self.mapping_corner = self.mapping_corner, None
         marker_redirect = self.action_cancel_reason in ('marker_candidate', 'marker_confirmed')
@@ -1694,6 +2579,18 @@ class Explorer(Node):
             self.get_logger().warning(f'Cancellation response failed: {error}')
         # An acknowledgement is not termination. Keep the handle until its result.
 
+    def _action_fault(self, reason):
+        if self.retry_wall_mission and self.phase in ('running', 'recovering', 'motion_unconfirmed'):
+            # A transport exception is not proof that Nav2 released the base.
+            if self.phase != 'motion_unconfirmed':
+                self.get_logger().error(f'Waiting with motion inhibited: {reason}')
+            self.phase, self.reason = 'motion_unconfirmed', reason
+            self.retry_result_at = time.monotonic()+2.
+            self._stop_wall_motion()
+            self._cancel_action(reason)
+        else:
+            self._finish(reason)
+
     def _finish(self, reason):
         if self.phase in ('stopping', 'finished', 'error'):
             return
@@ -1789,16 +2686,23 @@ class Explorer(Node):
             'state': self.phase, 'reason': self.reason,
             'mapping_only': self.p['mapping_only'],
             'visual_coverage_enabled': self.p['visual_coverage'],
-            'right_wall': (dict(following=self.wall_start is not None,
+            **({'resumed_from': self.p['resume_boxes']} if self.p.get('resume_boxes') else {}),
+            **({'restart_boxes': True} if self.p.get('restart_boxes') else {}),
+            'right_wall': (dict(following=self.wall_start is not None, straight_wall=self.p.get('straight_wall', False),
                                 control_state=self.wall_follower.state,
                                 camera_view_phase=(self.wall_camera_view.phase if self.wall_camera_view else None),
                                 camera_view_sec=round(self.wall_camera_seconds, 2),
                                 recess_inspection_sec=round(self.wall_view_spent, 2),
                                 recess_inspections_completed=self.wall_views_completed,
                                 recess_inspections_aborted=self.wall_views_aborted,
+                                recess_inspections_skipped=self.wall_views_skipped,
                                 route_m=round(self.wall_travel, 2), virtual_links_max=self.wall_virtual_links_max,
                                 corner_frame=self.p['map_frame'],
-                                detected_corners=self.wall_detected_corners)
+                                detected_corners=self.wall_detected_corners,
+                                loop_completed=self.wall_loop_completed,
+                                queued_boxes=[v.report(i) for i, v in enumerate(self.box_queue, 1)],
+                                deferred_boxes=[v.report(i) for i, v in enumerate(self.deferred_boxes, 1)],
+                                box_inspections=[visit.report(i) for i, visit in enumerate(self.box_visits, 1)])
                            if self.p['right_wall'] else None),
             'consecutive_stalls': self.consecutive_stalls,
             'permanently_excluded_regions': len(self.failure_counts.blocked()),
@@ -1814,8 +2718,10 @@ class Explorer(Node):
             'blocked_spin_positions': len(self.spin_blocked_positions),
             'elapsed_sec': 0.0 if self.started is None else round(
                 (self.finished_at if self.finished_at is not None else time.monotonic()) - self.started, 2),
-            'time_limit_sec': 0.0 if self.p['mapping_only'] or self.p['visual_coverage'] else self.p['time_limit_sec'],
+            'time_limit_sec': 0.0 if self.retry_wall_mission or self.p['mapping_only'] or self.p['visual_coverage'] else self.p['time_limit_sec'],
             'target_ids': sorted(self.target_ids), 'target_count': len(self.target_ids),
+            'stop_on_target_count': (self.p['stop_on_target_count'] and not self.p['mapping_only']
+                                     and not self.p['visual_coverage'] and not self.retry_wall_mission),
             'target_goal': 0 if self.p['mapping_only'] or self.p['visual_coverage'] else self.p['target_count'],
             'readiness': self.last_readiness,
             'output_dir': str(self.output_dir), 'action': self.action_kind,

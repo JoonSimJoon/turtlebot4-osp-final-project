@@ -11,10 +11,10 @@ def exploration_utility(information, distance, turn, x, y, *, linear=.2,
     return information / ((2.0 + distance/linear + abs(turn)/angular) * (1.0 + attempts))
 
 
-def terminal_reason(elapsed, target_ids, time_limit=600.0, target_count=3):
+def terminal_reason(elapsed, target_ids, time_limit=600.0, target_count=3, *, stop_on_target_count=True):
     if elapsed >= time_limit:
         return 'time_limit'
-    if len(set(target_ids)) >= target_count:
+    if stop_on_target_count and len(set(target_ids)) >= target_count:
         return 'targets_found'
     return None
 

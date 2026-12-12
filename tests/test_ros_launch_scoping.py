@@ -212,14 +212,21 @@ def test_surface_profile_adds_a_wave_controller_to_nav2(tmp_path, monkeypatch):
     profile = tmp_path/'right_wall/config/right_wall.yaml'
     assert str(profile) in nodes['explorer']['parameters']
     wall_profile = yaml.safe_load(profile.read_text())['explorer']['ros__parameters']
-    assert wall_profile['wall_approach_distance_m'] == .85
-    assert wall_profile['wall_follow_speed_m_s'] == .14
-    assert wall_profile['wall_straight_follow_speed_m_s'] == .20
-    assert wall_profile['wall_min_distance_m'] == .60
-    assert wall_profile['wall_max_distance_m'] == .72
-    assert wall_profile['wall_target_distance_m'] == .66
-    assert wall_profile['wall_corner_standoff_m'] == .48
-    assert wall_profile['wall_front_arc_start_distance_m'] == .76
+    assert wall_profile['stop_on_target_count'] is False
+    assert wall_profile['wall_approach_distance_m'] == 1.05
+    assert wall_profile['wall_follow_speed_m_s'] == .18
+    assert wall_profile['wall_straight_follow_speed_m_s'] == .23
+    assert wall_profile['wall_max_turn_rad_s'] == .34
+    assert wall_profile['wall_inspection_turn_rad_s'] == .46
+    assert wall_profile['wall_min_distance_m'] == .80
+    assert wall_profile['wall_max_distance_m'] == .92
+    assert wall_profile['wall_target_distance_m'] == .86
+    assert wall_profile['wall_corner_standoff_m'] == .68
+    assert wall_profile['wall_protrusion_standoff_m'] == .78
+    assert wall_profile['wall_outside_min_distance_m'] == .58
+    assert wall_profile['wall_outside_max_distance_m'] == .66
+    assert wall_profile['wall_corner_distance_m'] == .92
+    assert wall_profile['wall_front_arc_start_distance_m'] == .96
     assert wall_profile['wall_search_max_deg'] == 110.
     assert nodes['marker_detector']['parameters'][-1]['verify_on_arrival'] is False
     assert nodes['marker_camera']['arguments'] == ['/mission/marker_image']
@@ -235,8 +242,50 @@ def test_surface_profile_adds_a_wave_controller_to_nav2(tmp_path, monkeypatch):
     context.launch_configurations.update(rviz='false', output_dir=str(tmp_path/'right_wall_headless'))
     actions = mission_launch.launch_setup(context)
     assert not [a for a in actions if isinstance(a, Node) and a.node_package == 'rqt_image_view']
-    context.launch_configurations['right_wall'] = 'false'
+    context.launch_configurations.update(right_wall='false', straight_wall='true', output_dir=str(tmp_path/'straight'))
+    mission_launch.launch_setup(context)
+    parameters = nodes['explorer']['parameters']
+    profiles = [str(tmp_path/'straight/config'/name) for name in ('right_wall.yaml', 'right_wall_1m.yaml')]
+    assert parameters.index(profiles[0]) < parameters.index(profiles[1])
+    overlay = yaml.safe_load(Path(profiles[1]).read_text())['explorer']['ros__parameters']
+    assert overlay['straight_wall']
+    assert overlay['wall_min_distance_m'] == .90
+    assert overlay['wall_target_distance_m'] == .95
+    assert overlay['wall_detection_range_m'] == 2.50
+    assert overlay['box_wall_range_m'] == 8.
+    assert overlay['wall_max_distance_m'] == 1.
+    assert parameters[-1]['right_wall']
+    context.launch_configurations.update(straight_wall='false', right_wall='false')
     context.launch_configurations.update(approach_markers='true', output_dir=str(tmp_path/'approach'))
     mission_launch.launch_setup(context)
     assert nodes['explorer']['parameters'][-1]['approach_markers'] is True
     assert nodes['marker_detector']['parameters'][-1]['verify_on_arrival'] is True
+
+
+@pytest.mark.parametrize('simulated', [True, False])
+def test_saved_world_starts_fresh_slam_and_routes_final_velocity(tmp_path, monkeypatch, simulated):
+    import yaml
+    from launch import LaunchContext
+    from launch.utilities import perform_substitutions
+    from launch_ros.actions import Node
+
+    monkeypatch.setenv('ROS_DISTRO', 'jazzy')
+    vendor_share = mission_launch.get_package_share_directory
+    monkeypatch.setattr(mission_launch, 'get_package_share_directory',
+                        lambda name: str(ROOT/'src/tb4_mission') if name == 'tb4_mission' else vendor_share(name))
+    context = LaunchContext()
+    for action in mission_launch.generate_launch_description().entities:
+        if isinstance(action, DeclareLaunchArgument):
+            context.launch_configurations[action.name] = perform_substitutions(context, action.default_value)
+    context.launch_configurations.update(mode='explore', straight_wall='true', output_dir=str(tmp_path),
+                                         simulated_base=str(simulated).lower(), rviz='true')
+    actions = mission_launch.launch_setup(context)
+    config = tmp_path/'config'
+    slam = yaml.safe_load((config/'slam.yaml').read_text())['slam_toolbox']['ros__parameters']
+    assert slam['mode'] == 'mapping' and not slam['map_file_name']
+    nav = yaml.safe_load((config/'nav2.yaml').read_text())['collision_monitor']['ros__parameters']
+    assert nav['cmd_vel_out_topic'] == ('/tb4_sim/base_command' if simulated else 'cmd_vel')
+    displays = yaml.safe_load((config/'mission.rviz').read_text())['Visualization Manager']['Displays']
+    assert any(d.get('Topic', {}).get('Value') == '/tb4_sim/estimates' for d in displays) == simulated
+    if simulated:
+        assert not any(isinstance(a, Node) and a.node_package == 'rqt_image_view' for a in actions)

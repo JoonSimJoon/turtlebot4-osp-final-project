@@ -1,0 +1,13 @@
+explorer:
+  ros__parameters:
+    straight_wall: true
+    wall_min_distance_m: 0.90
+    wall_max_distance_m: 1.00
+    wall_target_distance_m: 0.95
+    wall_detection_range_m: 2.50
+    wall_tip_turn_rad_s: 0.60
+    wall_pass_right_margin_m: 0.01
+    wall_pass_max_shift_m: 0.10
+    inspect_boxes_beside_wall: true
+    box_wall_range_m: 8.0
+    box_wall_clearance_m: 0.55

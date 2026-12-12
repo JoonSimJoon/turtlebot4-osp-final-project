@@ -10,6 +10,7 @@ setup(
         ('share/tb4_mission', ['package.xml']),
         ('share/tb4_mission/launch', glob('launch/*.launch.py')),
         ('share/tb4_mission/config', glob('config/*')),
+        ('share/tb4_mission/sounds', ['sounds/marker-confirmed.wav']),
     ],
     install_requires=['setuptools'],
     zip_safe=True,

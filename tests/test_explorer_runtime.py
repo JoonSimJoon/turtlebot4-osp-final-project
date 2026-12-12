@@ -174,6 +174,8 @@ class RobotDouble(Node):
         request = handle.request
         self.wall_paths.append(request)
         self.spins_before_wall_paths.append(self.spin_executions)
+        if request.controller_id == 'FollowPath' and not self.complete_navigation:
+            return self.execute(handle, FollowPath)
         goal = request.path.poses[-1].pose
         self.position = (goal.position.x, goal.position.y)
         self.heading = 2*math.atan2(goal.orientation.z, goal.orientation.w)
@@ -203,11 +205,11 @@ class RobotDouble(Node):
         grid = OccupancyGrid()
         grid.header.frame_id, grid.header.stamp = 'map', stamp
         width = 100 if self.right_wall_map or self.front_wall_map else 40
-        grid.info.width, grid.info.height, grid.info.resolution = width, 30, 0.1
+        grid.info.width, grid.info.height, grid.info.resolution = width, (45 if self.right_wall_corner_map else 30), 0.1
         grid.info.origin.position.x = grid.info.origin.position.y = -1.0
         grid.info.origin.orientation.w = 1.0
         grid.data = [0 if self.fully_known or index % width < 30 else -1
-                     for index in range(width*30)]
+                     for index in range(width*grid.info.height)]
         if self.unknown_start:
             for row in (9, 10):
                 for col in (9, 10):
@@ -322,7 +324,8 @@ def runtime(tmp_path):
 
     def create(*, limit=2.0, acceptance_delay=0.0, mapping_only=False,
                initial_spin=True, no_goal_timeout=20.0, surface_view=False,
-               approach_markers=False, visual_coverage=False, right_wall=False):
+               approach_markers=False, visual_coverage=False, right_wall=False, straight_wall=False,
+               inspect_boxes=False, resume_boxes=None):
         args = ['--ros-args', '-p', f'output_dir:={tmp_path}',
                 '-p', f'time_limit_sec:={float(limit)}',
                 '-p', 'cancel_timeout_sec:=3.0',
@@ -331,7 +334,11 @@ def runtime(tmp_path):
                 '-p', f'surface_view:={str(surface_view).lower()}',
                 '-p', f'visual_coverage:={str(visual_coverage).lower()}',
                 '-p', f'right_wall:={str(right_wall).lower()}',
+                '-p', f'straight_wall:={str(straight_wall).lower()}',
+                '-p', f'inspect_boxes_beside_wall:={str(inspect_boxes).lower()}',
                 '-p', f'approach_markers:={str(approach_markers).lower()}']
+        if resume_boxes is not None:
+            args += ['-p', f'resume_boxes:={resume_boxes}']
         if initial_spin is not None:
             args += ['-p', f'initial_spin:={str(initial_spin).lower()}']
         rclpy.init(args=args)
@@ -565,6 +572,40 @@ def test_right_wall_drives_straight_and_keeps_recording_corners(runtime):
     assert json.loads((output/'summary.json').read_text())['stop_confirmed']
 
 
+def test_box_waits_until_wall_loop_closes_and_finishes_on_marker(runtime):
+    explorer, robot, executor, out = runtime(limit=60., initial_spin=False, right_wall=True, inspect_boxes=True)
+    robot.right_wall_map = robot.fully_known = robot.right_wall_corner_map = True
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: robot.position[0] > .10)
+    explorer.wall_follower.state = 'following'
+    explorer.wall_detected_corners.append(dict(x=1.15, y=1.05, box_candidate=True,
+                                               sources=['lidar'], first_seen_sec=1.))
+    spin_until(executor, lambda: robot.position[0] > 1.45, timeout=25.)
+    assert explorer.wall_start and not explorer.wall_loop_completed
+    assert not explorer.box_visits and not explorer.box_queue and robot.nav_executions == 0
+    # Move the fake base back to its starting pose after simulating a full lap.
+    explorer.wall_travel = 5.
+    robot.position, robot.heading = explorer.wall_start[:2], explorer.wall_start[2]
+    spin_until(executor, lambda: len(robot.wall_paths) >= 1, timeout=15.)
+    action = robot.wall_paths[0]
+    assert action.controller_id == 'FollowPath' and len(action.path.poses) > 2 and robot.nav_executions == 0
+    record = json.loads((out/'box_routes.jsonl').read_text().splitlines()[0])
+    assert len(record['legs'][0]) == len(action.path.poses)
+    assert explorer.wall_loop_completed and len(explorer.box_visits) == 1
+    visit = explorer.box_visits[0]
+    assert visit.wall_distance == pytest.approx(1.95, abs=.12)
+    wall_travel = explorer.wall_travel
+    robot.target_pub.publish(String(data=json.dumps({'frame_id': 'map', 'targets': [
+        {'id': 71, 'x': 1.1, 'y': 1.2, 'observations': 3}]})))
+    spin_until(executor, lambda: explorer.phase == 'finished', timeout=15.)
+    assert not explorer.box_inspection and not explorer.box_queue and robot.cancelled >= 1
+    assert explorer.wall_travel == wall_travel
+    result = json.loads((out/'summary.json').read_text())
+    assert result['reason'] == 'right_wall_loop_complete' and result['right_wall']['loop_completed']
+    assert visit.phase == 'finished' and visit.box.marker_ids == {71}
+    assert visit.box.faces == ['skipped_marker']*4
+
+
 def test_right_wall_aligns_tracks_and_recovers_a_missing_wall_without_nav_goals(runtime):
     explorer, robot, executor, _ = runtime(limit=20., initial_spin=False, right_wall=True)
     robot.front_wall_map = robot.fully_known = True
@@ -576,7 +617,7 @@ def test_right_wall_aligns_tracks_and_recovers_a_missing_wall_without_nav_goals(
     assert robot.position[1] == pytest.approx(0.)
 
     spin_until(executor, lambda: explorer.wall_start is not None, timeout=14.)
-    assert explorer.wall_start[0] == pytest.approx(.45, abs=.08)
+    assert explorer.wall_start[0] == pytest.approx(.25, abs=.08)
     assert explorer.wall_start[2] == pytest.approx(math.pi/2, abs=.15)
     assert not robot.wall_paths
     assert any(v == 0. and w > 0. for v, w in robot.wall_velocities)
@@ -590,6 +631,28 @@ def test_right_wall_aligns_tracks_and_recovers_a_missing_wall_without_nav_goals(
     robot.publish_scan = False
     spin_until(executor, lambda: explorer.phase == 'recovering' and robot.wall_velocity == (0., 0.))
     assert explorer.reason == 'sensor_recovery:wall_follow_scan_stale'
+
+
+def test_right_wall_skips_inspection_when_all_targets_seen_on_approach(runtime, monkeypatch):
+    from tb4_mission.visual_coverage import RecessView
+
+    explorer, robot, executor, _ = runtime(limit=25., initial_spin=False, right_wall=True)
+    robot.right_wall_map = robot.fully_known = True
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: explorer.phase == 'running')
+    explorer.wall_follower.state = 'following'
+    explorer.visual_camera_frame = 'camera'
+    explorer.wall_corner_exit = robot.position, time.monotonic()
+    patches = frozenset([(1, 2, 1, 0), (1, 3, 1, 0)])
+    monkeypatch.setattr(explorer.visual_coverage, 'right_corner_view',
+                        lambda *args, **kwargs: RecessView(.9, math.pi*2/3, patches))
+    spin_until(executor, lambda: explorer.wall_camera_view is not None)
+    explorer.visual_coverage.observed.update(patches)
+    # The skip counter changes before the executor finishes the wall-follow tick.
+    spin_until(executor, lambda: explorer.wall_views_skipped == 1 and
+               explorer.reason == 'right_wall_following' and robot.wall_velocity[0] > 0.)
+    assert explorer.wall_camera_view is None
+    assert explorer.wall_views_completed == explorer.wall_views_aborted == 0
 
 
 def test_right_wall_camera_check_turns_at_mouth_and_restores_heading(runtime, monkeypatch):
@@ -1316,3 +1379,417 @@ def test_surface_route_continues_past_markers_by_default(runtime, monkeypatch, e
     assert explorer.navigation_marker_id == (817 if event == 'marker' else None)
     assert explorer.blacklist.entries == []
     explorer.pending_goal = None
+
+
+def test_lidar_corner_saved_with_beam_time_and_deduplicated(runtime, monkeypatch):
+    from tb4_mission.right_wall import ScanCorner
+    from tf2_ros import TransformException
+
+    explorer, robot, executor, output = runtime(limit=20., right_wall=True)
+    robot.right_wall_map = robot.fully_known = True
+    start_when_ready(explorer, robot, executor)
+    scan = LaserScan()
+    scan.header.frame_id = 'box_test_laser'
+    scan.header.stamp = explorer.get_clock().now().to_msg()
+    scan.ranges = [1.] * 11
+    scan.angle_increment, scan.time_increment = .05, .001
+    hit = ScanCorner(10, 'convex', 90.)
+    stamp = rclpy.time.Time.from_msg(scan.header.stamp)
+    beam_received = []
+    lookup = explorer.tf.lookup_transform
+    def stamped_transform(target, source, when, *args, **kwargs):
+        if source != 'box_test_laser':
+            return lookup(target, source, when, *args, **kwargs)
+        beam_received.append(when.nanoseconds)
+        if len(beam_received) == 1:
+            raise TransformException('late TF')
+        transform = TransformStamped()
+        transform.transform.translation.x = 1.
+        transform.transform.rotation.z = transform.transform.rotation.w = math.sqrt(.5)
+        return transform
+    monkeypatch.setattr(explorer.tf, 'lookup_transform', stamped_transform)
+    now = time.monotonic()
+    for wait in (0., .2, .4):
+        explorer._record_scan_corners(scan, (hit,), now+wait)
+    assert len(beam_received) == 2
+    expected = stamp.nanoseconds+round(1e9*hit.beam*scan.time_increment)
+    assert abs(beam_received[-1]-expected) <= 1
+    explorer._finish('test_box_recording')
+    spin_until(executor, lambda: explorer.phase == 'finished')
+    corners = json.loads((output/'summary.json').read_text())['right_wall']['detected_corners']
+    box, = [c for c in corners if c.get('box_candidate')]
+    assert box['lidar_observations'] == 1 and box['sources'] == ['lidar']
+    assert (box['x'], box['y']) == pytest.approx((1.-math.sin(.5), math.cos(.5)), abs=.001)
+
+
+def box_tick_with_view_result(explorer, now):
+    explorer._box_tick(now)
+    if explorer.box_view_job is not None:
+        explorer.box_view_job[1].result(timeout=4.)
+        explorer._box_tick(now)
+
+
+def test_post_lap_boxes_continue_past_blocked_box_then_recheck(runtime, monkeypatch):
+    from types import SimpleNamespace
+    from tb4_mission.right_wall import WallLine
+    from tb4_mission.box_inspection import find_boxes, BoxInspection
+    from test_box_inspection import course
+
+    e, _, _, _ = runtime(limit=35., right_wall=True, inspect_boxes=True)
+    e.grid, e.wall_detected_corners = course()
+    boxes = find_boxes(e.grid, e.wall_detected_corners, .55)
+    e.visual_coverage.camera_angles = (-.5, .5)
+    e.visual_coverage.camera_mount = (.08, .006, .02)
+    pose = (*e.grid.cell_to_world(25, 40), 0.)
+    obs = SimpleNamespace(right_wall=WallLine(0., .95), virtual_side=False, passing_points=None)
+    e.wall_follower.state = 'following'
+    for box in boxes:
+        center = box.vertices.mean(axis=0)
+        sample = (center[0], center[1]-1., 0.)
+        e._record_box_wall_sample(sample, sample[:2], 0., obs)
+    e._queue_lap_boxes(pose)
+    assert len(e.box_queue) == 2 and not e.box_visits
+    first = min(e.box_queue, key=lambda v: math.dist(pose[:2], v.box.vertices.mean(axis=0))).box
+    original = BoxInspection._visible
+    monkeypatch.setattr(BoxInspection, '_visible', lambda self, *args:
+                        not self.box.same_object(first) and original(self, *args))
+    monkeypatch.setattr(e, '_robot_pose', lambda: pose)
+    monkeypatch.setattr(e, '_wall_observation', lambda **kw: obs)
+    sent = []
+    monkeypatch.setattr(e, '_send_navigation', lambda goal, *, surface_path: sent.append(goal))
+    e.wall_loop_completed = True
+    box_tick_with_view_result(e, 1.)
+    assert len(e.deferred_boxes) == 1 and not sent and not e.box_inspection
+    box_tick_with_view_result(e, 2.)
+    assert len(sent) == 1 and e.box_inspection.box is not first
+    e.box_inspection.box.marker_ids.add(71)
+    box_tick_with_view_result(e, 3.)
+    assert e.box_queue[0].box is first and not e.deferred_boxes
+    monkeypatch.setattr(BoxInspection, '_visible', original)
+    box_tick_with_view_result(e, 4.)
+    assert len(sent) == 2 and e.box_inspection.box is first
+    assert all(len(v.departure_plan) for v in e.box_visits)
+
+
+def test_straight_wall_retries_incomplete_box_without_another_lap(runtime, monkeypatch):
+    from types import SimpleNamespace
+    from tb4_mission.box_inspection import BoxInspection, BoxVisit, find_boxes
+    from test_box_inspection import course
+
+    e, _, _, _ = runtime(right_wall=True, straight_wall=True, inspect_boxes=True)
+    e.phase = 'running'
+    e.grid, e.wall_detected_corners = course()
+    first, second = find_boxes(e.grid, e.wall_detected_corners, .55)
+    e.box_candidates = [first, second]
+    pose = (*e.grid.cell_to_world(25, 40), 0.)
+    done = BoxVisit(first, pose, 4., phase='finished')
+    retry = BoxVisit(second, pose, 4.)
+    e.visual_coverage.camera_angles = (-.5, .5)
+    e.visual_coverage.camera_mount = (.08, .006, .02)
+    e.box_inspection = BoxInspection(second, (-.5,.5), (.08,.006,.02), .22)
+    second.faces[0] = 'viewed'
+    e.box_inspection.end_patrol()
+    e.box_visits = [done, retry]
+    e.wall_loop_completed = True
+    monkeypatch.setattr(e, '_robot_pose', lambda: pose)
+    monkeypatch.setattr(e, '_wall_observation', lambda **kw: SimpleNamespace(passing_points=None))
+    sent = []
+    monkeypatch.setattr(e, '_send_navigation', lambda goal, *, surface_path: sent.append(goal))
+    box_tick_with_view_result(e, 1.)
+    assert e.wall_loop_completed and e.box_visits == [done] and e.deferred_boxes == [retry]
+    box_tick_with_view_result(e, 2.)
+    assert e.reason == 'waiting_to_retry_boxes' and not sent
+    now = e.box_retry_at
+    box_tick_with_view_result(e, now)
+    assert e.wall_loop_completed and e.box_visits == [done, retry] and len(sent) == 1
+    assert e.box_inspection.box is second and second.faces == ['viewed']+['pending']*3
+    second.faces = ['viewed']*4
+    e.box_inspection.end_patrol()
+    box_tick_with_view_result(e, now+1.)
+    box_tick_with_view_result(e, now+2.)
+    assert retry.phase == 'finished' and e.reason == 'right_wall_loop_complete'
+
+
+def test_straight_wall_waits_past_deadline_and_resumes_after_sensors_return(runtime, monkeypatch):
+    e, _, _, _ = runtime(limit=1., right_wall=True, straight_wall=True)
+    now = time.monotonic()
+    e.started = now-200.
+    e.phase = 'running'
+    e.target_ids = {1, 2, 3}
+    monkeypatch.setattr(e, '_readiness', lambda t: (False, 'scan_missing'))
+    e._tick()
+    assert e.phase == 'recovering'
+    e.sensor_recovery_started = now-60.
+    e._tick()
+    assert e.phase == 'recovering'
+    monkeypatch.setattr(e, '_readiness', lambda t: (True, 'ready'))
+    e._recovery_tick(now+1.)
+    e._recovery_tick(now+2.+e.p['sensor_recovery_stable_sec'])
+    assert e.phase == 'running'
+
+
+def test_straight_wall_waits_for_terminal_nav_result_before_recovery(runtime):
+    from types import SimpleNamespace
+    from concurrent.futures import Future
+    from action_msgs.msg import GoalStatus
+
+    e, _, _, _ = runtime(right_wall=True, straight_wall=True)
+    result = Future()
+    e.phase, e.action_kind = 'running', 'navigate'
+    e.goal_handle = SimpleNamespace(get_result_async=lambda: result, cancel_goal_async=Future)
+    e._action_fault('action_result_unavailable')
+    assert e.phase == 'motion_unconfirmed' and e.cancel_requested
+    e.retry_result_at = time.monotonic()-1.
+    e._tick()
+    assert e.phase == 'motion_unconfirmed' and e.goal_handle is not None
+    result.set_result(SimpleNamespace(status=GoalStatus.STATUS_CANCELED, result=SimpleNamespace(error_code=0)))
+    assert e.phase == 'recovering' and e.goal_handle is None
+
+
+def test_post_lap_known_marker_drives_until_measured_inside_radius(runtime, monkeypatch):
+    from types import SimpleNamespace
+    from tb4_mission.box_inspection import BoxVisit, find_boxes
+    from test_box_inspection import course
+
+    e, _, _, _ = runtime(limit=35., right_wall=True, inspect_boxes=True)
+    e.grid, corners = course()
+    box = find_boxes(e.grid, corners, .55)[0]
+    e.visual_coverage.camera_angles = (-.5, .5)
+    e.visual_coverage.camera_mount = (.08, .006, .02)
+    pose = (*e.grid.cell_to_world(118, 58), 0.)
+    # A one-shot confirmation can arrive during sensor recovery before box dispatch.
+    e.phase = 'recovering'
+    mx, my = box.face(0)[0]
+    e._targets(String(data=json.dumps({'frame_id': 'map', 'targets': [
+        {'id': 71, 'x': mx, 'y': my, 'observations': 5}]})))
+    e.phase = 'running'
+    e.box_candidates = [box]
+    visit = BoxVisit(box, pose, 4., phase='queued')
+    e.box_queue = [visit]
+    monkeypatch.setattr(e, '_robot_pose', lambda: pose)
+    monkeypatch.setattr(e, '_wall_observation', lambda **kw: SimpleNamespace(passing_points=None))
+    sent = []
+    monkeypatch.setattr(e, '_send_navigation', sent.append)
+    e.wall_loop_completed = True
+    e._box_tick(1.)
+    assert len(sent) == 1 and box.marker_ids == {71} and not box.approached
+    assert e.box_inspection.phase == 'approaching_marker' and not visit.departure_plan
+    pose = (sent[0].x, sent[0].y, math.pi)
+    e.box_inspection.navigation_result(True)
+    e._box_tick(2.)
+    assert len(sent) == 1 and not e.box_inspection and visit.phase == 'finished'
+    report = visit.report(1)
+    assert report['within_2m'] and report['closest_approach_m'] <= 2.
+
+def test_box_route_distant_detour_and_near_stop(runtime, monkeypatch):
+    from types import SimpleNamespace
+    from nav_msgs.msg import Path
+    from tb4_mission.box_inspection import BoxInspection
+    from tb4_mission.box_route import BoxRouteGrid
+    from tb4_mission.frontier import GridMap
+    import numpy as np
+
+    e, _, _, _ = runtime(right_wall=True, straight_wall=True, inspect_boxes=True)
+    data = np.zeros((100, 130), dtype=np.int8)
+    e.grid = GridMap(130, 100, .05, 0., 0., 0., data.ravel())
+    pose = (*e.grid.cell_to_world(20, 45), 0.)
+    goal = (*e.grid.cell_to_world(106, 45), 0.)
+    original, = BoxRouteGrid(e.grid, [], [], .22).plan(pose, [goal])
+    obs = SimpleNamespace(passing_points=np.array([[2., 0.]]), leg_boundary=())
+    e.wall_odom = Odometry()
+    e.phase, e.action_kind = 'running', 'navigate'
+    e.navigation_surface_path = original
+    e.navigation_path = Path()
+    e.box_inspection = BoxInspection(SimpleNamespace(marker_ids=set(), stop_for_marker=False), (-.5,.5), (0.,0.,0.), .22)
+    e.box_inspection.phase = 'approaching'
+    e.wall_loop_completed = True
+    monkeypatch.setattr(e, '_robot_pose', lambda: pose)
+    monkeypatch.setattr(e, '_wall_observation', lambda **kw: obs)
+    events = []
+    monkeypatch.setattr(e, '_log_box_route', lambda event, detail: events.append((event, detail)))
+    e._monitor_box_route(1.)
+    assert not e.cancel_requested and e.box_detour is not None
+    assert events[-1][1]['source'] == 'lidar_return' and events[-1][1]['ahead_m'] > 1.
+    e.box_detour[1].result(timeout=4.)
+    obs.passing_points = np.empty((0,2))
+    e._monitor_box_route(1.2)
+    assert not e.cancel_requested and e.box_detour is None and e.navigation_surface_path is original
+    obs.passing_points = np.array([[2.,0.]])
+    e._monitor_box_route(2.)
+    e.box_detour[1].result(timeout=4.)
+    e.scan_seen += .5
+    e._monitor_box_route(2.5)
+    assert e.action_cancel_reason == 'box_route_swap' and e.navigation_surface_path is original
+    assert e.box_route_job and e.box_route_job[2]
+    e._action_complete(False)
+    assert e.box_route_job and e.box_inspection.phase == 'approaching'
+    issued = []
+    monkeypatch.setattr(e, '_send_navigation', lambda goal, surface_path: issued.append(surface_path))
+    pose = (pose[0]+.07, pose[1], pose[2])
+    obs.passing_points = np.array([[1.93,0.]])
+    e.box_inspection.update_scan(pose, obs.passing_points)
+    e._dispatch_box_route(pose)
+    assert len(issued) == 1 and issued[0].poses[0][:2] == pytest.approx(pose[:2])
+    e.navigation_surface_path = issued[0]
+    e.action_kind = 'navigate'
+    obs.passing_points = np.array([[.4,0.]])
+    e._monitor_box_route(3.)
+    assert e.action_cancel_reason == 'box_path_blocked' and e.box_detour is None
+    assert events[-1][0] == 'braking_stop' and events[-1][1]['ahead_m'] <= .6
+
+@pytest.mark.parametrize('only_near_wall', [False, True])
+def test_old_box_queue_rechecks_chair_leg_wall_before_motion(runtime, tmp_path, only_near_wall):
+    from tb4_mission.box_inspection import BoxVisit, find_boxes
+    from test_box_inspection import add_perimeter_by_first_box, course
+
+    grid, corners = course()
+    add_perimeter_by_first_box(grid)
+    old_boxes = find_boxes(grid, corners, .55)
+    entries = [BoxVisit(box, (0., 0., 0.), 2.).report(i)
+               for i, box in enumerate(old_boxes[:1] if only_near_wall else old_boxes, 1)]
+    source = tmp_path/'old_lap'
+    source.mkdir()
+    wall = dict(loop_completed=True, corner_frame='map', detected_corners=corners, deferred_boxes=entries)
+    (source/'summary.json').write_text(json.dumps(dict(right_wall=wall)))
+    (source/'targets.csv').write_text('id,x,y\n42,8.,8.\n')
+    e, robot, _, _ = runtime(right_wall=True, straight_wall=True, inspect_boxes=True, resume_boxes=source)
+    msg = OccupancyGrid()
+    msg.header.frame_id = 'map'
+    msg.info.width, msg.info.height, msg.info.resolution = grid.width, grid.height, grid.resolution
+    msg.info.origin.position.x, msg.info.origin.position.y = grid.origin_x, grid.origin_y
+    msg.info.origin.orientation.z = math.sin(grid.origin_yaw/2)
+    msg.info.origin.orientation.w = math.cos(grid.origin_yaw/2)
+    cells = grid.data.reshape(grid.height, grid.width)
+    cells[[43, 53], 66] = 100
+    msg.data = cells.ravel().tolist()
+    e._map(msg)
+    assert [v.box.corner_indices for v in e.box_queue] == ([] if only_near_wall else [{4}])
+    assert e.wall_detected_corners[2]['inspection_filter'] == 'near_mapped_leg_wall'
+    assert e.phase == ('finished' if only_near_wall else 'waiting')
+    assert robot.accepted == 0 and not e.wall_motion_sent
+
+
+@pytest.mark.parametrize('blocked', [False, True])
+def test_resume_boxes_waits_for_localization_then_dispatches_from_current_pose(runtime, tmp_path, monkeypatch, blocked):
+    from std_srvs.srv import Empty
+    from geometry_msgs.msg import PoseWithCovarianceStamped
+
+    source = tmp_path/'previous'
+    source.mkdir()
+    entry = dict(vertices=[[1., 1.], [1.5, 1.], [1.5, 1.5], [1., 1.5]],
+                 corner_numbers=[1], faces=['viewed', 'pending', 'navigating', 'unobserved'],
+                 marker_ids=[], departure=[-30., -30., 0.], wall_distance_m=2.)
+    wall = dict(loop_completed=True, corner_frame='map', detected_corners=[], box_inspections=[entry])
+    (source/'summary.json').write_text(json.dumps(dict(right_wall=wall)))
+    (source/'targets.csv').write_text('id,x,y\n42,8.,8.\n')
+    e, robot, executor, _ = runtime(right_wall=True, straight_wall=True, inspect_boxes=True,
+                                    resume_boxes=source)
+    robot.perception_enabled = False
+    robot.right_wall_map = robot.fully_known = robot.right_wall_corner_map = robot.enabled = True
+    spin_until(executor, lambda: e.grid is not None and all(e.lifecycle_active))
+    assert e._start() == (False, 'waiting_for_initial_pose_in_saved_map')
+    assert robot.accepted == 0 and e.wall_loop_completed
+    assert e.box_queue[0].box.faces == ['viewed', 'pending', 'pending', 'pending']
+    pose = PoseWithCovarianceStamped()
+    pose.header.frame_id = 'map'
+    pose.header.stamp = robot.get_clock().now().to_msg()
+    pose.pose.pose.orientation.w = 1.
+    qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+    publisher = robot.create_publisher(PoseWithCovarianceStamped, 'amcl_pose', qos)
+    publisher.publish(pose)
+    spin_until(executor, lambda: e._readiness(time.monotonic())[0])
+    e.map_seen -= 60.
+    assert e._readiness(time.monotonic())[0]
+    if blocked:
+        monkeypatch.setattr(e, '_probe_clear', lambda *_: False)
+
+    def stationary_update(request, response):
+        assert not robot.wall_paths
+        pose.header.stamp = robot.get_clock().now().to_msg()
+        publisher.publish(pose)
+        return response
+
+    robot.create_service(Empty, 'request_nomotion_update', stationary_update)
+    start_when_ready(e, robot, executor)
+    spin_until(executor, lambda: bool(robot.wall_paths), timeout=15.)
+    assert e.box_visits[0].departure[:2] == pytest.approx((0., 0.), abs=.1)
+    assert any(v > 0. for v, _ in robot.wall_velocities) == (not blocked)
+    assert any(v < 0. for v, _ in robot.wall_velocities) == (not blocked)
+    assert e.probe_phase is None
+    assert e.wall_start is None and e.wall_travel == 0.
+    assert not e.perception_ready
+
+
+def test_box_arrival_hands_off_before_translation_watchdog(runtime, monkeypatch):
+    from action_msgs.msg import GoalStatus
+    from test_box_inspection import inspection
+    e, _, _, _ = runtime(right_wall=True, inspect_boxes=True)
+    e.grid, _, patrol = inspection()
+    e.box_inspection = patrol
+    goal = patrol.entry_goal(e.grid, e.grid.cell_to_world(25, 40), 0.)
+    e.phase, e.started, e.action_kind = 'running', time.monotonic(), 'navigate'
+    e.goal_handle = object()
+    pose = (goal.x+.06, goal.y, goal.yaw+1.)
+    monkeypatch.setattr(e, '_robot_pose', lambda: pose)
+    monkeypatch.setattr(e, '_readiness', lambda now: (True, 'ready'))
+    monkeypatch.setattr(e, '_request_cancel', lambda: None)
+    e._tick()
+    assert e.action_cancel_reason == 'box_camera_alignment'
+    assert patrol.phase == 'approaching' and not patrol.used
+    e.goal_handle = None
+    e.last_action_result = dict(status=GoalStatus.STATUS_CANCELED)
+    e._action_complete(False)
+    assert patrol.phase == 'observing' and not patrol.used
+    assert patrol.box.faces == ['pending']*4
+
+
+def test_box_tick_verifies_visible_faces_without_a_motion_goal(runtime, monkeypatch):
+    from types import SimpleNamespace
+    from nav_msgs.msg import Odometry
+    from tb4_mission.box_inspection import BoxVisit
+    from test_box_inspection import inspection
+    e, _, _, _ = runtime(right_wall=True, inspect_boxes=True)
+    e.grid, box, e.box_inspection = inspection()
+    view = e.box_inspection._candidate(1)
+    pose = (*view.xy, view.yaw)
+    e.box_visits.append(BoxVisit(box, pose, 2.))
+    e.wall_odom = Odometry()
+    monkeypatch.setattr(e, '_robot_pose', lambda: pose)
+    monkeypatch.setattr(e, '_wall_observation', lambda **kw: SimpleNamespace(passing_points=None))
+    e._box_tick(1.)
+    assert e.box_inspection.phase == 'observing' and e.box_view_job is None and e.box_route_job is None
+    e._box_tick(1.2)
+    arrived = e.box_inspection.arrived
+    for delta in (.1, .4, .8):
+        e.box_inspection.record_frame(e.grid, view.camera_xy, view.yaw+e.box_inspection.mount[2], arrived+delta)
+    assert [i for i, face in enumerate(box.faces) if face == 'viewed'] == sorted(view.sides)
+    assert not e.wall_motion_sent and e.goal_handle is None and e.pending_goal is None
+
+
+@pytest.mark.parametrize(('tf_delay', 'odom_delay', 'turn', 'allow', 'accepted'), [
+    (.02, .02, .15, True, True), (.02, .02, .15, False, False), (.12, .02, 0., True, False),
+    (.02, .20, 0., True, False), (.04, .02, 1.2, True, False),
+])
+def test_chair_scan_accepts_nearby_tf_only_with_subcell_motion(tf_delay, odom_delay, turn, allow, accepted):
+    from types import SimpleNamespace
+    from rclpy.time import Time
+    from tf2_ros import TransformException
+
+    scan = Time(seconds=10)
+    latest = TransformStamped()
+    latest.header.stamp = Time(nanoseconds=scan.nanoseconds-round(tf_delay*1e9)).to_msg()
+    latest.transform.translation.x = 1.
+    latest.transform.rotation.w = 1.
+    odom = Odometry()
+    odom.header.stamp = Time(nanoseconds=scan.nanoseconds-round(odom_delay*1e9)).to_msg()
+    odom.twist.twist.linear.x, odom.twist.twist.angular.z = .23, turn
+
+    def lookup(target, source, stamp):
+        if stamp.nanoseconds:
+            raise TransformException('scan is newer than the latest transform')
+        return latest
+
+    node = SimpleNamespace(p={'map_frame': 'map', 'base_frame': 'base_link'}, wall_odom=odom,
+                           tf=SimpleNamespace(lookup_transform=lookup), grid=SimpleNamespace(resolution=.05))
+    pose = Explorer._wall_scan_pose(node, scan, allow)
+    assert pose == ((1., 0., 0.) if accepted else None)

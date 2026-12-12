@@ -2,6 +2,7 @@
 import csv
 import math
 import json
+import os
 from pathlib import Path
 import time
 
@@ -16,6 +17,9 @@ from tf2_ros import Buffer, TransformException, TransformListener
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
+
+
+from .link_diagnostics import LinkRecorder
 
 
 class VelocityLogger(Node):
@@ -42,6 +46,10 @@ class VelocityLogger(Node):
         self.health_writer.writerow(['receive_unix_sec', 'kind', 'frame', 'source_frame',
                                      'stamp_sec', 'age_sec', 'x', 'y', 'z',
                                      'roll_rad', 'pitch_rad', 'yaw_rad', 'received_count', 'status'])
+        self.arrivals = (directory/'sensor_arrivals.csv').open('w', newline='')
+        self.arrival_writer = csv.writer(self.arrivals)
+        self.arrival_writer.writerow(['unix_sec', 'monotonic_sec', 'sensor', 'header_stamp_sec',
+                                      'header_age_sec', 'rmw_source_ns', 'rmw_received_ns'])
         self.sensor_latest = {}
         self.sensor_receive_times = {}
         self.safety_stream = (directory / 'robot_safety.csv').open('w', newline='')
@@ -70,31 +78,42 @@ class VelocityLogger(Node):
                 TwistStamped, topic, lambda msg, name=topic: self.record(msg, name),
                 qos_profile_sensor_data))
         self.subscribers.append(self.create_subscription(
-            Odometry, 'odom', lambda msg: self.record(msg, 'odom'), qos_profile_sensor_data))
-        self.subscribers.append(self.create_subscription(
             NavigationPath, 'plan', self.record_path, qos_profile_sensor_data))
-        self.subscribers.append(self.create_subscription(
-            LaserScan, self.get_parameter('scan_topic').value,
-            lambda msg: self.sensor_header(msg, 'scan'), qos_profile_sensor_data))
-        # Reuse the detector's camera reception; never receive a second full RGB stream.
-        self.subscribers.append(self.create_subscription(
-            Header, 'mission/camera_header', lambda header: self.record_header(header, 'image'),
-            qos_profile_sensor_data))
+        # Camera DDS timings here belong to the detector's lightweight header relay.
+        self.sensor_subscriptions = {
+            'odom': self.create_subscription(Odometry, 'odom',
+                lambda msg, info: self.record(msg, 'odom', info), qos_profile_sensor_data),
+            'scan': self.create_subscription(LaserScan, self.get_parameter('scan_topic').value,
+                lambda msg, info: self.record_header(msg.header, 'scan', info), qos_profile_sensor_data),
+            'image': self.create_subscription(Header, 'mission/camera_header',
+                lambda header, info: self.record_header(header, 'image', info), qos_profile_sensor_data),
+        }
+        self.last_health_tick = time.monotonic()
+        self.link = None
+        address = os.environ.get('ROBOT_IP')
+        if address and not self.get_parameter('use_sim_time').value:
+            try:
+                self.link = LinkRecorder(directory, address)
+            except ValueError:
+                self.get_logger().warning('Skipping robot link probe: ROBOT_IP is not an IP address')
         self.create_timer(1.0, self.record_health)
         self.create_timer(1.0, self.flush)
         self.flush()
         self.get_logger().info(f'Velocity trace: {directory / "velocity.csv"}')
         self.get_logger().info(f'Sensor and TF trace (1 Hz): {directory / "sensor_tf.csv"}')
 
-    def record(self, message, topic):
+    def record(self, message, topic, info=None):
         velocity = message.twist.twist if topic == 'odom' else message.twist
         stamp = message.header.stamp
         self.writer.writerow([time.time(), time.monotonic(), stamp.sec + stamp.nanosec * 1e-9,
                               topic, velocity.linear.x, velocity.angular.z])
         if topic == 'odom':
-            self.sensor_header(message, 'odom')
+            self.record_header(message.header, 'odom', info)
 
     def destroy_node(self):
+        if self.link is not None:
+            self.link.close()
+        self.arrivals.close()
         self.stream.close()
         self.path_stream.close()
         self.health_stream.close()
@@ -124,8 +143,13 @@ class VelocityLogger(Node):
     def sensor_header(self, message, key):
         self.record_header(message.header, key)
 
-    def record_header(self, header, key):
+    def record_header(self, header, key, info=None):
         received = time.monotonic()
+        stamp = header.stamp.sec + header.stamp.nanosec*1e-9
+        ros_now = self.get_clock().now().nanoseconds*1e-9
+        info = info or {}
+        self.arrival_writer.writerow([time.time(), received, key, stamp, ros_now-stamp if stamp else '',
+                                      info.get('source_timestamp') or '', info.get('received_timestamp') or ''])
         previous = self.sensor_receive_times.get(key)
         if previous is not None and received-previous >= .5:
             old_stamp = self.sensor_latest[key].stamp
@@ -156,6 +180,12 @@ class VelocityLogger(Node):
             self.health_writer.writerow([time.time(), key, header.frame_id if header else '', '',
                 stamp, now-stamp if stamp is not None else '', '', '', '', '', '', '',
                 self.sensor_counts.get(key, 0), 'received' if header else 'missing'])
+        received = time.monotonic()
+        self.safety_writer.writerow([time.time(), 'receiver_health', self.get_name(), json.dumps({
+            'monotonic_sec': received, 'logger_tick_gap_sec': round(received-self.last_health_tick, 3),
+            'matched_publishers': {key: sub.get_publisher_count() for key, sub in self.sensor_subscriptions.items()},
+        })])
+        self.last_health_tick = received
         scan = self.sensor_latest.get('scan')
         pairs = [(self.frames[1], self.frames[2]), (self.frames[0], self.frames[2])]
         if scan:
@@ -179,6 +209,7 @@ class VelocityLogger(Node):
         self.path_writer.writerow([time.time(), message.header.frame_id, len(positions), length, *ends])
 
     def flush(self):
+        self.arrivals.flush()
         self.stream.flush()
         self.path_stream.flush()
         self.health_stream.flush()

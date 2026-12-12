@@ -7,6 +7,26 @@ from pathlib import Path
 import tempfile
 
 
+def load_map_yaml(path):
+    """Read a Nav2 trinary map in ROS cell order (lowest map y first)."""
+    import numpy as np
+    import yaml
+    from PIL import Image
+    from .frontier import GridMap
+
+    path = Path(path)
+    meta = yaml.safe_load(path.read_text())
+    if meta.get('mode', 'trinary') != 'trinary':
+        raise ValueError('Only trinary occupancy maps are supported')
+    with Image.open(path.parent / meta['image']) as image:
+        pixels = np.asarray(image.convert('L'))[::-1] / 255.
+    probability = pixels if int(meta.get('negate', 0)) else 1.-pixels
+    data = np.where(probability > meta['occupied_thresh'], 100,
+                    np.where(probability < meta['free_thresh'], 0, -1)).astype(np.int8)
+    height, width = data.shape
+    return GridMap(width, height, float(meta['resolution']), *meta['origin'], data.ravel())
+
+
 def atomic_write(path, payload):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
