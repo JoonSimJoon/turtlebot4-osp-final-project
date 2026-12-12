@@ -71,6 +71,9 @@ def launch_setup(context):
     path_only = LaunchConfiguration('path_only', default='false').perform(context) == 'true'
     if path_only and not (simulated_base and straight_wall and not resume):
         raise ValueError('path_only requires a fresh simulated straight-wall mission')
+    survey_min_deg = int(LaunchConfiguration('survey_min_deg', default='45').perform(context))
+    if survey_min_deg not in (45, 65, 85, 105) or (not path_only and survey_min_deg != 45):
+        raise ValueError('custom survey_min_deg requires path_only and a supported angle')
     package = Path(get_package_share_directory('tb4_mission'))
     vendor = Path(get_package_share_directory('turtlebot4_navigation'))
     output = Path(value('output_dir')).expanduser().resolve()
@@ -225,7 +228,7 @@ def launch_setup(context):
                                         mapping_profile, target_profile,
                                         {'autostart': value('autostart') == 'true',
                                          'box_require_four_faces': simulated_base,
-                                         'path_only': path_only,
+                                         'path_only': path_only, 'survey_min_deg': survey_min_deg,
                                          'survey_wall_on_lap': simulated_base and straight_wall,
                                          'mapping_only': mapping_only,
                                          'visual_coverage': visual_coverage,
@@ -293,7 +296,7 @@ def generate_launch_description():
         'mode': 'explore', 'map': '', 'resume_boxes': '', 'restart_boxes': 'false', 'manual_pose': 'false', 'initial_pose': '',
         'output_dir': str(Path.home() / 'tb4-runs' / datetime.now().strftime('%Y%m%d-%H%M%S-%f')),
         'autostart': 'false', 'rviz': 'true', 'use_sim_time': 'false', 'marker_detection': 'false',
-        'mapping_only': 'false', 'camera_view': 'false', 'surface_view': 'false', 'simulated_base': 'false', 'path_only': 'false',
+        'mapping_only': 'false', 'camera_view': 'false', 'surface_view': 'false', 'simulated_base': 'false', 'path_only': 'false', 'survey_min_deg': '45',
         'visual_coverage': 'false', 'right_wall': 'false', 'straight_wall': 'false', 'approach_markers': 'false', 'target_count': '',
         'image_topic': 'oakd/rgb/preview/image_raw', 'camera_info_topic': 'oakd/rgb/preview/camera_info',
         'camera_calibration_scale': '1.0',

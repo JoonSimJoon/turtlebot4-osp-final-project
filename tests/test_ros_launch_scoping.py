@@ -280,7 +280,8 @@ def test_saved_world_starts_fresh_slam_and_routes_final_velocity(tmp_path, monke
             context.launch_configurations[action.name] = perform_substitutions(context, action.default_value)
     context.launch_configurations.update(mode='explore', straight_wall='true', output_dir=str(tmp_path),
                                          simulated_base=str(simulated).lower(), rviz='true',
-                                         path_only=str(path_only).lower())
+                                         path_only=str(path_only).lower(),
+                                         survey_min_deg='85' if path_only else '45')
     if path_only and not simulated:
         with pytest.raises(ValueError, match='path_only'):
             mission_launch.launch_setup(context)

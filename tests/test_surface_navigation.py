@@ -268,7 +268,10 @@ def test_side_survey_aims_across_the_corridor_and_requires_an_actual_frame_for_c
         k=[495., 0., 320., 0., 495., 240., 0., 0., 1.], d=[], distortion_model='plumb_bob'))
     angle = coverage.side_view_angle(grid, pose)
     assert angle is not None and not coverage.observed
+    assert coverage.side_view_angle(grid, pose, minimum_deg=85) == max(angle, math.radians(85))
+    assert coverage.side_view_angle(grid, pose, minimum_deg=105) == math.radians(105)
     coverage.observe(grid, pose[0], pose[1], -angle)
     assert coverage.observed
     coverage.observed.update(coverage.surface_patches(grid))
     assert coverage.side_view_angle(grid, pose) is None
+    assert coverage.side_view_angle(grid, pose, minimum_deg=85) is None

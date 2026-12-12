@@ -64,7 +64,7 @@ class Explorer(Node):
             'autostart': False, 'time_limit_sec': 600.0, 'target_count': 3, 'stop_on_target_count': True,
             'mapping_only': False, 'surface_view': False, 'visual_coverage': False, 'approach_markers': False,
             'right_wall': False, 'straight_wall': False, 'resume_boxes': '', 'restart_boxes': False,
-            'survey_wall_on_lap': False, 'path_only': False,
+            'survey_wall_on_lap': False, 'path_only': False, 'survey_min_deg': 45,
             'inspect_boxes_beside_wall': False, 'box_require_four_faces': False, 'box_wall_clearance_m': .55, 'box_wall_range_m': 8.,
             **{f'wall_{name}': value for name, value in wall_defaults.items()},
             'mapping_linear_speed': 0.20, 'mapping_angular_speed': 0.60,
@@ -1562,7 +1562,8 @@ class Explorer(Node):
                     or not observation.rotation_clear or observation.front_distance < 1.2):
                 return False
             self.next_side_view_distance = self.wall_travel+.25
-            angle = self.visual_coverage.side_view_angle(self.grid, pose)
+            angle = self.visual_coverage.side_view_angle(
+                self.grid, pose, minimum_deg=self.p.get('survey_min_deg', 45))
             if angle is None or not surface_path_clear(self.grid, [pose], self.p['robot_radius']):
                 return False
             view = CornerCameraView(yaw, angle, self.p['mapping_angular_speed'], now,

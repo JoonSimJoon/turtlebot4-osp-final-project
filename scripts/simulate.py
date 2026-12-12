@@ -56,9 +56,13 @@ def main():
     parser.add_argument('--start', nargs=3, type=float, metavar=('X','Y','YAW'), help='원본 지도 좌표 기준 출발 자세')
     parser.add_argument('--no-rviz', action='store_true', help='그래픽 창 없이 실행')
     parser.add_argument('--path-only', action='store_true', help='영상 렌더링·판독 없이 카메라 보정과 TF로 관측 추정')
+    parser.add_argument('--survey-min-deg', type=int, choices=(45, 65, 85, 105),
+                        help='경로 전용 실험의 최소 측면 회전각 (기본 45도)')
     parser.add_argument('--duration', type=float, help='지정한 초 뒤에 실험 종료 (시작 준비 시간 포함)')
     parser.add_argument('--output-root', type=Path, default=Path.home()/'tb4-sim-runs')
     args = parser.parse_args()
+    if args.survey_min_deg is not None and not args.path_only:
+        parser.error('--survey-min-deg requires --path-only')
     if args.duration is not None and not (math.isfinite(args.duration) and args.duration > 0):
         parser.error('--duration must be positive and finite')
     bundled = args.world in ('092909', None) and not args.latest
@@ -138,6 +142,7 @@ def main():
         if not bundled:
             parser.error('--path-only requires the calibrated 092909 scene')
         profile['path_only'] = 'true'
+        profile['survey_min_deg'] = str(args.survey_min_deg or 45)
     installed = Path(get_package_share_directory('tb4_mission'))/'launch/mission.launch.py'
     if 'simulated_base' not in installed.read_text():
         parser.error('시뮬레이션 런치 파일을 설치하려면 ./start.sh build 를 실행하세요.')

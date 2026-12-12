@@ -161,13 +161,14 @@ class VisualCoverage(SurfaceNavigation):
         return self._visible_patches(grid, x+c*camera_x-s*camera_y, y+s*camera_x+c*camera_y,
                                      yaw+camera_yaw, candidates=candidates)
 
-    def side_view_angle(self, grid, pose):
+    def side_view_angle(self, grid, pose, *, minimum_deg=45):
         """Choose a short rightward turn that brings new faces into reliable range."""
         if self.camera_signature is None:
             return None
         x, y, yaw = pose
         visible_ahead = self._robot_view(grid, x, y, yaw)
         best_angle, best_rate = None, 0.
+        # A larger sweep also observes intermediate headings on the way out.
         for degrees in (45, 65, 85, 105):
             angle = math.radians(degrees)
             hits = self._robot_view(grid, x, y, yaw-angle)
@@ -176,6 +177,9 @@ class VisualCoverage(SurfaceNavigation):
                 gain = sum(hits[patch] for patch in new)/(1.+2.*angle)
                 if gain > best_rate:
                     best_angle, best_rate = angle, gain
+        if best_angle is not None and best_angle < math.radians(minimum_deg):
+            # Clearance for in-place rotation is checked at every control tick.
+            best_angle = math.radians(minimum_deg)
         return best_angle
 
     def aim_at_recess(self, grid, x, y, heading, preferred, patches, rate, time_budget):
