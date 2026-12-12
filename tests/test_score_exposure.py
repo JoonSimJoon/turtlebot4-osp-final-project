@@ -46,3 +46,16 @@ def test_marker_must_fit_and_face_camera_and_have_clear_sight():
     assert not len(camera.times(1.5,1.,math.pi,.22))
     cells[18,24] = -1
     assert not len(camera.times(1.5,1.,math.pi,.22))
+
+
+def test_fixed_path_preview_preserves_position_and_resumes_after_larger_turn():
+    from score_exposure import preview_sweeps
+
+    trace = np.array([[0.,1.,1.,0.], [1.,1.,1.,-.75], [2.,1.,1.,0.], [3.,1.3,1.,0.]])
+    preview, seconds = preview_sweeps(trace, [(0., 45)], 85)
+    assert seconds == 2.4
+    assert np.all(np.diff(preview[:,0]) > 0)
+    assert np.allclose(preview[1:-2,1:3], (1., 1.))
+    assert min(preview[:,3]) == pytest.approx(-.75-math.radians(40))
+    assert preview[-1].tolist() == pytest.approx([5.4,1.3,1.,0.])
+    assert trace[-1,0] == 3.

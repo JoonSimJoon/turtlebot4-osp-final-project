@@ -132,19 +132,50 @@ def score(grid, trace, tags, sites, size=.22, native=False, limit=600.):
     return result
 
 
-def load_run(directory, native):
-    meta = json.loads((directory/'simulation.json').read_text())
-    if native and not meta.get('path_only'):
-        raise ValueError('--native needs a path-only sensor trace')
+def preview_sweeps(trace, turns, minimum_deg):
+    """Screen larger angles on fixed paths. No new SLAM, braking or control feedback."""
+    result = trace.copy()
+    extra = 0.
+    # Work backwards so indices and times for earlier turns stay unchanged.
+    for t, degrees in reversed(turns):
+        if degrees >= minimum_deg:
+            continue
+        window = np.flatnonzero((trace[:,0] >= t) & (trace[:,0] < t+5.))
+        if len(window) < 2:
+            continue
+        peak = window[np.argmin(np.unwrap(trace[window,3]))]
+        sweep = math.radians(minimum_deg-degrees)
+        steps = math.ceil(sweep/.6*10)
+        span = 2*steps/10
+        added = np.tile(trace[peak], (2*steps, 1))
+        ramp = np.linspace(0., sweep, steps+1)
+        added[:,3] -= np.r_[ramp[1:], ramp[-2::-1]]
+        added[:,0] += np.arange(1, 2*steps+1)/10
+        result[peak+1:,0] += span
+        result = np.insert(result, peak+1, added, axis=0)
+        extra += span
+    return result, round(extra, 1)
+
+
+def turn_log(directory):
     log = (directory/'console.log').read_text(errors='replace')
     start = re.search(r'\[([\d.]+)\] \[explorer\]: Mission started', log)
     if not start:
         raise ValueError(f'No mission start in {directory}')
+    pattern = r'\[([\d.]+)\] \[explorer\]: Right-wall camera survey: turn (\d+) degrees'
+    return float(start[1]), [(float(t)-float(start[1]), int(deg)) for t, deg in re.findall(pattern, log)]
+
+
+def load_run(directory, native):
+    meta = json.loads((directory/'simulation.json').read_text())
+    if native and not meta.get('path_only'):
+        raise ValueError('--native needs a path-only sensor trace')
+    start, _ = turn_log(directory)
     path = directory/('sim_view_samples.csv' if native else 'sim_ground_truth.csv')
     if not path.exists():
         path = path.with_suffix('.csv.gz')
     trace = np.loadtxt(path, delimiter=',', skiprows=1, ndmin=2)
-    trace[:,0] -= float(start[1])
+    trace[:,0] -= start
     end = json.loads((directory/'summary.json').read_text())['elapsed_sec']
     trace = trace[(trace[:,0]>=0) & (trace[:,0]<=end), :4]
     if native and (not np.all(np.isfinite(trace)) or np.any(np.diff(trace[:,0]) <= 0)):
@@ -159,11 +190,16 @@ def main():
     parser.add_argument('--history', action='store_true', help='also rescore the 14 archived paths')
     parser.add_argument('--native', action='store_true', help='use recorded simulation sensor ticks')
     parser.add_argument('--size', type=float, default=.22, help='hypothetical wall marker width (m)')
+    parser.add_argument('--preview-min-deg', type=int, choices=(65,85,105),
+                        help='screen larger turns on native 45-degree survey logs without driving')
     parser.add_argument('--output', type=Path, help='write detailed JSON')
     args = parser.parse_args()
     if not (args.runs or args.history) or (args.native and args.history) or not 0 < args.size <= 1:
         parser.error('provide run directories or --history, with a valid size; --history uses virtual samples')
+    if args.preview_min_deg and not args.native:
+        parser.error('--preview-min-deg requires --native and a path-only run')
     sites = list(side_sites(layers()[2]))
+    extra = {}
     runs = {}
     if args.history:
         html = (BUNDLED/'comparison/path-replay.html').read_text()
@@ -176,10 +212,19 @@ def main():
     for directory in args.runs:
         if directory.name in runs:
             parser.error(f'duplicate run name {directory.name}')
-        runs[directory.name] = load_run(directory, args.native)
+        grid, trace, tags = load_run(directory, args.native)
+        if args.preview_min_deg:
+            _, turns = turn_log(directory)
+            if not turns:
+                parser.error(f'No recorded camera turns in {directory}')
+            trace, extra[directory.name] = preview_sweeps(trace, turns, args.preview_min_deg)
+        runs[directory.name] = grid, trace, tags
     out = {}
     for name, run in runs.items():
         result = score(*run, sites, args.size, args.native)
+        if name in extra:
+            result.update(source='fixed_path_preview', minimum_deg=args.preview_min_deg, extra_s=extra[name])
+            print(f'PREVIEW {args.preview_min_deg} deg, +{extra[name]} s', end=' ')
         out[name] = result
         print(name, *(f"{label}={result[label]['at_3']}/{result[label]['total']}" for label in ('west','east')),
               'third_sec', {k:v['third_sec'] for k,v in result['markers'].items()})
