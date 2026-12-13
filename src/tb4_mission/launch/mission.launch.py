@@ -188,6 +188,9 @@ def launch_setup(context):
         if simulated_base:
             nav['collision_monitor']['ros__parameters']['cmd_vel_out_topic'] = '/tb4_sim/base_command'
             if simulated:
+                # The first SLAM transform can arrive after Nav2's 3 s
+                # activation timeout when multiple VM jobs are starting.
+                nav['global_costmap']['global_costmap']['ros__parameters']['initial_transform_timeout'] = 12.0
                 # Jazzy velocity_smoother uses a wall timer. The virtual simulator
                 # supplies its time-stepped ramp to the same collision monitor.
                 nav['collision_monitor']['ros__parameters']['cmd_vel_in_topic'] = '/tb4_sim/smoothed'

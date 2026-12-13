@@ -283,6 +283,7 @@ def test_saved_world_starts_fresh_slam_and_routes_final_velocity(
             context.launch_configurations[action.name] = perform_substitutions(context, action.default_value)
     context.launch_configurations.update(mode='explore', straight_wall='true', output_dir=str(tmp_path),
                                          simulated_base=str(simulated).lower(), rviz='true',
+                                         use_sim_time=str(path_only).lower(),
                                          path_only=str(path_only).lower(),
                                          survey_min_deg='85' if path_only else '45')
     if marker_mode:
@@ -310,7 +311,10 @@ def test_saved_world_starts_fresh_slam_and_routes_final_velocity(
     remaps = context.launch_configurations.get('ros_remaps', [])
     assert (('/map', '/karto_map') in remaps) == simulated
     assert (('/map_metadata', '/karto_map_metadata') in remaps) == simulated
-    nav = yaml.safe_load((config/'nav2.yaml').read_text())['collision_monitor']['ros__parameters']
+    params = yaml.safe_load((config/'nav2.yaml').read_text())
+    global_map = params['global_costmap']['global_costmap']['ros__parameters']
+    assert (global_map.get('initial_transform_timeout') == 12.) == (simulated and path_only)
+    nav = params['collision_monitor']['ros__parameters']
     assert nav['cmd_vel_out_topic'] == ('/tb4_sim/base_command' if simulated else 'cmd_vel')
     displays = yaml.safe_load((config/'mission.rviz').read_text())['Visualization Manager']['Displays']
     assert any(d.get('Topic', {}).get('Value') == '/tb4_sim/estimates' for d in displays) == simulated
