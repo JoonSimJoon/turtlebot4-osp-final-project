@@ -72,6 +72,14 @@ cd turtlebot4-osp-final-project
 ./start.sh analyze --sim-latest --no-replay
 ```
 
+## 벽과 다리를 고정하는 상자 위치 시험
+
+[상자만 옮긴 14회 주행 결과와 재생 방법](../simulation/092909/comparison/box-only/README.md)에서 지정 배치 4개와 무작위 배치 10개를 비교한다. `layout-moved.yaml`은 다리도 바뀌는 예전 실험이므로 이 비교에서 제외한다. 아래 명령은 기존 다리를 유지하며 상자 두 개를 새 자리로 옮긴다.
+
+```bash
+.venv/bin/python scripts/box_only.py close far --run results/092909/box-only-repeat
+```
+
 ## 장애물 배치 바꾸기
 
 Mac에서도 `--box1 X Y`와 `--box2 X Y`로 기준점 좌표를 미터 단위로 설정할 수 있다. 두 옵션은 독립적이며 기본 배치나 `--layout`에 덮어쓴다. 지정한 상자와 부착 마커만 움직이고 다른 물체, 벽, 출발 자세는 유지한다. 원본 파일은 유지하며 적용한 배치는 실행 폴더의 `world/layout.yaml`에 저장한다. 다음 예는 [상자 교환 배치](../simulation/092909/layout-swap.yaml)와 같다.

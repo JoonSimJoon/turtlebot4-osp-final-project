@@ -41,7 +41,7 @@ def archive(source, target):
     summary = json.loads((source/'summary.json').read_text())
     data = {k: summary[k] for k in ('elapsed_sec', 'reason', 'stop_confirmed', 'sensor_recovery_count')}
     data['right_wall'] = {k: summary['right_wall'].get(k, []) for k in
-                          ('box_inspections', 'queued_boxes', 'deferred_boxes')}
+                          ('box_inspections', 'queued_boxes', 'deferred_boxes', 'detected_corners')}
     (target/'summary.json').write_text(json.dumps(data, indent=2)+'\n')
     lines = (source/'console.log').read_text(errors='replace').splitlines()
     events = ('Mission started', 'Mission finished', 'Right-wall lap complete', 'Right-wall camera survey:',
@@ -74,6 +74,7 @@ def analyse(directory, name, coords, sites):
                post_lap_m=round(distance, 2) if lap is not None else None,
                iou=round(e['lap-map']['occupied_iou'], 5) if 'lap-map' in e else None, return_m=e.get('lap_return_distance_m'),
                west=west, east=east, walls_pct=round(100*(west+east)/sum(result[k]['total'] for k in ('west','east')), 1),
+               west_gap_m=result['west']['longest_gap_m'], east_gap_m=result['east']['longest_gap_m'],
                missed=boxes.count(None), extra=len(extra), blocked=e['blocked_simulation_steps'],
                reason=e['reason'], stopped=e['stop_confirmed'], decoded=len(e['marker_confirmed_sec']))
     for i, (box, (x, y)) in enumerate(zip(boxes, anchors), 1):
@@ -89,6 +90,8 @@ def analyse(directory, name, coords, sites):
         assert len(times) == result['markers'][key]['samples']
         row.update({key+'_'+level: count for level, count in counts.items()})
         row[key+'_samples'] = len(times)
+        row[key+'_third_sec'] = result['markers'][key]['third_sec']
+        row[key+'_within_2m_sec'] = result['markers'][key]['within_2m_sec']
         exposures[key] = np.searchsorted(trace[:, 0], times).tolist()
     return row, trace, after, extra, exposures
 
