@@ -289,6 +289,7 @@ def test_saved_world_starts_fresh_slam_and_routes_final_velocity(
     if marker_mode:
         context.launch_configurations.update(diagonal_tour='true', marker_cost='true',
                                              box_evidence=str(marker_mode == 'marker-look').lower(),
+                                             box_wall_fallback=str(marker_mode == 'marker-look').lower(),
                                              route_look=str(marker_mode == 'marker-look').lower(),
                                              marker_keep_near=str(marker_mode == 'marker-paired').lower())
     if path_only and not simulated:
@@ -296,6 +297,10 @@ def test_saved_world_starts_fresh_slam_and_routes_final_velocity(
             mission_launch.launch_setup(context)
         return
     if not path_only:
+        context.launch_configurations['box_wall_fallback'] = 'true'
+        with pytest.raises(ValueError, match='box_wall_fallback requires box_evidence'):
+            mission_launch.launch_setup(context)
+        context.launch_configurations['box_wall_fallback'] = 'false'
         context.launch_configurations['box_evidence'] = 'true'
         with pytest.raises(ValueError, match='box_evidence requires path_only'):
             mission_launch.launch_setup(context)

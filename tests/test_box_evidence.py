@@ -63,3 +63,28 @@ def test_footprint_can_bridge_abreast_sample_gap_but_respects_measured_wall_rang
     assert box.beside_wall(pose, wall, 8.) == 2.
     assert box.beside_wall(pose, wall, 1.9) is None
     assert box.beside_wall((1., 0., 0.), wall, 8.) is None
+
+
+def test_slam_distance_only_fills_missing_sample_with_two_separate_repeated_corners():
+    grid, corners = course()
+    for corner in corners:
+        corner['lidar_observations'] = 5
+    two, one = find_boxes(grid, corners, .55, box_evidence=True)
+    assert two.inspection_distance([], 8.) == (None, False)
+    gap, used = two.inspection_distance([], 8., wall_fallback=True)
+    assert used and .55 < gap < 3.
+    assert two.inspection_distance([], gap-.01, wall_fallback=True) == (None, False)
+    assert one.inspection_distance([], 8., wall_fallback=True) == (None, False)
+    x, y = two.vertices.mean(axis=0)
+    samples = [((x, y-1., 0.), WallLine(0., 1.))]
+    assert two.inspection_distance(samples, 8., wall_fallback=True) == (2., False)
+
+
+def test_no_wall_on_slam_map_cannot_supply_a_fallback():
+    grid, corners = course()
+    grid.data.reshape(grid.height, grid.width)[:30] = 0
+    for c in corners:
+        c['lidar_observations'] = 5
+    two = find_boxes(grid, corners, .55, box_evidence=True)[0]
+    assert two.multi_corner_support
+    assert two.inspection_distance([], 8., wall_fallback=True) == (None, False)

@@ -38,6 +38,7 @@ class Box:
     look_attempted: bool = False
     observed_from: list = field(default_factory=list)
     multi_corner_support: bool = False
+    mapped_wall_distance: float | None = None
 
     @property
     def stop_for_marker(self):
@@ -77,6 +78,14 @@ class Box:
         if abs(along) <= tolerance and 0. < wall_distance <= max_distance:
             return float(wall_distance)
         return None
+
+    def inspection_distance(self, samples, max_distance, *, wall_fallback=False):
+        gaps = (self.beside_wall(pose, wall, max_distance) for pose, wall in samples)
+        gap = min((d for d in gaps if d is not None), default=None)
+        if (gap is None and wall_fallback and self.multi_corner_support
+                and self.mapped_wall_distance is not None and 0. < self.mapped_wall_distance <= max_distance):
+            return self.mapped_wall_distance, True
+        return gap, False
 
     def face(self, index):
         a, b = self.vertices[index], self.vertices[(index+1) % 4]
@@ -185,6 +194,11 @@ def find_boxes(grid, corners, wall_gap, *, leg_gap=WallSettings.leg_gap_m, obser
             points = np.column_stack(grid.cell_to_world(xx[raw], yy[raw]))
             if not check_box_evidence(box, points, corners, grid.resolution):
                 continue
+            # Reuse the distance transform of long SLAM components. The
+            # virtual leg guides are not physical walls in this measurement.
+            col, row = grid.world_to_cell(*box.vertices.mean(axis=0))
+            if box.multi_corner_support and grid.inside(col, row) and walls.any():
+                box.mapped_wall_distance = float(clearance[row, col])
         boxes.append(box)
         for i in indices:
             corners[i]['inspection_filter'] = 'isolated_box'

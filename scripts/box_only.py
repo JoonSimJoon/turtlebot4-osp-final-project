@@ -89,11 +89,13 @@ def cases():
         return {r['name']: tuple(float(r[k]) for k in ('x1', 'y1', 'x2', 'y2')) for r in rows}
 
 
-def run(directory, coords, planner='marker', box_evidence=False):
+def run(directory, coords, planner='marker', box_evidence=False, wall_fallback=False):
     """Run a fresh mission with only box coordinates passed to the scene builder."""
     directory.mkdir(parents=True, exist_ok=False)
     subprocess.run(['./start.sh', 'simulate', '--fast', '--box-planner', planner, '--duration', '680',
-                    *(['--box-evidence'] if box_evidence else []), '--box1', *map(str, coords[:2]), '--box2', *map(str, coords[2:]),
+                    *(['--box-evidence'] if box_evidence else []),
+                    *(['--box-wall-fallback'] if wall_fallback else []),
+                    '--box1', *map(str, coords[:2]), '--box2', *map(str, coords[2:]),
                     '--output-root', str(directory)], cwd=ROOT, check=True)
     trial, = directory.glob('20*')
     check(coords, trial)
@@ -107,8 +109,11 @@ if __name__ == '__main__':
     parser.add_argument('names', nargs='*', help='실험 이름 목록. 생략하면 모든 배치 선택')
     parser.add_argument('--run', type=Path, metavar='DIR', help='새 결과 폴더에 주행 및 분석. 생략하면 배치만 검사')
     parser.add_argument('--box-evidence', action='store_true', help='인접한 두 변과 라이다 반복 관측 검증')
+    parser.add_argument('--box-wall-fallback', action='store_true', help='벽 주행 표본이 빠지면 SLAM 벽 거리 사용')
     parser.add_argument('--box-planner', choices=('marker', 'marker-look'), default='marker')
     args = parser.parse_args()
+    if args.box_wall_fallback and not args.box_evidence:
+        parser.error('--box-wall-fallback requires --box-evidence')
     options = cases()
     for name in args.names or options:
         if name not in options:
@@ -117,4 +122,4 @@ if __name__ == '__main__':
         a, b = check(coords)
         print(f'{name:10}  box-1 {a[0]:6.2f} {a[1]:6.2f}   box-2 {b[0]:6.2f} {b[1]:6.2f}', flush=True)
         if args.run:
-            run(args.run.expanduser().resolve()/name, coords, args.box_planner, args.box_evidence)
+            run(args.run.expanduser().resolve()/name, coords, args.box_planner, args.box_evidence, args.box_wall_fallback)
