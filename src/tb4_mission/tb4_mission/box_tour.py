@@ -62,7 +62,8 @@ def _choices(inspection, grid, pose, safe, reachable):
     return []
 
 
-def plan_tour(grid, pose, inspections, polygons, *, vertical_slope=None, miss_cost_sec=MISS_COST_SEC):
+def plan_tour(grid, pose, inspections, polygons, *, vertical_slope=None, miss_cost_sec=MISS_COST_SEC,
+              keep_near=True):
     """Return ordered (queue index, suggested views) and diagnostics. No live state writes."""
     if not inspections or len(inspections) > 8:
         return [], dict(reason='queue_size')
@@ -79,7 +80,7 @@ def plan_tour(grid, pose, inspections, polygons, *, vertical_slope=None, miss_co
         if vertical_slope is None:
             paths = _choices(inspection, grid, pose, safe, reachable)
         else:
-            paths, shortfalls = marker_choices(inspection, grid, safe, reachable, vertical_slope)
+            paths, shortfalls = marker_choices(inspection, grid, safe, reachable, vertical_slope, keep_near)
             losses.update(shortfalls)
         if paths:
             choices.append(paths)

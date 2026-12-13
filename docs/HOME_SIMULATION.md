@@ -63,7 +63,24 @@ cd turtlebot4-osp-final-project
 
 `./start.sh simulate --fast --box-planner diagonal --duration 680`은 우수법 이후 상자별 대각선 쌍과 방문 순서를 함께 고른다. `--layout simulation/092909/layout-legs.yaml`을 추가하면 작은 장애물 네 개를 상자 가까이 둔다. 기본값은 `greedy`다. 두 방식은 경로 전용 모드에서 비교한다. [세 배치의 동선과 시간, 마커 노출 결과](../simulation/092909/comparison/diagonal/README.md)를 참고한다.
 
+### 마커가 보이는 경로와 짧은 경로 비교
+
+`--box-planner marker`는 추정한 각 면에 가상 마커를 놓고 관측 가능성을 이동·회전·정차 시간과 함께 비교한다. `--box-planner marker-paired`는 가까운 후보까지 남기는 두 번째 실험이다. 우수법과 상자 검출 조건은 유지한다. 영상은 사용하지 않는다. [네 배치의 ROS 주행 결과와 동일 지도 비교](../simulation/092909/comparison/marker-cost/README.md)를 참고한다.
+
+```bash
+./start.sh simulate --fast --box-planner marker --duration 680
+./start.sh analyze --sim-latest --no-replay
+```
+
 ## 장애물 배치 바꾸기
+
+Mac에서도 `--box1 X Y`와 `--box2 X Y`로 기준점 좌표를 미터 단위로 설정할 수 있다. 두 옵션은 독립적이며 기본 배치나 `--layout`에 덮어쓴다. 지정한 상자와 부착 마커만 움직이고 다른 물체, 벽, 출발 자세는 유지한다. 원본 파일은 유지하며 적용한 배치는 실행 폴더의 `world/layout.yaml`에 저장한다. 다음 예는 [상자 교환 배치](../simulation/092909/layout-swap.yaml)와 같다.
+
+```bash
+./start.sh simulate --box1 -1.95161 6.93465 --box2 -4.80161 1.98465 --preview /tmp/swap.png
+./start.sh simulate --fast --box-planner marker --box1 -1.95161 6.93465 --box2 -4.80161 1.98465 --duration 680
+```
+
 
 지도 창에서 바로 옮기려면 다음 두 명령을 사용한다. 첫 실행은 기본 배치를 열고, 다음부터는 저장한 YAML을 연다.
 

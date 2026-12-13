@@ -130,3 +130,13 @@ def test_penalty_alone_changes_the_tour_with_identical_candidates():
     assert fast['cost_sec'] == fast['estimated_motion_sec'] + fast['stops']*STOP_COST_SEC
     # Switching the penalty on changes which of the two routes wins.
     assert clear['cost_sec'] < fast['cost_sec'] + 8*MISS_COST_SEC*(1-fast['estimated_face_quality'])
+
+
+def test_single_representative_keeps_a_smaller_search_space_with_the_same_face_constraints():
+    grid, pose, runs, polygons = make_scene()
+    plan, single = plan_tour(grid, pose, runs, polygons, vertical_slope=.4, keep_near=False)
+    _, paired = plan_tour(grid, pose, runs, polygons, vertical_slope=.4, keep_near=True)
+    assert len(plan) == 2
+    assert all(sorted(s for v in views for s in v.sides) == list(range(4)) for _, views in plan)
+    assert single['combinations'] < paired['combinations']
+    assert paired['cost_sec'] <= single['cost_sec']

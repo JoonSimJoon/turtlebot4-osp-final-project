@@ -74,7 +74,7 @@ def main():
     parser.add_argument('--start', nargs=3, type=float, metavar=('X','Y','YAW'), help='원본 지도 좌표 기준 출발 자세')
     parser.add_argument('--no-rviz', action='store_true', help='그래픽 창 없이 실행')
     parser.add_argument('--path-only', action='store_true', help='영상 렌더링·판독 없이 카메라 보정과 TF로 관측 추정')
-    parser.add_argument('--box-planner', choices=('greedy', 'diagonal', 'marker'), help='경로 전용 상자 방문 순서')
+    parser.add_argument('--box-planner', choices=('greedy', 'diagonal', 'marker', 'marker-paired'), help='경로 전용 상자 방문 순서')
     parser.add_argument('--survey-min-deg', type=int, choices=(45, 65, 85, 105),
                         help=f'경로 전용 실험의 최소 측면 회전각 (기본 {DEFAULT_PATH_SWEEP_DEG}도)')
     pace = parser.add_mutually_exclusive_group()
@@ -178,8 +178,9 @@ def main():
                    robot_radius=str(RecordedWorld.radius), max_linear_speed='0.23')
     if args.path_only:
         profile['path_only'] = 'true'
-        profile['diagonal_tour'] = str(args.box_planner in ('diagonal', 'marker')).lower()
-        profile['marker_cost'] = str(args.box_planner == 'marker').lower()
+        profile['diagonal_tour'] = str(args.box_planner in ('diagonal', 'marker', 'marker-paired')).lower()
+        profile['marker_cost'] = str(args.box_planner in ('marker', 'marker-paired')).lower()
+        profile['marker_keep_near'] = str(args.box_planner == 'marker-paired').lower()
         profile['survey_min_deg'] = str(args.survey_min_deg or DEFAULT_PATH_SWEEP_DEG)
     if virtual:
         profile['use_sim_time'] = 'true'
@@ -187,7 +188,7 @@ def main():
     launch_source = installed.read_text()
     if ('simulated_base' not in launch_source or (args.path_only and 'survey_min_deg' not in launch_source)
             or (args.path_only and 'diagonal_tour' not in launch_source)
-            or (args.box_planner == 'marker' and 'marker_cost' not in launch_source)
+            or (args.box_planner in ('marker', 'marker-paired') and 'marker_keep_near' not in launch_source)
             or (virtual and 'simulation_clock' not in launch_source)):
         parser.error('시뮬레이션 런치 파일을 설치하려면 ./start.sh build 를 실행하세요.')
     simulation = dict(world=str(world.relative_to(out) if bundled else world), start=start, domain=domain, clock='wall', duration=args.duration,

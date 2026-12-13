@@ -49,8 +49,8 @@ def face_quality(inspection, view, side, vertical_slope):
     return quality/3
 
 
-def marker_choices(inspection, grid, safe, reachable, vertical_slope):
-    """Keep both the nearest and the clearest pose per face set for route scoring."""
+def marker_choices(inspection, grid, safe, reachable, vertical_slope, keep_near):
+    """Optionally keep the nearest pose alongside the clearest pose per face set."""
     candidates = {}
 
     def consider(view):
@@ -78,7 +78,7 @@ def marker_choices(inspection, grid, safe, reachable, vertical_slope):
         clearest = max(group, key=lambda item: item[0])
         nearest = max(group, key=lambda item: (item[0][2], item[0][:2]))
         options[key] = []
-        for _, view, scores in (clearest, nearest):
+        for _, view, scores in ((clearest, nearest) if keep_near else (clearest,)):
             if id(view) not in losses:
                 options[key].append(view)
                 losses[id(view)] = sum(1.-q for q in scores)

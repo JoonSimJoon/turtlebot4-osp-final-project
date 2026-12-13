@@ -65,7 +65,8 @@ class Explorer(Node):
             'autostart': False, 'time_limit_sec': 600.0, 'target_count': 3, 'stop_on_target_count': True,
             'mapping_only': False, 'surface_view': False, 'visual_coverage': False, 'approach_markers': False,
             'right_wall': False, 'straight_wall': False, 'resume_boxes': '', 'restart_boxes': False,
-            'marker_cost': False, 'diagonal_tour': False, 'simulation_clock': False, 'survey_wall_on_lap': False, 'path_only': False, 'survey_min_deg': 45,
+            'marker_cost': False, 'marker_keep_near': False, 'diagonal_tour': False,
+            'simulation_clock': False, 'survey_wall_on_lap': False, 'path_only': False, 'survey_min_deg': 45,
             'inspect_boxes_beside_wall': False, 'box_require_four_faces': False, 'box_wall_clearance_m': .55, 'box_wall_range_m': 8.,
             **{f'wall_{name}': value for name, value in wall_defaults.items()},
             'mapping_linear_speed': 0.20, 'mapping_angular_speed': 0.60,
@@ -2034,8 +2035,9 @@ class Explorer(Node):
             if self.p.get('marker_cost') and self.visual_coverage.camera_signature:
                 _, height, k, _, _ = self.visual_coverage.camera_signature
                 slope = min(k[5], height-1-k[5])/k[4]
-            self.box_tour_job = self.planning_pool.submit(plan_tour, self.grid, pose, snapshots, polygons,
-                                                        vertical_slope=slope)
+            self.box_tour_job = self.planning_pool.submit(
+                plan_tour, self.grid, pose, snapshots, polygons,
+                vertical_slope=slope, keep_near=self.p.get('marker_keep_near', False))
             self.reason = 'planning_box_tour'
             return False
         if not self.box_tour_job.done():

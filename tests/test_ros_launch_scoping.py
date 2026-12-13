@@ -262,8 +262,11 @@ def test_surface_profile_adds_a_wave_controller_to_nav2(tmp_path, monkeypatch):
     assert nodes['marker_detector']['parameters'][-1]['verify_on_arrival'] is True
 
 
-@pytest.mark.parametrize('simulated,path_only', [(True, False), (False, False), (True, True), (False, True)])
-def test_saved_world_starts_fresh_slam_and_routes_final_velocity(tmp_path, monkeypatch, simulated, path_only):
+@pytest.mark.parametrize('simulated,path_only,marker_mode', [
+    (True, False, None), (False, False, None), (True, True, None), (False, True, None),
+    (True, True, 'marker'), (True, True, 'marker-paired')])
+def test_saved_world_starts_fresh_slam_and_routes_final_velocity(
+        tmp_path, monkeypatch, simulated, path_only, marker_mode):
     import yaml
     from launch import LaunchContext
     from launch.actions import GroupAction
@@ -282,6 +285,9 @@ def test_saved_world_starts_fresh_slam_and_routes_final_velocity(tmp_path, monke
                                          simulated_base=str(simulated).lower(), rviz='true',
                                          path_only=str(path_only).lower(),
                                          survey_min_deg='85' if path_only else '45')
+    if marker_mode:
+        context.launch_configurations.update(diagonal_tour='true', marker_cost='true',
+                                             marker_keep_near=str(marker_mode == 'marker-paired').lower())
     if path_only and not simulated:
         with pytest.raises(ValueError, match='path_only'):
             mission_launch.launch_setup(context)
