@@ -52,6 +52,7 @@ def face_quality(inspection, view, side, vertical_slope):
 def marker_choices(inspection, grid, safe, reachable, vertical_slope):
     """Choose a representative per visible face set, then all disjoint covers."""
     candidates = {}
+
     def consider(view):
         x, y = grid.world_to_cell(*view.xy)
         if not (grid.inside(x, y) and safe[y, x] and math.isfinite(reachable[y, x])
@@ -71,11 +72,11 @@ def marker_choices(inspection, grid, safe, reachable, vertical_slope):
     for view in inspection._face_views(faces):
         consider(view)
 
-    paths, penalties = [], {}
-    for rank, view, scores in candidates.values():
-        penalties[id(view)] = STOP_COST_SEC + MISS_COST_SEC*sum(1.-q for q in scores)
+    paths, losses = [], {}
+    for _, view, scores in candidates.values():
+        losses[id(view)] = sum(1.-q for q in scores)
     for n in (2, 3, 4):
         for keys in combinations(candidates, n):
             if sum(map(len, keys)) == 4 and set().union(*keys) == faces:
                 paths.extend(permutations(candidates[key][1] for key in keys))
-    return paths, penalties
+    return paths, losses

@@ -62,7 +62,7 @@ def _choices(inspection, grid, pose, safe, reachable):
     return []
 
 
-def plan_tour(grid, pose, inspections, polygons, *, vertical_slope=None):
+def plan_tour(grid, pose, inspections, polygons, *, vertical_slope=None, miss_cost_sec=MISS_COST_SEC):
     """Return ordered (queue index, suggested views) and diagnostics. No live state writes."""
     if not inspections or len(inspections) > 8:
         return [], dict(reason='queue_size')
@@ -74,13 +74,13 @@ def plan_tour(grid, pose, inspections, polygons, *, vertical_slope=None):
         return [], dict(reason='start_clearance')
     safe = obstacles.gap > obstacles.required + grid.resolution/2
     reachable = _distances(safe, start[::-1], grid.resolution)
-    choices, indices, penalties = [], [], {}
+    choices, indices, losses = [], [], {}
     for i, inspection in enumerate(inspections):
         if vertical_slope is None:
             paths = _choices(inspection, grid, pose, safe, reachable)
         else:
-            paths, charges = marker_choices(inspection, grid, safe, reachable, vertical_slope)
-            penalties.update(charges)
+            paths, shortfalls = marker_choices(inspection, grid, safe, reachable, vertical_slope)
+            losses.update(shortfalls)
         if paths:
             choices.append(paths)
             indices.append(i)
@@ -92,11 +92,12 @@ def plan_tour(grid, pose, inspections, polygons, *, vertical_slope=None):
     poses = [pose]
     nodes = {}
     charges = [0.]
+
     def node(view):
         if id(view) not in nodes:
             nodes[id(view)] = len(poses)
             poses.append((*view.xy, view.yaw))
-            charges.append(penalties.get(id(view), 0.))
+            charges.append(0. if vertical_slope is None else STOP_COST_SEC + miss_cost_sec*losses[id(view)])
         return nodes[id(view)]
 
     options = [[tuple(node(v) for v in seq) for seq in paths] for paths in choices]
@@ -116,8 +117,9 @@ def plan_tour(grid, pose, inspections, polygons, *, vertical_slope=None):
     info = {}
     if vertical_slope is not None:
         stops = sum(len(seq) for _, seq in plan)
+        loss = sum(losses[id(v)] for _, seq in plan for v in seq)
         info = dict(cost_sec=round(elapsed, 2), stops=stops,
-                    estimated_face_quality=round(1.-(extra-stops*STOP_COST_SEC)/(4*len(plan)*MISS_COST_SEC), 3))
+                    estimated_face_quality=round(1.-loss/(4*len(plan)), 3))
     return plan, dict(**info, estimated_motion_sec=round(elapsed-extra, 2),
                       combinations=math.factorial(len(choices))*math.prod(map(len, choices)),
                       order=[dict(queue_index=i, corners=[v.corner+1 if v.corner is not None else None for v in seq],

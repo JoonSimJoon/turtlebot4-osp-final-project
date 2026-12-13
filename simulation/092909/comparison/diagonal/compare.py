@@ -1,4 +1,4 @@
-"""Compare the six recorded missions, using truth only for offline metrics."""
+"""Compare recorded missions, using truth only for offline metrics."""
 import csv
 import json
 from pathlib import Path
@@ -75,10 +75,10 @@ def compare(directory, sites, ax, title, color):
     return row
 
 
-def main():
+def render(destination, modes, layouts, run_directory):
     plt.rcParams.update({'axes.unicode_minus':False, 'font.sans-serif':[
         'AppleGothic', 'Noto Sans CJK JP', 'NanumGothic', 'DejaVu Sans']})
-    fig, axes = plt.subplots(2, 3, figsize=(12, 10))
+    fig, axes = plt.subplots(2, len(layouts), figsize=(4*len(layouts), 10))
     fig.subplots_adjust(left=.03, right=.97, bottom=.05, top=.817, wspace=.08, hspace=.24)
     fig.text(.04, .95, '092909   |   우수법 이후 상자 조사 경로', fontsize=20, color='#172d45')
     fig.text(.04, .91, '화살표는 3.5초 간격의 카메라 방향   ·   노출 횟수는 임무 시작 후 600초까지 집계', fontsize=12, color='#405674')
@@ -88,15 +88,17 @@ def main():
                ncol=4, loc='upper left', bbox_to_anchor=(.025, .907), frameon=False, fontsize=11)
     rows = []
     sites = list(side_sites(layers()[2]))
-    for i, (mode, name, color) in enumerate([('greedy','기존','#225bc2'), ('diagonal','대각선','#7945ad')]):
-        for j, (layout, label) in enumerate([('default','기본'), ('moved','변경'), ('legs','책상 다리')]):
-            rows.append(compare(HERE/f'{mode}-{layout}', sites, axes[i,j], name+'   /   '+label, color))
-    with (HERE/'comparison.csv').open('w') as out:
+    for i, (mode, name, color) in enumerate(modes):
+        for j, (layout, label) in enumerate(layouts):
+            rows.append(compare(run_directory(mode, layout), sites, axes[i,j], name+'   /   '+label, color))
+    with (destination/'comparison.csv').open('w') as out:
         writer = csv.DictWriter(out, fieldnames=rows[0].keys(), lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)
-    fig.savefig(HERE/'routes.png', dpi=165)
+    fig.savefig(destination/'routes.png', dpi=165)
 
 
 if __name__ == '__main__':
-    main()
+    render(HERE, [('greedy','기존','#225bc2'), ('diagonal','대각선','#7945ad')],
+           [('default','기본'), ('moved','변경'), ('legs','책상 다리')],
+           lambda mode, layout: HERE/f'{mode}-{layout}')
