@@ -52,7 +52,7 @@ def archive(source, target):
     (target/'console.log').write_text(''.join(lines[i]+'\n' for i in sorted(set(keep+failures[:1]+failures[-1:]))))
 
 
-def analyse(directory, name, coords, sites, *, route_look=False):
+def analyse(directory, name, coords, sites, *, route_look=False, box_evidence=False, wall_fallback=False):
     anchors = check(coords, directory)
     e = json.loads((directory/'sim-evaluation.json').read_text())
     grid, trace, tags = load_run(directory, native=True)
@@ -60,6 +60,9 @@ def analyse(directory, name, coords, sites, *, route_look=False):
     p = meta['parameters']
     if (p.get('route_look', 'false') == 'true') != route_look:
         raise ValueError(f'{name}: wrong route look mode')
+    if ((p.get('box_evidence', 'false') == 'true') != box_evidence or
+            (p.get('box_wall_fallback', 'false') == 'true') != wall_fallback):
+        raise ValueError(f'{name}: wrong box evidence mode')
     if not (meta['speed'] == 'fast' and meta['duration'] == 680 and p['marker_cost'] == 'true'
             and p.get('marker_keep_near', 'false') == 'false' and p['diagonal_tour'] == 'true'):
         raise ValueError(f'{name}: mismatched planner')
@@ -169,13 +172,14 @@ def plot(trials, filename):
     plt.close(fig)
 
 
-def write_viewer(trials, path, *, root=HERE, title='관측 비용 v1', prior=None):
+def write_viewer(trials, path, *, root=HERE, title='관측 비용 v1', prior=None,
+                 prior_root=HERE, version='추가 관측'):
     """Embed only recorded poses, offline scores and occupied cells in the viewport."""
     payload = []
     records = [(trial, root, '') for trial in trials]
     if prior is not None:
         records = [item for old, new in zip(prior, trials, strict=True)
-                   for item in ((old, HERE, '기존'), (new, root, '추가 관측'))]
+                   for item in ((old, prior_root, '기존'), (new, root, version))]
     for (row, trace, _, extra, exposures), folder, version in records:
         directory = DEFAULT if row['name'] == 'default' else folder/row['name']
         grid, _, tags = load_run(directory, native=True)
