@@ -25,6 +25,8 @@ p{font-size:14px;color:#425d71;margin:10px 0 0}
 b{font-size:17px}
 #metrics{margin:12px 0}
 #legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin-top:15px}
+#looks:not(:empty){margin-top:12px;color:#7735a1;font-size:14px}
+#looks button{padding:5px 8px;margin-right:4px;color:inherit}
 @media(max-width:740px){main{margin:0;display:block}section{padding:20px}canvas{max-height:52vh;object-fit:contain}}
 </style>
 <main>
@@ -38,6 +40,7 @@ b{font-size:17px}
 <div class="row"><span id="time"></span><span id="phase"></span></div>
 <input id="seek" type="range" min="0" step="1" aria-label="시뮬레이션 시점">
 <div class="row"><button id="play">재생 ×10</button><button id="lap">상자 조사 시작</button><button id="end">마지막</button></div>
+<div id="looks"></div>
 </div>
 <div id="boxes"></div>
 <div id="legend"><span style="color:#587792">━ 우수법</span><span style="color:#007e75">━ 상자 조사</span>
@@ -96,7 +99,7 @@ function load(){
   for(let i=0;i<w*h;i++) if(cells[i>>3]&(1<<(i%8))) bg.fillRect(X(ox+i%w*res),Y(oy+(Math.floor(i/w)+1)*res),res*75+.55,res*75+.55);
   line(bg,0,+slider.max,'#dce5ec',4);
   if (r.name!=='default'){
-    const ref=data[0].row;
+    const ref=/*REFERENCE*/;
     bg.save();bg.setLineDash([8,6]);bg.strokeStyle='#63758a';bg.lineWidth=3;
     for(let j=1;j<=2;j++){
       bg.beginPath();bg.arc(X(ref['x'+j]),Y(ref['y'+j]),34,0,2*Math.PI);bg.stroke();
@@ -104,6 +107,19 @@ function load(){
     bg.restore();
   }
   by('metrics').textContent='양쪽 벽 '+r.walls_pct+'%　·　상자 누락 '+r.missed+'개　·　오검출 '+r.extra+'개';
+  const looks=by('looks');
+  looks.replaceChildren();
+  if(r.planned!==undefined){
+    looks.append('추가 관측 도달 '+r.reached+' / '+r.planned+'　');
+    for(const i of (r.look_indices||'').split(' ').filter(Boolean).map(Number)){
+      const btn=document.createElement('button');
+      btn.textContent=sec(i).toFixed(1)+'초';
+      btn.onclick=()=>jump(i);
+      looks.append(btn);
+      bg.beginPath();bg.arc(X(xAt(i)),Y(yAt(i)),21,0,2*Math.PI);
+      bg.strokeStyle='#8e42ae';bg.lineWidth=5;bg.stroke();
+    }
+  }
   by('boxes').replaceChildren();
   for(let j=1;j<=2;j++){
     const id=41+j, x=r['x'+j], y=r['y'+j], color=colors[j-1];

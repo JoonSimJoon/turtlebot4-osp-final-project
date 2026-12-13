@@ -45,18 +45,21 @@ def archive(source, target):
     (target/'summary.json').write_text(json.dumps(data, indent=2)+'\n')
     lines = (source/'console.log').read_text(errors='replace').splitlines()
     events = ('Mission started', 'Mission finished', 'Right-wall lap complete', 'Right-wall camera survey:',
-              'After lap: box', '"event": "diagonal_tour"', '"event": "selected_view"', 'No odom translation')
+              'After lap: box', '"event": "route_look"', '"event": "diagonal_tour"', '"event": "selected_view"',
+              '"event": "retry_before_dispatch"', 'No odom translation')
     keep = [i for i, line in enumerate(lines) if '[explorer]:' in line and any(e in line for e in events)]
     failures = [i for i, line in enumerate(lines) if '"event": "no_view_plan"' in line]
     (target/'console.log').write_text(''.join(lines[i]+'\n' for i in sorted(set(keep+failures[:1]+failures[-1:]))))
 
 
-def analyse(directory, name, coords, sites):
+def analyse(directory, name, coords, sites, *, route_look=False):
     anchors = check(coords, directory)
     e = json.loads((directory/'sim-evaluation.json').read_text())
     grid, trace, tags = load_run(directory, native=True)
     meta = json.loads((directory/'simulation.json').read_text())
     p = meta['parameters']
+    if (p.get('route_look', 'false') == 'true') != route_look:
+        raise ValueError(f'{name}: wrong route look mode')
     if not (meta['speed'] == 'fast' and meta['duration'] == 680 and p['marker_cost'] == 'true'
             and p.get('marker_keep_near', 'false') == 'false' and p['diagonal_tour'] == 'true'):
         raise ValueError(f'{name}: mismatched planner')
@@ -137,9 +140,10 @@ def draw(ax, trial, background, reference):
 
 
 def plot(trials, filename):
-    n = math.ceil(len(trials)/5)
+    cols = min(5, len(trials))
+    n = math.ceil(len(trials)/cols)
     height = 1.45+5.22*n
-    fig, axes = plt.subplots(n, 5, squeeze=False, figsize=(14.8, height))
+    fig, axes = plt.subplots(n, cols, squeeze=False, figsize=(14.8, height))
     fig.subplots_adjust(left=.018, right=.982, top=1-1.52/height, bottom=.89/height, wspace=.05, hspace=.40)
     fig.text(.03, 1-.39/height, '092909   |   고정 벽과 다리 92묶음을 유지한 상자 이동 실험',
              fontsize=18)
@@ -165,11 +169,15 @@ def plot(trials, filename):
     plt.close(fig)
 
 
-def write_viewer(trials, path):
+def write_viewer(trials, path, *, root=HERE, title='관측 비용 v1', prior=None):
     """Embed only recorded poses, offline scores and occupied cells in the viewport."""
     payload = []
-    for row, trace, _, extra, exposures in trials:
-        directory = DEFAULT if row['name'] == 'default' else HERE/row['name']
+    records = [(trial, root, '') for trial in trials]
+    if prior is not None:
+        records = [item for old, new in zip(prior, trials, strict=True)
+                   for item in ((old, HERE, '기존'), (new, root, '추가 관측'))]
+    for (row, trace, _, extra, exposures), folder, version in records:
+        directory = DEFAULT if row['name'] == 'default' else folder/row['name']
         grid, _, tags = load_run(directory, native=True)
         cells = grid.data.reshape(grid.height, grid.width)
         # One bit per occupied cell and four signed 16-bit values per 10 Hz sample.
@@ -177,14 +185,19 @@ def write_viewer(trials, path):
         pose = np.rint(trace*[10, 1000, 1000, 10000])
         if np.max(np.abs(pose)) > 32767:
             raise ValueError('Pose outside viewer range')
+        name = LABELS.get(row['name'], '무작위 '+row['name'][-2:])
         payload.append(dict(row=row, tags=tags, extra=extra, seen=exposures,
-                            label=LABELS.get(row['name'], '무작위 '+row['name'][-2:]),
+                            label=f'{name}　·　{version}' if version else name,
                             grid=[grid.width, grid.height, grid.resolution, grid.origin_x, grid.origin_y],
                             cells=base64.b64encode(packed).decode(),
                             trace=base64.b64encode(pose.astype('<i2')).decode()))
     w, _, k, _, _ = camera_calibration(BUNDLED, 640)
     angles = [math.atan((k[2] - (w-1)*edge)/k[0]) for edge in (.08, .92)]
     template = (HERE/'viewer.template.html').read_text().replace('/*ANGLES*/', json.dumps(angles))
+    objects = {obj['name']: obj for obj in scene_layout(BASE)['objects']}
+    reference = {f'{k}{i}': objects[box][k] for i, box in enumerate(BOXES, 1) for k in ('x', 'y')}
+    template = template.replace('/*REFERENCE*/', json.dumps(reference))
+    template = template.replace('관측 비용 v1', title)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(template.replace('/*TRIALS*/', json.dumps(payload, separators=(',', ':'), allow_nan=False)))
 
