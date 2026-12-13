@@ -1,0 +1,93 @@
+{
+  "wall_lap_complete": true,
+  "wall_lap_m": 49.01,
+  "blocked_simulation_steps": 0,
+  "mission_sec": 581.6,
+  "reason": "right_wall_loop_complete",
+  "stop_confirmed": true,
+  "wall_lap_sec": 434.6,
+  "lap_return_distance_m": 0.412,
+  "lap_return_heading_rad": 0.117,
+  "decoded_frames": {},
+  "marker_confirmed_sec": {},
+  "marker_within_2m_sec": {
+    "817": 0.3,
+    "42": 467.8,
+    "43": 522.8
+  },
+  "timing": {
+    "mission_wall_sec": 136.502,
+    "mission_sim_sec": 581.6,
+    "real_time_factor": 4.261
+  },
+  "observation_source": "geometry_only",
+  "fixed_wall_fov_patches": {
+    "observed": 165,
+    "partial": 175,
+    "unseen": 195
+  },
+  "lap-map": {
+    "known_fraction": 0.8941679016650684,
+    "occupied_iou": 0.23538622129436326,
+    "truth_known_cells": 91768
+  },
+  "map": {
+    "known_fraction": 0.8955845174788597,
+    "occupied_iou": 0.2385617509119333,
+    "truth_known_cells": 91768
+  },
+  "boxes": {
+    "box-1": {
+      "center_error_m": 0.012,
+      "estimated_center_map_m": [
+        -2.8118211854981983,
+        4.777596505448852
+      ],
+      "estimated_center_world_m": [
+        -2.8118211854982054,
+        4.777596505448852
+      ],
+      "viewed_faces": 4,
+      "faces": [
+        "viewed",
+        "viewed",
+        "viewed",
+        "viewed"
+      ]
+    },
+    "box-2": {
+      "center_error_m": 0.007,
+      "estimated_center_map_m": [
+        -5.644218736325426,
+        6.885546365961314
+      ],
+      "estimated_center_world_m": [
+        -5.644218736325433,
+        6.885546365961314
+      ],
+      "viewed_faces": 4,
+      "faces": [
+        "viewed",
+        "viewed",
+        "viewed",
+        "viewed"
+      ]
+    }
+  },
+  "unmatched_estimates_world_xy": [],
+  "markers": {
+    "817": {
+      "confirmed": false,
+      "error_m": null
+    },
+    "42": {
+      "confirmed": false,
+      "error_m": null
+    },
+    "43": {
+      "confirmed": false,
+      "error_m": null
+    }
+  },
+  "unexpected_marker_ids": []
+}

@@ -1,0 +1,52 @@
+{
+  "wall_lap_complete": false,
+  "wall_lap_m": 59.12,
+  "blocked_simulation_steps": 0,
+  "mission_sec": 677.2,
+  "reason": "operator_stop",
+  "stop_confirmed": true,
+  "wall_lap_sec": null,
+  "decoded_frames": {},
+  "marker_confirmed_sec": {},
+  "marker_within_2m_sec": {
+    "817": 0.3,
+    "42": 290.3,
+    "43": 488.8
+  },
+  "timing": {
+    "mission_wall_sec": 132.111,
+    "mission_sim_sec": 677.2,
+    "real_time_factor": 5.126
+  },
+  "observation_source": "geometry_only",
+  "fixed_wall_fov_patches": {
+    "observed": 156,
+    "partial": 175,
+    "unseen": 204
+  },
+  "map": {
+    "known_fraction": 0.8917487577369018,
+    "occupied_iou": 0.22754365784795566,
+    "truth_known_cells": 91768
+  },
+  "boxes": {
+    "box-1": null,
+    "box-2": null
+  },
+  "unmatched_estimates_world_xy": [],
+  "markers": {
+    "817": {
+      "confirmed": false,
+      "error_m": null
+    },
+    "42": {
+      "confirmed": false,
+      "error_m": null
+    },
+    "43": {
+      "confirmed": false,
+      "error_m": null
+    }
+  },
+  "unexpected_marker_ids": []
+}

@@ -1,0 +1,21 @@
+[INFO] [1797148722.377732921] [explorer]: Mission started; driving straight to a wall.
+[INFO] [1797148725.331515813] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797148730.790586734] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797148733.255738095] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797148757.408747225] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797148760.501512267] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797148763.446093023] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797148772.347451283] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797148775.284700589] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797148780.884820924] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797148804.736129532] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797148809.963444427] [explorer]: Right-wall lap complete. Queued 2 boxes.
+[INFO] [1797148811.873639297] [explorer]: Box route: {"event": "diagonal_tour", "action_token": 0, "cost_sec": 179.39, "stops": 5, "estimated_face_quality": 0.992, "model": "slam_tour", "poses": 28, "estimated_motion_sec": 153.64, "combinations": 99264, "order": [{"queue_index": 0, "corners": [3, null, null], "views": [[0.9121016481843375, 3.016871239513105, -2.6344944948877185], [-0.4868832038142855, 1.0609724454408653, 1.673002699211888], [-1.583734049587157, 2.546907278486196, -0.2783000046953738]]}, {"queue_index": 1, "corners": [2, 4], "views": [[-6.134408452104383, 3.399001787276111, 1.460139289736924], [-5.789152890951575, 6.656309127796081, -1.6814531571388538]]}], "local_only": []}
+[INFO] [1797148812.065362159] [explorer]: After lap: box 1, 3 planned stops.
+[INFO] [1797148812.065646748] [explorer]: Box route: {"event": "selected_view", "action_token": 0, "box": [-0.4941783112462588, 2.2356052315645343], "faces": [2, 3], "section": null, "missing_full_views": []}
+[INFO] [1797148818.398660306] [explorer]: Box route: {"event": "selected_view", "action_token": 1, "box": [-0.4941783112462588, 2.2356052315645343], "faces": [1], "section": null, "missing_full_views": []}
+[INFO] [1797148827.724849204] [explorer]: Box route: {"event": "selected_view", "action_token": 2, "box": [-0.4941783112462588, 2.2356052315645343], "faces": [4], "section": null, "missing_full_views": []}
+[INFO] [1797148832.748536333] [explorer]: After lap: box 2, 2 planned stops.
+[INFO] [1797148832.748812655] [explorer]: Box route: {"event": "selected_view", "action_token": 3, "box": [-5.961780502628937, 5.027655444067761], "faces": [1, 2], "section": null, "missing_full_views": []}
+[INFO] [1797148841.965866377] [explorer]: Box route: {"event": "selected_view", "action_token": 4, "box": [-5.961780502628937, 5.027655444067761], "faces": [3, 4], "section": null, "missing_full_views": []}
+[INFO] [1797148850.834458003] [explorer]: Mission finished: right_wall_loop_complete; output /tmp/tb4-sim.zGNjxEvpVh/output/20261213-165835-727888
