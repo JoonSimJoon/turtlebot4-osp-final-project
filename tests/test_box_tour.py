@@ -75,3 +75,43 @@ def test_disconnected_box_is_left_for_local_retry():
     plan, info = plan_tour(grid, pose, runs, polygons)
     assert [i for i, _ in plan] == [0]
     assert info['local_only'] == [1]
+
+
+def test_virtual_marker_needs_vertical_room_front_incidence_and_clear_view():
+    from tb4_mission.marker_view import face_quality
+
+    grid, _, runs, _ = make_scene()
+    inspection = runs[0]
+    mid, normal = inspection.box.face(0)
+    tangent = np.array([-normal[1], normal[0]])
+    for delta, expected in [(normal, 1.), (-normal, 0.), (2*normal, 0.),
+                            (.2*normal+tangent, 0.)]:
+        view = inspection._view_at(None, (0,), mid, mid+delta)
+        assert face_quality(inspection, view, 0, .4) == expected
+        assert face_quality(inspection, view, 0, .05) == 0.
+    view = inspection._view_at(None, (0,), mid, mid+normal)
+    assert inspection.view_visible(grid, view)
+    inspection.live_points = np.array([mid+.5*normal])
+    assert not inspection.view_visible(grid, view)
+
+
+def test_marker_cost_improves_expected_framing_without_marking_faces_seen():
+    from tb4_mission.marker_view import face_quality
+
+    grid, pose, runs, polygons = make_scene()
+    runs[0].box.marker_ids.add(23)
+    baseline, _ = plan_tour(grid, pose, runs, polygons)
+    plan, info = plan_tour(grid, pose, runs, polygons, vertical_slope=.4)
+
+    def quality(path):
+        return np.mean([face_quality(runs[i], v, s, .4)
+                        for i, views in path for v in views for s in v.sides])
+
+    assert len(plan) == 2
+    assert quality(plan) > quality(baseline)
+    assert info['estimated_face_quality'] == round(quality(plan), 3)
+    assert info['cost_sec'] > info['estimated_motion_sec']
+    for i, views in plan:
+        assert sorted(s for v in views for s in v.sides) == list(range(4))
+        assert all(runs[i].view_visible(grid, v) for v in views)
+        assert runs[i].box.faces == ['pending']*4

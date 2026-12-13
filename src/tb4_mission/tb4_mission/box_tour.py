@@ -5,6 +5,7 @@ import math
 import numpy as np
 
 from .box_route import BoxRouteGrid
+from .marker_view import marker_choices, STOP_COST_SEC, MISS_COST_SEC
 from .fast_frontier import _distances
 
 
@@ -61,7 +62,7 @@ def _choices(inspection, grid, pose, safe, reachable):
     return []
 
 
-def plan_tour(grid, pose, inspections, polygons):
+def plan_tour(grid, pose, inspections, polygons, *, vertical_slope=None):
     """Return ordered (queue index, suggested views) and diagnostics. No live state writes."""
     if not inspections or len(inspections) > 8:
         return [], dict(reason='queue_size')
@@ -73,9 +74,13 @@ def plan_tour(grid, pose, inspections, polygons):
         return [], dict(reason='start_clearance')
     safe = obstacles.gap > obstacles.required + grid.resolution/2
     reachable = _distances(safe, start[::-1], grid.resolution)
-    choices, indices = [], []
+    choices, indices, penalties = [], [], {}
     for i, inspection in enumerate(inspections):
-        paths = _choices(inspection, grid, pose, safe, reachable)
+        if vertical_slope is None:
+            paths = _choices(inspection, grid, pose, safe, reachable)
+        else:
+            paths, charges = marker_choices(inspection, grid, safe, reachable, vertical_slope)
+            penalties.update(charges)
         if paths:
             choices.append(paths)
             indices.append(i)
@@ -86,10 +91,12 @@ def plan_tour(grid, pose, inspections, polygons):
     # pairwise cost matrix has been filled.
     poses = [pose]
     nodes = {}
+    charges = [0.]
     def node(view):
         if id(view) not in nodes:
             nodes[id(view)] = len(poses)
             poses.append((*view.xy, view.yaw))
+            charges.append(penalties.get(id(view), 0.))
         return nodes[id(view)]
 
     options = [[tuple(node(v) for v in seq) for seq in paths] for paths in choices]
@@ -101,11 +108,17 @@ def plan_tour(grid, pose, inspections, polygons):
             direction = math.atan2(v-y, u-x)
             turn = abs(math.remainder(direction-yaw, math.tau)) + abs(math.remainder(heading-direction, math.tau))
             seconds[i, j] = distances[cells[j]]/.23 + turn/.60
-    elapsed, order = best_order(options, lambda i, j: seconds[i, j])
+    elapsed, order = best_order(options, lambda i, j: seconds[i, j]+charges[j])
     if not order:
         return [], dict(reason='disconnected')
     plan = [(indices[i], choices[i][k]) for i, k in order]
-    return plan, dict(estimated_motion_sec=round(elapsed, 2),
+    extra = sum(charges[j] for i, k in order for j in options[i][k])
+    info = {}
+    if vertical_slope is not None:
+        stops = sum(len(seq) for _, seq in plan)
+        info = dict(cost_sec=round(elapsed, 2), stops=stops,
+                    estimated_face_quality=round(1.-(extra-stops*STOP_COST_SEC)/(4*len(plan)*MISS_COST_SEC), 3))
+    return plan, dict(**info, estimated_motion_sec=round(elapsed-extra, 2),
                       combinations=math.factorial(len(choices))*math.prod(map(len, choices)),
                       order=[dict(queue_index=i, corners=[v.corner+1 if v.corner is not None else None for v in seq],
                                   views=[[float(v.xy[0]), float(v.xy[1]), v.yaw] for v in seq])

@@ -1,0 +1,81 @@
+"""Score potential printed markers on SLAM-estimated faces, without tag locations."""
+from itertools import combinations, permutations
+import math
+
+import numpy as np
+
+# A 22 cm code and its white border, as in the team's virtual wall test.
+PAPER_HALF_M = .22 * 9 / 14
+MISS_COST_SEC = 12.
+STOP_COST_SEC = 5.
+
+
+def face_quality(inspection, view, side, vertical_slope):
+    """Expected usable fraction of three possible sites on a fully visible face.
+
+    Call only after the full face passes the live LiDAR and SLAM ray tests.
+    Assume print centre at camera height. Taper the score close to cutoff
+    angles to allow for heading error on arrival.
+    """
+    box = inspection.box
+    mid, normal = box.face(side)
+    edge = box.vertices[(side+1) % 4]-box.vertices[side]
+    width = float(np.linalg.norm(edge))
+    slack = width/2-PAPER_HALF_M
+    if slack < 0:
+        return 0.
+    tangent = edge/width
+    axis = view.yaw+inspection.mount[2]
+    forward = np.array([math.cos(axis), math.sin(axis)])
+    low, high = inspection.fov
+    quality = 0.
+    for shift in (-.55*slack, 0., .55*slack):
+        ray = mid+shift*tangent-view.camera_xy
+        distance = float(np.linalg.norm(ray))
+        if not 0. < distance <= 1.8:
+            continue
+        cosine = float(-ray @ normal)/distance
+        if cosine < .5:
+            continue
+        margin = math.radians(60)-math.acos(min(1., cosine))
+        for end in (ray-PAPER_HALF_M*tangent, ray+PAPER_HALF_M*tangent):
+            angle = math.remainder(math.atan2(end[1], end[0])-axis, math.tau)
+            depth = float(end @ forward)
+            if depth*vertical_slope < PAPER_HALF_M:
+                margin = 0.
+                break
+            margin = min(margin, angle-low, high-angle)
+        quality += max(0., min(1., margin/math.radians(3)))
+    return quality/3
+
+
+def marker_choices(inspection, grid, safe, reachable, vertical_slope):
+    """Choose a representative per visible face set, then all disjoint covers."""
+    candidates = {}
+    def consider(view):
+        x, y = grid.world_to_cell(*view.xy)
+        if not (grid.inside(x, y) and safe[y, x] and math.isfinite(reachable[y, x])
+                and inspection._pose_clear(grid, view) and inspection.view_visible(grid, view)):
+            return
+        scores = [face_quality(inspection, view, s, vertical_slope) for s in view.sides]
+        # Equal-quality candidates prefer the smaller offset from the box.
+        rank = (sum(scores), min(scores), -math.dist(view.camera_xy, view.target))
+        key = tuple(sorted(view.sides))
+        if key not in candidates or rank > candidates[key][0]:
+            candidates[key] = rank, view, scores
+
+    faces = set(range(4))
+    offsets = [(angle, extra) for angle in (0., -.16, .16) for extra in (0., .15, .30, .45)]
+    for view in inspection._corner_views(grid, faces, offsets, shifted=True):
+        consider(view)
+    for view in inspection._face_views(faces):
+        consider(view)
+
+    paths, penalties = [], {}
+    for rank, view, scores in candidates.values():
+        penalties[id(view)] = STOP_COST_SEC + MISS_COST_SEC*sum(1.-q for q in scores)
+    for n in (2, 3, 4):
+        for keys in combinations(candidates, n):
+            if sum(map(len, keys)) == 4 and set().union(*keys) == faces:
+                paths.extend(permutations(candidates[key][1] for key in keys))
+    return paths, penalties
