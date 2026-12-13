@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>092909 · 상자 이동 실험</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f0f4f7;color:#162e43;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1050px;margin:24px auto;display:grid;grid-template-columns:46% 54%;background:white;border:1px solid #dbe4eb}
+canvas{display:block;width:100%;align-self:center}
+section{padding:26px 32px}
+h1{font-size:26px;margin:3px 0 16px;letter-spacing:-.8px}
+small{color:#51687e;font-size:14px}
+select,button{padding:9px 12px;border:1px solid #c6d4de;border-radius:7px;font:inherit;font-size:15px;color:#163b5a;background:white;cursor:pointer}
+button:enabled:hover,select:hover{background:#e8f4ff}button:disabled{opacity:.55;cursor:default}
+select{width:100%;font-weight:600}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.controls{margin-top:18px;background:#f3f7fa;padding:16px;border-radius:10px}
+input{width:100%;margin:16px 0;accent-color:#008377}
+#time{font-size:19px;font-weight:600}
+#play{background:#007b71;color:#fff;border:none}
+article{padding:16px 0;border-bottom:1px solid #e0e9ef}
+article .row{margin-top:6px}
+p{font-size:14px;color:#425d71;margin:10px 0 0}
+b{font-size:17px}
+#metrics{margin:12px 0}
+#legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin-top:15px}
+@media(max-width:740px){main{margin:0;display:block}section{padding:20px}canvas{max-height:52vh;object-fit:contain}}
+</style>
+<main>
+<canvas id="map" width="960" height="1520" aria-label="실제 주행 궤적과 카메라 방향"></canvas>
+<section>
+<small>092909　/　ROS 2 Jazzy　/　관측 비용 v1</small>
+<h1>상자 위치에 따른 주행 경로</h1>
+<select id="trial" aria-label="배치 선택"></select>
+<div id="metrics"></div>
+<div class="controls">
+<div class="row"><span id="time"></span><span id="phase"></span></div>
+<input id="seek" type="range" min="0" step="1" aria-label="시뮬레이션 시점">
+<div class="row"><button id="play">재생 ×10</button><button id="lap">상자 조사 시작</button><button id="end">마지막</button></div>
+</div>
+<div id="boxes"></div>
+<div id="legend"><span style="color:#587792">━ 우수법</span><span style="color:#007e75">━ 상자 조사</span>
+<span style="color:#ae2357">✕ 오검출</span><span>● 마커 위치</span><span>◌ 기존 자리</span></div>
+<p>노란 부채꼴은 거리 1.8 m 안의 수평 화각입니다. 예상 노출은 600초까지 시야에 여백을 포함한 마커 전체가 들어오고 입사각과 가림 조건을 통과한 횟수입니다. 영상 판독은 껐습니다.</p>
+<p>벽과 다리 92묶음은 모든 배치에서 같습니다. 원은 평가용 상자 위치, 면 수는 종료 시점의 확인 결과입니다. 마커 번호 버튼을 누르면 첫 유효 노출 시점으로 이동합니다.</p>
+</section>
+</main>
+<script>
+const data=/*TRIALS*/;
+const [leftAngle,rightAngle]=/*ANGLES*/;
+const by=id=>document.getElementById(id), canvas=by('map'), ctx=canvas.getContext('2d');
+const slider=by('seek'), select=by('trial'), colors=['#195dcc','#c65205'];
+const X=x=>(x+9.6)*75, Y=y=>(14.2-y)*75;
+let current, poses, layer, clock, split;
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const sec=i=>poses[i*4]/10, xAt=i=>poses[i*4+1]/1000, yAt=i=>poses[i*4+2]/1000;
+function line(c,from,to,color,width){
+  c.beginPath();
+  for(let i=from;i<=to;i++) c.lineTo(X(xAt(i)),Y(yAt(i)));
+  c.lineWidth=width;c.strokeStyle=color;c.stroke();
+}
+function dot(c,x,y,r,color){
+  c.fillStyle=color;c.beginPath();c.arc(X(x),Y(y),r,0,2*Math.PI);c.fill();
+}
+function render(){
+  const i=Number(slider.value), x=xAt(i), y=yAt(i), a=poses[i*4+3]/10000;
+  ctx.drawImage(layer,0,0);
+  line(ctx,0,Math.min(i,split),'#7690a7',5);
+  if(i>=split) line(ctx,split,i,'#008679',6);
+  const u=X(x+.08*Math.cos(a)),v=Y(y+.08*Math.sin(a));
+  ctx.beginPath();ctx.moveTo(u,v);ctx.arc(u,v,135,-a-leftAngle,-a-rightAngle);ctx.closePath();
+  ctx.fillStyle='#f9c23880';ctx.fill();ctx.strokeStyle='#bc7b00';ctx.lineWidth=2;ctx.stroke();
+  dot(ctx,x,y,16,'#062a49');
+  ctx.beginPath();ctx.moveTo(X(x),Y(y));ctx.lineTo(X(x)+38*Math.cos(a),Y(y)-38*Math.sin(a));
+  ctx.strokeStyle='#082d48';ctx.lineWidth=7;ctx.stroke();
+  for(let j=1;j<=2;j++){
+    const id=41+j, seen=current.seen[id], visible=seen.includes(i);
+    const t=current.tags.find(m=>m.id===id);
+    dot(ctx,t.x,t.y,visible?15:9,'white');dot(ctx,t.x,t.y,visible?11:6,visible?'#00ac64':'#0d2438');
+    by('count'+j).textContent='예상 노출 '+seen.filter(k=>k<=i).length+' / '+seen.length+'회';
+  }
+  by('time').textContent=sec(i).toFixed(1)+' / '+current.row.end_sec.toFixed(1)+'초';
+  by('phase').textContent=i===+slider.max?(current.row.completed?'주행 완료':'중단'):i<split?'우수법':'상자 조사';
+}
+function pause(){clearInterval(clock);clock=null;by('play').textContent='재생 ×10'}
+function jump(i){pause();slider.value=i;render()}
+function load(){
+  current=data[select.selectedIndex];const r=current.row;
+  poses=new Int16Array(bytes(current.trace).buffer);slider.max=poses.length/4-1;
+  split=0;while(split<=+slider.max && (r.lap_sec===null||sec(split)<r.lap_sec))split++;
+  by('lap').disabled=split>+slider.max;
+  layer=document.createElement('canvas');layer.width=canvas.width;layer.height=canvas.height;
+  const bg=layer.getContext('2d'), [w,h,res,ox,oy]=current.grid, cells=bytes(current.cells);
+  bg.fillStyle='#f6f9fc';bg.fillRect(0,0,layer.width,layer.height);bg.fillStyle='#53687c';
+  for(let i=0;i<w*h;i++) if(cells[i>>3]&(1<<(i%8))) bg.fillRect(X(ox+i%w*res),Y(oy+(Math.floor(i/w)+1)*res),res*75+.55,res*75+.55);
+  line(bg,0,+slider.max,'#dce5ec',4);
+  if (r.name!=='default'){
+    const ref=data[0].row;
+    bg.save();bg.setLineDash([8,6]);bg.strokeStyle='#63758a';bg.lineWidth=3;
+    for(let j=1;j<=2;j++){
+      bg.beginPath();bg.arc(X(ref['x'+j]),Y(ref['y'+j]),34,0,2*Math.PI);bg.stroke();
+    }
+    bg.restore();
+  }
+  by('metrics').textContent='양쪽 벽 '+r.walls_pct+'%　·　상자 누락 '+r.missed+'개　·　오검출 '+r.extra+'개';
+  by('boxes').replaceChildren();
+  for(let j=1;j<=2;j++){
+    const id=41+j, x=r['x'+j], y=r['y'+j], color=colors[j-1];
+    dot(bg,x,y,24,'white');dot(bg,x,y,21,color);
+    bg.textAlign='center';bg.textBaseline='middle';bg.font='bold 26px system-ui';bg.fillStyle='white';bg.fillText(j,X(x),Y(y));
+    const el=document.createElement('article'), key=current.seen[id];
+    const faces=r['error'+j+'_m']===null?'상자 누락':r['faces'+j]+'/4면 확인';
+    el.innerHTML='<div class="row"><b style="color:'+color+'">상자 '+j+'　'+faces+'</b><small>('+x.toFixed(2)+', '+y.toFixed(2)+') m</small></div><div class="row"><span id="count'+j+'"></span><button>ID '+id+' 첫 노출</button></div>';
+    const btn=el.querySelector('button');btn.disabled=!key.length;btn.onclick=()=>jump(key[0]);by('boxes').append(el);
+  }
+  bg.font='bold 40px system-ui';bg.fillStyle='#b41a51';
+  for(const [x,y] of current.extra)bg.fillText('×',X(x),Y(y));
+  jump(+slider.max);
+}
+for(const [i,t] of data.entries())select.add(new Option(t.label+'　·　'+t.row.end_sec.toFixed(1)+'초'+(t.row.completed?'':'　중단'),i));
+select.onchange=load;slider.oninput=()=>jump(+slider.value);
+by('end').onclick=()=>jump(+slider.max);by('lap').onclick=()=>jump(split);
+by('play').onclick=()=>{
+  if(clock)return pause();
+  if(+slider.value===+slider.max)slider.value=0;
+  by('play').textContent='일시 정지';
+  clock=setInterval(()=>{slider.value=+slider.value+4;render();if(+slider.value>=+slider.max)pause()},40);
+};
+load();
+</script>
+</html>
