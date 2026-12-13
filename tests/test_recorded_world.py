@@ -206,6 +206,9 @@ def test_simulated_mission_times_exclude_camera_warmup_and_check_actual_return(t
     result = mission_evidence(tmp_path, {'elapsed_sec': 5}, log, trace, [{'id': 42, 'x': 4, 'y': 0}])
     assert result['wall_lap_sec'] == 4
     assert result['lap_return_distance_m'] == .2 and result['lap_return_heading_rad'] == .1
+    reference = log[:2] + [(12., 'Right-wall lap reference: odom (2, 0), yaw 0.')] + log[2:]
+    delayed = mission_evidence(tmp_path, {'elapsed_sec': 5}, reference, trace, [])
+    assert delayed['lap_return_distance_m'] == .8
     assert result['decoded_frames'] == {'42': 1, '43': 1}
     assert result['marker_confirmed_sec'] == {'42': 2}
     assert result['marker_within_2m_sec'] == {'42': 2}

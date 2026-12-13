@@ -283,6 +283,19 @@ class BoxView:
         return (*self.camera_xy.round(3), round(self.yaw, 2), self.section)
 
 
+def projected_scan(pose, points, leg_boundary):
+    c, s = math.cos(pose[2]), math.sin(pose[2])
+    rotation = np.array([[c, s], [-s, c]])
+    live = (np.empty((0, 2)) if points is None else
+            np.asarray(points).reshape(-1, 2) @ rotation + pose[:2])
+    routes = live
+    if leg_boundary:
+        links = [np.linspace(edge.start, edge.end, 1+max(1, math.ceil(math.dist(edge.start, edge.end)/.025)))
+                 for edge in leg_boundary]
+        routes = np.vstack((live, np.vstack(links) @ rotation + pose[:2]))
+    return live, routes
+
+
 class BoxInspection:
     """Visit reachable viewpoints until the marker or all four faces are verified."""
 
@@ -311,15 +324,7 @@ class BoxInspection:
         self.view_progress_time = None
 
     def update_scan(self, pose, points, leg_boundary=()):
-        c, s = math.cos(pose[2]), math.sin(pose[2])
-        rotation = np.array([[c, s], [-s, c]])
-        self.live_points = (np.empty((0, 2)) if points is None else
-                            np.asarray(points).reshape(-1, 2) @ rotation + pose[:2])
-        self.route_points = self.live_points
-        if leg_boundary:
-            links = [np.linspace(edge.start, edge.end, 1+max(1, math.ceil(math.dist(edge.start, edge.end)/.025)))
-                     for edge in leg_boundary]
-            self.route_points = np.vstack((self.live_points, np.vstack(links) @ rotation + pose[:2]))
+        self.live_points, self.route_points = projected_scan(pose, points, leg_boundary)
 
     def _in_frame(self, camera, yaw, points):
         for dx, dy in points-camera:

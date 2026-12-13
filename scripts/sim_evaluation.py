@@ -88,8 +88,10 @@ def mission_evidence(directory, summary, log, trace, tags):
     if start is None or elapsed is None:
         return result
     lap = next((t for t, msg in log if t >= start and msg.startswith('Right-wall lap complete')), None)
-    entry = next((t for t, msg in log if t >= start and msg.startswith('Right-wall scan control:')
-                  and msg.endswith(' -> following.')), None)
+    entry = next((t for t, msg in log if t >= start and msg.startswith('Right-wall lap reference:')), None)
+    if entry is None:  # Historical runs used the first transition to following.
+        entry = next((t for t, msg in log if t >= start and msg.startswith('Right-wall scan control:')
+                      and msg.endswith(' -> following.')), None)
     result['wall_lap_sec'] = round(lap-start, 1) if lap is not None else None
     if entry is not None and lap is not None:
         original, returned = (at_time(trace[:, :4], t) for t in (entry, lap))

@@ -87,3 +87,20 @@ class PerimeterEntry:
         self.extents[0] = np.minimum(self.extents[0], offset)
         self.extents[1] = np.maximum(self.extents[1], offset)
         return bool(np.all(self.extents[1]-self.extents[0] >= 3.))
+
+
+def prefer_later_handoff(grid, obs, pose, xy, yaw, start, radius, linear):
+    """Continue normal wall tracking if stopping here would strand the tour.
+
+    Only defer while approaching the return point inside the closure window.
+    A tight point never authorizes a less conservative box route.
+    """
+    forward = math.cos(yaw), math.sin(yaw)
+    remaining = (np.asarray(start[:2])-xy) @ forward
+    if linear <= 0. or remaining <= .08 or obs.scan_map_pose is None:
+        return False
+    from .box_route import BoxRouteGrid
+    from .box_inspection import projected_scan
+    live, routes = projected_scan(obs.scan_map_pose, obs.passing_points, obs.leg_boundary)
+    route = BoxRouteGrid(grid, (), live, radius, routes[len(live):], departure_recovery=True)
+    return route.start_cell(pose[:2]) is None

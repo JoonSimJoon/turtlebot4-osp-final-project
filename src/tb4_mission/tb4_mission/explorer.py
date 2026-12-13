@@ -47,7 +47,7 @@ from .right_wall import follows_survey_axis
 from .right_wall import (CornerCameraView, LegGuideMemory, RecessInspection, RightWallFollower,
                          WallLine, WallSettings, observe_walls)
 from .wall_perimeter import PerimeterBand
-from .perimeter_entry import PerimeterEntry, supported_side
+from .perimeter_entry import PerimeterEntry, supported_side, prefer_later_handoff
 from .surface_navigation import SurfaceNavigation, surface_path_clear
 from .visual_coverage import VisualCoverage, return_arc_poses, straight_poses
 from .mission_logic import (GoalBlacklist, GoalFailureCounts, confirmed_target_ids,
@@ -1785,6 +1785,12 @@ class Explorer(Node):
                 (not self.p.get('survey_wall_on_lap') or
                  (math.dist(xy, self.wall_start_odom[:2]) <= .45 and
                   abs(math.remainder(yaw-self.wall_start_odom[2], math.tau)) <= .7))):
+            if (entry is not None and self.p['inspect_boxes_beside_wall']
+                    and prefer_later_handoff(self.grid, observation, pose, xy, yaw, self.wall_start_odom,
+                                              self.p['robot_radius'], linear)):
+                self.get_logger().info('Right-wall handoff: waiting for box route clearance.')
+                self._publish_wall_velocity(linear, angular)
+                return
             self.wall_loop_completed = True
             self._stop_wall_motion()
             if self.p['inspect_boxes_beside_wall']:

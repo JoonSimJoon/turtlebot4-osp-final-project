@@ -72,3 +72,20 @@ def test_compact_turn_keeps_rate_limit_and_rotation_clearance():
     assert view.phase == 'observing'
     view.command(-1.5, 2.2, 2.2, stopped=True, clearance=True)
     assert view.phase == 'observing'
+
+
+def test_handoff_only_defers_blocked_start_when_still_approaching_reference():
+    from tb4_mission.perimeter_entry import prefer_later_handoff
+    cells = np.zeros((100, 100), dtype=np.int8)
+    grid = GridMap(100, 100, .05, -2.5, -2.5, 0., cells.ravel())
+    pose = (0., 0., 0.)
+    obs = WallObservation(2., None, None, scan_map_pose=pose, passing_points=np.array([[0., -.27]]))
+
+    def defer(scan, reference=.4, speed=.15):
+        return prefer_later_handoff(grid, scan, pose, pose[:2], 0., (reference, 0., 0.), .22, speed)
+
+    assert defer(obs)
+    assert not defer(obs, reference=-.1)
+    assert not defer(obs, speed=0.)
+    assert not defer(replace(obs, passing_points=np.array([[0., -.60]])))
+    assert not defer(replace(obs, scan_map_pose=None))
