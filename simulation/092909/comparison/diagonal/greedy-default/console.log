@@ -1,0 +1,18 @@
+[INFO] [1797076491.202079667] [explorer]: Mission started; driving straight to a wall.
+[INFO] [1797076492.515117626] [explorer]: Right-wall camera survey: turn 105 degrees.
+[INFO] [1797076498.073569524] [explorer]: Right-wall camera survey: turn 105 degrees.
+[INFO] [1797076515.877427370] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797076518.651036873] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797076520.657995082] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797076526.434382877] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797076529.478409388] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797076533.186745223] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797076542.691210095] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797076545.184621138] [explorer]: Right-wall lap complete. Queued 2 boxes.
+[INFO] [1797076545.607566471] [explorer]: After lap: box 1, 2 planned stops.
+[INFO] [1797076545.607833471] [explorer]: Box route: {"event": "selected_view", "action_token": 0, "box": [-4.811831297143165, 1.9776844218614524], "faces": [2, 3], "section": null, "missing_full_views": []}
+[INFO] [1797076556.387163056] [explorer]: Box route: {"event": "selected_view", "action_token": 1, "box": [-4.811831297143165, 1.9776844218614524], "faces": [4, 1], "section": null, "missing_full_views": []}
+[INFO] [1797076564.256616121] [explorer]: After lap: box 2, 2 planned stops.
+[INFO] [1797076564.257256871] [explorer]: Box route: {"event": "selected_view", "action_token": 2, "box": [-1.9442294782895218, 6.93563356190276], "faces": [4, 1], "section": null, "missing_full_views": []}
+[INFO] [1797076576.727911062] [explorer]: Box route: {"event": "selected_view", "action_token": 3, "box": [-1.9442294782895218, 6.93563356190276], "faces": [2, 3], "section": null, "missing_full_views": []}
+[INFO] [1797076583.394955147] [explorer]: Mission finished: right_wall_loop_complete; output /home/simjoon.guest/runs/tb4-greedy-default/20261212-205439-821548

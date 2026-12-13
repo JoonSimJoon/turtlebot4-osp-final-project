@@ -1,0 +1,244 @@
+{
+  "reason": "right_wall_loop_complete",
+  "elapsed_sec": 618.8,
+  "sensor_recovery_count": 0,
+  "stop_confirmed": true,
+  "right_wall": {
+    "box_inspections": [
+      {
+        "id": 1,
+        "center": [
+          -5.461831590625225,
+          2.327674941125136
+        ],
+        "vertices": [
+          [
+            -5.9158730307253204,
+            2.386457138045981
+          ],
+          [
+            -5.504150650627777,
+            1.8718041152403346
+          ],
+          [
+            -5.007790245892563,
+            2.268892744204291
+          ],
+          [
+            -5.419512435255241,
+            2.7835457670099375
+          ]
+        ],
+        "faces": [
+          "viewed",
+          "viewed",
+          "viewed",
+          "viewed"
+        ],
+        "viewed_sections": [
+          7,
+          7,
+          7,
+          7
+        ],
+        "marker_ids": [],
+        "departure": [
+          1.0897957394819906,
+          -0.35391836247715286,
+          1.5800936591636248
+        ],
+        "corner_numbers": [
+          4,
+          24,
+          27
+        ],
+        "departure_plan": [
+          {
+            "x": -5.58476554505859,
+            "y": 1.146268975639289,
+            "faces": [
+              1,
+              2
+            ]
+          },
+          {
+            "x": -5.338897390846088,
+            "y": 3.5090808899467327,
+            "faces": [
+              3,
+              4
+            ]
+          }
+        ],
+        "unplanned_faces": [],
+        "closest_approach_m": 0.4205082432809148,
+        "within_2m": false,
+        "approach_xy": null,
+        "marker_distance_m": null,
+        "inspection_result": "four_faces_viewed",
+        "wall_distance_m": 3.4797878708982743,
+        "selected_corners": [
+          2,
+          4
+        ],
+        "phase": "finished"
+      },
+      {
+        "id": 2,
+        "center": [
+          -4.79658800275517,
+          5.51486981283679
+        ],
+        "vertices": [
+          [
+            -4.971588005362873,
+            5.364869810601616
+          ],
+          [
+            -4.621588000147467,
+            5.364869810601616
+          ],
+          [
+            -4.621588000147467,
+            5.664869815071964
+          ],
+          [
+            -4.971588005362873,
+            5.664869815071964
+          ]
+        ],
+        "faces": [
+          "viewed",
+          "viewed",
+          "viewed",
+          "viewed"
+        ],
+        "viewed_sections": [
+          7,
+          7,
+          7,
+          7
+        ],
+        "marker_ids": [],
+        "departure": [
+          -5.371972600696303,
+          3.3999527165977055,
+          -1.6563064790814634
+        ],
+        "corner_numbers": [
+          23
+        ],
+        "departure_plan": [
+          {
+            "x": -5.312177219760354,
+            "y": 4.7191926567266265,
+            "faces": [
+              4,
+              1
+            ]
+          },
+          {
+            "x": -4.280998785749986,
+            "y": 6.310546968946953,
+            "faces": [
+              2,
+              3
+            ]
+          }
+        ],
+        "unplanned_faces": [],
+        "closest_approach_m": 0.4229745967551255,
+        "within_2m": false,
+        "approach_xy": null,
+        "marker_distance_m": null,
+        "inspection_result": "four_faces_viewed",
+        "wall_distance_m": 4.14388671955311,
+        "selected_corners": [
+          1,
+          3
+        ],
+        "phase": "finished"
+      },
+      {
+        "id": 3,
+        "center": [
+          -2.4442297218526914,
+          7.1356240789312695
+        ],
+        "vertices": [
+          [
+            -2.8190038973591367,
+            6.927416373192014
+          ],
+          [
+            -2.236022016113436,
+            6.760849903424824
+          ],
+          [
+            -2.069455546346246,
+            7.34383102173106
+          ],
+          [
+            -2.6524374275919467,
+            7.510399017377179
+          ]
+        ],
+        "faces": [
+          "viewed",
+          "viewed",
+          "viewed",
+          "viewed"
+        ],
+        "viewed_sections": [
+          7,
+          7,
+          7,
+          7
+        ],
+        "marker_ids": [],
+        "departure": [
+          -4.368580121717473,
+          6.357701939248957,
+          -1.935208150888855
+        ],
+        "corner_numbers": [
+          2,
+          10,
+          14,
+          21
+        ],
+        "departure_plan": [
+          {
+            "x": -3.4571387702047915,
+            "y": 6.572897143730113,
+            "faces": [
+              4,
+              1
+            ]
+          },
+          {
+            "x": -1.373608443962231,
+            "y": 7.56450455912005,
+            "faces": [
+              2,
+              3
+            ]
+          }
+        ],
+        "unplanned_faces": [],
+        "closest_approach_m": 0.4220943855687055,
+        "within_2m": false,
+        "approach_xy": null,
+        "marker_distance_m": null,
+        "inspection_result": "four_faces_viewed",
+        "wall_distance_m": 4.972774882980414,
+        "selected_corners": [
+          1,
+          3,
+          2
+        ],
+        "phase": "finished"
+      }
+    ]
+  }
+}

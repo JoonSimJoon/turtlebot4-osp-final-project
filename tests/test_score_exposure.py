@@ -36,7 +36,9 @@ def test_marker_must_fit_and_face_camera_and_have_clear_sight():
     poses = np.array([[0, .42,1.,0.], [.1,.42,1.,math.pi], [.2,.42,1.,0.], [.3,.42,1.,0.]])
     camera = Exposure(grid, poses, calibration)
     for x in (1.,1.5):
-        assert camera.times(x,1.,math.pi,.22).tolist() == [0.,.2,.3]
+        counts = {}
+        assert camera.times(x,1.,math.pi,.22,counts=counts).tolist() == [0.,.2,.3]
+        assert counts == dict(near=4, angle=4, fov=3)
     assert not len(camera.times(1.5,1.,0.,.22))
     assert not len(camera.times(1.5,1.,math.pi,.22,height=1.))
     assert not len(camera.times(1.5,1.48,math.pi,.22))

@@ -61,14 +61,16 @@ class Exposure:
         self.c, self.s = np.cos(yaw), np.sin(yaw)
         self.x, self.y = x+.08*self.c, y+.08*self.s
 
-    def times(self, x, y, normal, size, height=.24):
+    def times(self, x, y, normal, size, height=.24, *, counts=None):
         """Check projected paper edges and sample sight lines across its width."""
         nx, ny = math.cos(normal), math.sin(normal)
         half = size*9/14  # Original ArUco plus a white margin on both sides
         dx, dy = x-self.x, y-self.y
         distance = np.hypot(dx, dy)
-        ok = (distance > 0) & (distance <= 1.8) & (-(dx*nx+dy*ny) >= .5*distance)
-        ids = np.flatnonzero(ok)
+        near = (distance > 0) & (distance <= 1.8)
+        ids = np.flatnonzero(near & (-(dx*nx+dy*ny) >= .5*distance))
+        if counts is not None:
+            counts.update(near=int(near.sum()), angle=len(ids), fov=0)
         if not len(ids):
             return self.t[ids]
         k = self.k
@@ -82,6 +84,8 @@ class Exposure:
                       (projected <= .92*(self.width-1)*depth) &
                       (k[5]*depth >= k[4]*(height+half-.24)) &
                       ((self.height-1-k[5])*depth >= k[4]*(.24-height+half))]
+        if counts is not None:
+            counts['fov'] = len(ids)
         g = self.grid
         step = g.resolution/2
         # Leave one cell of tolerance at the supporting surface. Unknown blocks sight.

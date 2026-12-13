@@ -36,6 +36,10 @@ cd turtlebot4-osp-final-project
 
 [두 배치의 소요 시간·동선·정확도 비교](../simulation/092909/comparison/speed/README.md)에서 배속별 차이를 확인한다. 빠른 실험에서 바뀐 경로는 1배속으로 다시 검증한다.
 
+## 상자 대각선 관측 순서 비교
+
+`./start.sh simulate --fast --box-planner diagonal --duration 680`은 우수법 이후 상자별 대각선 쌍과 방문 순서를 함께 고른다. `--layout simulation/092909/layout-legs.yaml`을 추가하면 작은 장애물 네 개를 상자 가까이 둔다. 기본값은 `greedy`다. 두 방식은 경로 전용 모드에서 비교한다. [세 배치의 동선과 시간, 마커 노출 결과](../simulation/092909/comparison/diagonal/README.md)를 참고한다.
+
 ## 장애물 배치 바꾸기
 
 지도 창에서 바로 옮기려면 다음 두 명령을 사용한다. 첫 실행은 기본 배치를 열고, 다음부터는 저장한 YAML을 연다.
