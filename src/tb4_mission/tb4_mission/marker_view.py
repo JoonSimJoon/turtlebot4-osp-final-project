@@ -49,7 +49,7 @@ def face_quality(inspection, view, side, vertical_slope):
     return quality/3
 
 
-def marker_choices(inspection, grid, safe, reachable, vertical_slope, keep_near):
+def marker_choices(inspection, grid, safe, reachable, vertical_slope, keep_near, *, clearance=None):
     """Optionally keep the nearest pose alongside the clearest pose per face set."""
     candidates = {}
 
@@ -78,7 +78,24 @@ def marker_choices(inspection, grid, safe, reachable, vertical_slope, keep_near)
         clearest = max(group, key=lambda item: item[0])
         nearest = max(group, key=lambda item: (item[0][2], item[0][:2]))
         options[key] = []
-        for _, view, scores in ((clearest, nearest) if keep_near else (clearest,)):
+        representatives = (clearest, nearest) if keep_near else (clearest,)
+        if clearance is not None:
+            # Allow for the controller stopping short of the nominated pose.
+            # Prefer room to depart again, then retain a shorter alternative.
+            def room(item):
+                x, y = grid.world_to_cell(*item[1].xy)
+                return min(.15, float(clearance[y, x]))
+
+            def robust(item):
+                quality, worst, distance = item[0]
+                return quality + 3*room(item), worst, distance
+
+            first = max(group, key=robust)
+            distinct = [item for item in group if math.dist(item[1].xy, first[1].xy) >= .18]
+            representatives = [first]
+            if distinct:
+                representatives.append(max(distinct, key=lambda item: robust(item)[0]+.8*item[0][2]))
+        for _, view, scores in representatives:
             if id(view) not in losses:
                 options[key].append(view)
                 losses[id(view)] = sum(1.-q for q in scores)

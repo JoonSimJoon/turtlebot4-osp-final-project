@@ -63,7 +63,7 @@ def _choices(inspection, grid, pose, safe, reachable):
 
 
 def plan_tour(grid, pose, inspections, polygons, *, vertical_slope=None, miss_cost_sec=MISS_COST_SEC,
-              keep_near=True):
+              keep_near=True, slam_tour=False):
     """Return ordered (queue index, suggested views) and diagnostics. No live state writes."""
     if not inspections or len(inspections) > 8:
         return [], dict(reason='queue_size')
@@ -75,12 +75,14 @@ def plan_tour(grid, pose, inspections, polygons, *, vertical_slope=None, miss_co
         return [], dict(reason='start_clearance')
     safe = obstacles.gap > obstacles.required + grid.resolution/2
     reachable = _distances(safe, start[::-1], grid.resolution)
+    clearance = obstacles.gap-obstacles.required if slam_tour else None
     choices, indices, losses = [], [], {}
     for i, inspection in enumerate(inspections):
         if vertical_slope is None:
             paths = _choices(inspection, grid, pose, safe, reachable)
         else:
-            paths, shortfalls = marker_choices(inspection, grid, safe, reachable, vertical_slope, keep_near)
+            paths, shortfalls = marker_choices(inspection, grid, safe, reachable, vertical_slope,
+                                               keep_near, clearance=clearance)
             losses.update(shortfalls)
         if paths:
             choices.append(paths)
@@ -103,13 +105,11 @@ def plan_tour(grid, pose, inspections, polygons, *, vertical_slope=None, miss_co
 
     options = [[tuple(node(v) for v in seq) for seq in paths] for paths in choices]
     cells = [start[::-1], *(grid.world_to_cell(*p[:2])[::-1] for p in poses[1:])]
-    seconds = np.full((len(poses), len(poses)), math.inf)
-    for i, (x, y, yaw) in enumerate(poses):
-        distances = reachable if i == 0 else _distances(safe, cells[i], grid.resolution)
-        for j, (u, v, heading) in enumerate(poses):
-            direction = math.atan2(v-y, u-x)
-            turn = abs(math.remainder(direction-yaw, math.tau)) + abs(math.remainder(heading-direction, math.tau))
-            seconds[i, j] = distances[cells[j]]/.23 + turn/.60
+    if slam_tour:
+        from .slam_tour import motion_matrix
+        seconds = motion_matrix(grid, safe, clearance, poses, cells)
+    else:
+        seconds = _direct_matrix(grid, poses, safe, cells, reachable)
     elapsed, order = best_order(options, lambda i, j: seconds[i, j]+charges[j])
     if not order:
         return [], dict(reason='disconnected')
@@ -121,9 +121,22 @@ def plan_tour(grid, pose, inspections, polygons, *, vertical_slope=None, miss_co
         loss = sum(losses[id(v)] for _, seq in plan for v in seq)
         info = dict(cost_sec=round(elapsed, 2), stops=stops,
                     estimated_face_quality=round(1.-loss/(4*len(plan)), 3))
+    if slam_tour:
+        info.update(model='slam_tour', poses=len(poses)-1)
     return plan, dict(**info, estimated_motion_sec=round(elapsed-extra, 2),
                       combinations=math.factorial(len(choices))*math.prod(map(len, choices)),
                       order=[dict(queue_index=i, corners=[v.corner+1 if v.corner is not None else None for v in seq],
                                   views=[[float(v.xy[0]), float(v.xy[1]), v.yaw] for v in seq])
                              for i, seq in plan],
                       local_only=[i for i in range(len(inspections)) if i not in indices])
+
+
+def _direct_matrix(grid, poses, safe, cells, reachable):
+    seconds = np.full((len(poses), len(poses)), math.inf)
+    for i, (x, y, yaw) in enumerate(poses):
+        distances = reachable if i == 0 else _distances(safe, cells[i], grid.resolution)
+        for j, (u, v, heading) in enumerate(poses):
+            direction = math.atan2(v-y, u-x)
+            turn = abs(math.remainder(direction-yaw, math.tau)) + abs(math.remainder(heading-direction, math.tau))
+            seconds[i, j] = distances[cells[j]]/.23 + turn/.60
+    return seconds

@@ -110,7 +110,7 @@ if __name__ == '__main__':
     parser.add_argument('--run', type=Path, metavar='DIR', help='새 결과 폴더에 주행 및 분석. 생략하면 배치만 검사')
     parser.add_argument('--box-evidence', action='store_true', help='인접한 두 변과 라이다 반복 관측 검증')
     parser.add_argument('--box-wall-fallback', action='store_true', help='벽 주행 표본이 빠지면 SLAM 벽 거리 사용')
-    parser.add_argument('--box-planner', choices=('marker', 'marker-look'), default='marker')
+    parser.add_argument('--box-planner', choices=('marker', 'marker-look', 'slam-tour'), default='marker')
     args = parser.parse_args()
     if args.box_wall_fallback and not args.box_evidence:
         parser.error('--box-wall-fallback requires --box-evidence')

@@ -140,3 +140,50 @@ def test_single_representative_keeps_a_smaller_search_space_with_the_same_face_c
     assert all(sorted(s for v in views for s in v.sides) == list(range(4)) for _, views in plan)
     assert single['combinations'] < paired['combinations']
     assert paired['cost_sec'] <= single['cost_sec']
+
+
+def test_slam_tour_accounts_for_bends_heading_and_disconnected_space():
+    from tb4_mission.slam_tour import motion_matrix, ramp_seconds
+
+    grid, *_ = make_scene()
+    poses = [(-1., 0., 0.), (1., 0., 0.)]
+    cells = [grid.world_to_cell(*p[:2])[::-1] for p in poses]
+    free = np.ones((grid.height, grid.width), dtype=bool)
+    space = np.ones_like(free, float)
+    direct = motion_matrix(grid, free, space, poses, cells)
+    assert math.isclose(direct[0, 1], ramp_seconds(2., 0))
+    assert math.isclose(direct[1, 0], direct[0, 1]+2*ramp_seconds(math.pi, 2))
+    free[:60, 40] = False
+    detour = motion_matrix(grid, free, space, poses, cells)
+    assert direct[0, 1] < detour[0, 1] < math.inf
+    free[:, 40] = False
+    assert math.isinf(motion_matrix(grid, free, space, poses, cells)[0, 1])
+
+
+def test_slam_tour_rechecks_first_pose_on_new_scan_and_preserves_coverage():
+    grid, pose, runs, polygons = make_scene()
+    for run in runs:
+        run.box.marker_ids.add(1)
+    plan, info = plan_tour(grid, pose, runs, polygons, vertical_slope=.4, slam_tour=True)
+    assert info['model'] == 'slam_tour'
+    assert len(plan) == 2 and info['poses'] <= 32
+    for i, views in plan:
+        assert sorted(s for v in views for s in v.sides) == list(range(4))
+        assert runs[i].box.faces == ['pending']*4
+    i, views = plan[0]
+    run = runs[i]
+    run.suggested_views = views
+    run.live_points = run.route_points = np.array([views[0].xy])
+    assert run.checked_entry_routes(grid, pose, polygons)
+    assert math.dist(run.view.xy, views[0].xy) > .31
+
+
+def test_slam_tour_does_not_cross_diagonally_between_two_unknown_cells():
+    from tb4_mission.slam_tour import motion_matrix
+
+    grid, *_ = make_scene()
+    safe = np.zeros((grid.height, grid.width), dtype=bool)
+    safe[12, 12] = safe[13, 13] = True
+    poses = [(*grid.cell_to_world(i, i), 0.) for i in (12, 13)]
+    matrix = motion_matrix(grid, safe, safe.astype(float), poses, [(12, 12), (13, 13)])
+    assert math.isinf(matrix[0, 1])

@@ -67,7 +67,7 @@ class Explorer(Node):
             'mapping_only': False, 'surface_view': False, 'visual_coverage': False, 'approach_markers': False,
             'right_wall': False, 'straight_wall': False, 'resume_boxes': '', 'restart_boxes': False,
             'box_evidence': False, 'box_wall_fallback': False,
-            'route_look': False, 'marker_cost': False, 'marker_keep_near': False, 'diagonal_tour': False,
+            'slam_tour': False, 'route_look': False, 'marker_cost': False, 'marker_keep_near': False, 'diagonal_tour': False,
             'simulation_clock': False, 'survey_wall_on_lap': False, 'path_only': False, 'survey_min_deg': 45,
             'inspect_boxes_beside_wall': False, 'box_require_four_faces': False, 'box_wall_clearance_m': .55, 'box_wall_range_m': 8.,
             **{f'wall_{name}': value for name, value in wall_defaults.items()},
@@ -2051,7 +2051,8 @@ class Explorer(Node):
                 slope = min(k[5], height-1-k[5])/k[4]
             self.box_tour_job = self.planning_pool.submit(
                 plan_tour, self.grid, pose, snapshots, polygons,
-                vertical_slope=slope, keep_near=self.p.get('marker_keep_near', False))
+                vertical_slope=slope, slam_tour=self.p.get('slam_tour', False),
+                keep_near=self.p.get('marker_keep_near', False))
             self.reason = 'planning_box_tour'
             return False
         if not self.box_tour_job.done():
