@@ -30,7 +30,7 @@ load_config() {
 }
 require_linux() {
   if [[ "$(uname -s)" != Linux ]]; then
-    echo '실물 로봇 실행/설치는 Ubuntu 24.04 + ROS 2 Jazzy 노트북에서 하세요. macOS에서는 --dry-run 및 Python 단위 테스트만 가능합니다.' >&2
+    echo '실물 로봇 실행/설치는 Ubuntu 24.04 + ROS 2 Jazzy 노트북에서 하세요. macOS 시뮬레이션은 Lima VM과 ./start.sh simulate --fast 를 사용하세요.' >&2
     return 1
   fi
 }

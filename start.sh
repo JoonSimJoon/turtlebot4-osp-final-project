@@ -4,6 +4,7 @@ TB4_ENTRY_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 usage() {
   cat <<'HELP'
 TurtleBot4 OSP 프로젝트 (Ubuntu 24.04 / ROS 2 Jazzy)
+  macOS 시뮬레이션은 로컬 Lima VM tb4-jazzy 사용 (TB4_LIMA_INSTANCE로 변경)
   ./start.sh setup                    최초 의존성 설치 + 빌드
   ./start.sh build                    변경 코드 빌드
   ./start.sh doctor [--camera] [--navigation] [--timeout 20]
@@ -14,6 +15,7 @@ TurtleBot4 OSP 프로젝트 (Ubuntu 24.04 / ROS 2 Jazzy)
   ./start.sh explore --right-wall-1m  긴 벽에서 약 95 cm 직진 + 돌출부 끝 C 확인
   ./start.sh simulate [092909|실행폴더]  기본 제공 지도로 새 SLAM → 우수법 → 상자 4면 조사
   ./start.sh simulate --path-only --no-rviz  영상 없이 카메라 보정과 TF로 경로 시험
+  ./start.sh simulate --fast --box-planner diagonal  상자 대각선 관측 순서 최적화
   ./start.sh simulate --fast  092909 영상 없이 우수법 최대 8배·상자 조사 최대 4배
   ./start.sh simulate --path-only --no-rviz --speed 5  고정 목표 배율로 실험
   ./start.sh score --history [실행폴더 ...]  14회 기록과 새 경로의 마커 노출 추정
@@ -46,6 +48,16 @@ if [[ $# -eq 0 ]]; then
     3) read -r -p '지도 YAML 절대 경로: ' task_map; set -- navigate "$task_map";;
     4) set -- doctor --camera;; 5) set -- setup;; 6) set -- build;; 7) set -- stop;; 8) set -- logs;;
     *) usage; exit 2;;
+  esac
+fi
+if [[ "$(uname -s)" == Darwin ]]; then
+  case "$1" in
+    setup|build|simulate) exec python3 "$TB4_ENTRY_ROOT/scripts/lima_sim.py" "$@";;
+    analyze|score)
+      if [[ -x "$TB4_ENTRY_ROOT/.venv/bin/python3" ]]; then
+        export PATH="$TB4_ENTRY_ROOT/.venv/bin:$PATH"
+      fi
+      ;;
   esac
 fi
 case "$1" in

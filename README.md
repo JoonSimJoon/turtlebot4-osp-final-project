@@ -8,6 +8,8 @@ Ubuntu 24.04 / ROS 2 Jazzy 노트북에서 실행하는 **SLAM + Nav2 + 자율 �
 
 ## 집에서 실물 없이 실행하기
 
+Mac에 [Lima 시뮬레이션 환경](docs/HOME_SIMULATION.md#mac에서-lima로-실행)이 준비되어 있으면 `./start.sh simulate --fast --box-planner diagonal`로 시작합니다. 정지된 `tb4-jazzy` VM을 자동으로 기동하고 결과를 Mac의 `~/tb4-sim-runs/`로 가져옵니다.
+
 Ubuntu 24.04에서 저장소를 내려받고 최초 1회 `./start.sh setup`, 이후 `./start.sh simulate`를 실행합니다. 092909 지도와 출발 자세, 편집 가능한 장애물·ArUco 배치가 들어 있습니다. `./start.sh simulate --edit ~/tb4-layout.yaml`로 지도 위에서 장애물을 옮길 수 있습니다. 실행 후 `./start.sh analyze --sim-latest`로 지도 정확도, 카메라의 고정 벽 관측, 상자 위치와 4면 확인 결과를 비교합니다. [집 시뮬레이션 가이드와 Codex 프롬프트](docs/HOME_SIMULATION.md)
 
 ## 처음 한 번 준비

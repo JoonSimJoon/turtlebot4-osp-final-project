@@ -2,7 +2,30 @@
 
 Ubuntu 24.04와 ROS 2 Jazzy를 기준으로 한다. 로봇 LAN, SSH, 카메라, 이전 노트북의 홈 디렉터리는 필요하지 않다. 시뮬레이터는 로컬 ROS 도메인에서 가상 라이다·오도메트리·카메라만 미션에 제공한다. SLAM은 매번 빈 지도에서 시작한다.
 
-## 설치와 실행
+## Mac에서 Lima로 실행
+
+이 프로젝트가 Mac의 홈 폴더에 있고 Lima에 Ubuntu 24.04 + ROS 2 Jazzy 환경인 `tb4-jazzy`가 준비돼 있다면 Mac 터미널에서 다음 명령을 실행한다.
+
+```bash
+./start.sh simulate --fast --box-planner diagonal
+./start.sh analyze --sim-latest --no-replay
+open ~/tb4-sim-runs
+```
+
+- `limactl list`로 VM 이름과 상태를 확인한다. VM이 정지 상태면 자동으로 기동한다. 다른 기존 VM은 `TB4_LIMA_INSTANCE=이름 ./start.sh simulate --fast`로 선택한다. 이 명령은 새 VM을 만들지 않는다.
+- 기본 홈 공유로 프로젝트가 VM에서 읽혀야 한다. 게스트에 `rsync`가 필요하다. Jazzy가 없는 Ubuntu 24.04 VM에서는 `./start.sh setup`으로 게스트 설치를 진행한다. 이미 Jazzy가 설치된 VM에서 `setup`과 `build`는 임시 작업 공간에서 빌드를 확인한다.
+- 매번 현재 소스로 별도 빌드하고, 시뮬레이션 종료 후 결과를 Mac의 `~/tb4-sim-runs/<실행시각>/`로 복사한다. 로그의 `/tmp/tb4-sim.*`은 복사 성공 후 정리되는 게스트 임시 경로다. `--output-root`로 Mac의 다른 저장 폴더를 선택하면 분석할 때 해당 실행 폴더를 직접 지정한다.
+- Mac 실행은 화면 없이 진행한다. `--layout`과 `--preview`를 쓸 수 있고, RViz와 대화형 `--edit`는 그래픽 환경이 있는 Ubuntu에서 사용한다. 실물 주행 명령은 VM으로 전달하지 않는다.
+- 종료 후에도 VM은 켜져 있다. 다른 작업이 없으면 `limactl stop tb4-jazzy`로 끌 수 있다.
+
+Mac에서 `analyze`와 `score`는 프로젝트의 `.venv`가 있으면 그 Python을 사용한다. 새로 받은 저장소에서 로컬 분석 패키지가 필요하면 Python 3.11로 한 번 준비한다.
+
+```bash
+python3.11 -m venv .venv
+.venv/bin/python -m pip install numpy scipy matplotlib pyyaml pillow opencv-contrib-python-headless
+```
+
+## Ubuntu 설치와 실행
 
 ```bash
 git clone https://github.com/JoonSimJoon/turtlebot4-osp-final-project.git
