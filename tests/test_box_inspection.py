@@ -558,3 +558,16 @@ def test_chair_sized_box_needs_corroboration_from_another_lidar_observation():
     assert corner['inspection_filter'] == 'uncorroborated_small_return'
     corner['lidar_observations'] = 2
     assert len(find_boxes(grid, [corner], .55, corroborate_small=True)) == 1
+
+
+def test_zero_length_dispatch_connector_cannot_mask_a_safe_departure():
+    from tb4_mission.box_route import BoxRouteGrid
+    cells = np.zeros((60, 100), dtype=np.int8)
+    cells[:, 15] = 100
+    grid = GridMap(100, 60, .05, 0., 0., 0., cells.ravel())
+    start = (1.122, 1.025, 0.)  # 34.7 cm from the wall cell centre
+    router = BoxRouteGrid(grid, [], [], .22, departure_recovery=True)
+    route, = router.plan(start, [(2., 1.025, 0.)])
+    assert router.first_block(start, route.poses) is None
+    assert router.first_block(start, [start, (1.11, 1.025, 0.), *route.poses])
+    assert BoxRouteGrid(grid, [], [], .22).first_block(start, route.poses)

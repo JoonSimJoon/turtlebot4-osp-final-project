@@ -83,7 +83,9 @@ class BoxRouteGrid:
         distance = float(np.linalg.norm(points[0]-start))
         if distance > .3:
             return dict(source='path_deviation', ahead_m=0., cross_track_m=round(distance, 3))
-        connector = np.linspace(start, points[0], max(1, math.ceil(distance/.025))+1)
+        # An identical start must occur once. A duplicate would get a zero
+        # chord allowance, hiding the actual first chord from _departure_prefix.
+        connector = np.linspace(start, points[0], math.ceil(distance/.025)+1)
         samples = np.vstack((connector[:-1], points))
         steps = np.linalg.norm(np.diff(samples, axis=0), axis=1)
         distances, indices = self.obstacles.query(samples)
