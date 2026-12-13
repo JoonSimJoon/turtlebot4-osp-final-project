@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>092909 · 정답 지도와 SLAM 동선 비교</title>
+<style>
+*{box-sizing:border-box}body{background:#f0f4f8;margin:0;color:#162e46;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1360px;margin:auto;padding:20px}header,.controls,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between}h1{font-size:24px;letter-spacing:-.6px;margin:0}button,select{border:1px solid #bdcad9;border-radius:7px;background:white;font:inherit;color:#1c374c;padding:6px 11px;cursor:pointer}
+button:hover{background:#edf3f8}select{font-weight:650;min-width:200px}#play{background:#183c5b;color:white}
+.controls{margin:14px 0;padding:12px 16px;background:white;border-radius:12px}#seek{accent-color:#157b72;min-width:140px;flex:1}#time{font-weight:700;min-width:88px}
+#maps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}article{border-radius:12px;background:white;overflow:hidden;text-align:center;padding:11px}
+h2{font-size:17px;margin:0 0 9px}canvas{display:block;width:100%;border:1px solid #e1e8f1;max-height:55vh;object-fit:contain}
+p{color:#4c6578;margin:5px 0;font-size:14px}strong{display:block;margin-top:8px;font-size:18px}
+.bar{justify-content:center;margin-top:14px}input{accent-color:#046f66}label{cursor:pointer}
+footer{margin:15px 0;text-align:center}#note{font-weight:650;font-size:16px;color:#172f48}
+@media(max-width:980px){#maps{grid-template-columns:1fr 1fr}main{padding:12px}h2{font-size:15px}#seek{order:9;flex-basis:100%}}
+@media(max-width:560px){article{padding:6px}#maps{gap:6px}h2,p{font-size:12px}strong{font-size:14px}h1{font-size:19px}}
+</style>
+<main>
+<header><h1>092909　정답 지도와 실제 SLAM 동선 비교</h1><select id="layout" aria-label="상자 배치 선택"></select></header>
+<div class="controls"><button id="play">재생 ×10</button><button id="start">출발</button>
+<input type="range" step="1" min="0" id="seek" aria-label="공통 시간"><span id="time"></span>
+<button id="lap">C 외곽 종료</button><button id="limit">600초</button><button id="end">전체 경로</button>
+<label><input type="checkbox" id="fov" checked>화각</label></div>
+<section id="maps"></section>
+<footer><p id="note"></p>
+<p>주황색 1·2는 평가용 상자 위치입니다. 노란 부채꼴은 카메라의 수평 화각과 1.8 m 거리 한계를 표시합니다. 가림은 노출 집계에 반영했습니다.</p>
+<p>A·B는 정답 지도 기반 추정, C는 ROS 기록입니다. 지도 아래 수치는 종료 시점 기준이며 마커는 첫 600초 동안 3회 이상 예상 노출된 상자 수입니다. 영상 판독은 껐습니다.</p>
+</footer></main>
+<script>
+const config=/*PARAMS*/;
+const el=id=>document.getElementById(id), select=el('layout'),slider=el('seek'),colors=config.colors;
+let selected,layer,timer;
+const X=x=>(x+9.72)*60,Y=y=>(14.84-y)*60,bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+const panes=config.titles.map((title,i)=>{
+ const tile=document.createElement('article');el('maps').append(tile);
+ tile.innerHTML='<h2></h2><canvas width="776" height="1247"></canvas><div></div>';
+ tile.firstChild.textContent=title;tile.firstChild.style.color=colors[i]||'#1c3851';
+ return {ctx:tile.children[1].getContext('2d'),text:tile.lastChild}
+});
+function base(){
+ layer=document.createElement('canvas');layer.width=776;layer.height=1247;
+ const ctx=layer.getContext('2d'),bits=bytes(selected.cells),[w,h,r,ox,oy]=selected.grid;
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,776,1247);ctx.fillStyle='#778ba0';
+ for(let i=0;i<w*h;i++)if(bits[i>>3]&(1<<(i%8)))ctx.fillRect(X(ox+(i%w)*r),Y(oy+(Math.floor(i/w)+1)*r),r*60+.5,r*60+.5)
+}
+function labels(ctx){
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 25px system-ui';
+ selected.boxes.forEach((vertices,i)=>{
+  ctx.beginPath();let x=0,y=0;
+  for(const [u,v] of vertices){ctx.lineTo(X(u),Y(v));x+=X(u)/4;y+=Y(v)/4}
+  ctx.closePath();ctx.fillStyle='#ffae38';ctx.fill();ctx.fillStyle='#162e46';ctx.fillText(i+1,x,y)
+ });
+ ctx.fillStyle='#152c48';ctx.font='bold 36px system-ui';ctx.fillText('★',X(0),Y(0));
+}
+function trace(ctx,d,j,overlay){
+ const p=d.p, tick=+slider.value;
+ let end=0;while(end+4<p.length && p[end+4]<=tick)end+=4;
+ const x=i=>X(p[i+1]/1000),y=i=>Y(p[i+2]/1000);
+ ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+ ctx.beginPath();for(let i=0;i<=end;i+=4)ctx.lineTo(x(i),y(i));
+ ctx.strokeStyle=colors[j];ctx.lineWidth=overlay?[6,5,4][j]:5;
+ if(overlay)ctx.setLineDash([[],[17,12],[2,11]][j]);ctx.stroke();ctx.setLineDash([]);
+ const yaw=p[end+3]/10000,a=x(end),b=y(end),c=Math.cos(yaw),s=Math.sin(yaw);
+ if(!overlay && el('fov').checked){
+  const u=a+c*4.8,v=b-s*4.8;
+  ctx.fillStyle='#ffbc2277';ctx.beginPath();ctx.moveTo(u,v);ctx.arc(u,v,108,-yaw-config.angles[0],-yaw-config.angles[1]);ctx.closePath();ctx.fill()
+ }
+ ctx.fillStyle=(end===p.length-4&&d.row.status==='operator_stop')?'#c33c50':colors[j];
+ ctx.beginPath();ctx.arc(a,b,12,0,Math.PI*2);ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=3;ctx.stroke();
+ ctx.strokeStyle='#203147';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(a+36*c,b-36*s);ctx.stroke();ctx.restore();
+}
+function paint(){
+ el('time').textContent=(+slider.value/10).toFixed(1)+'초';
+ panes.forEach(({ctx},i)=>{
+  ctx.drawImage(layer,0,0);selected.data.forEach((d,j)=>{if(i===j||(i===3&&!d.hidden))trace(ctx,d,j,i===3)});labels(ctx)
+ });
+}
+function stop(){clearInterval(timer);timer=null;el('play').textContent='재생 ×10'}
+function jump(t){stop();slider.value=t;paint()}
+function load(){
+ selected=config.trials[select.selectedIndex];base();
+ const rows=selected.data.map((d,i)=>{
+  d.p=new Int16Array(bytes(d.trace).buffer);
+  const r=d.row;
+  panes[i].text.innerHTML='<strong style="color:'+colors[i]+'">'+r.end_sec.toFixed(1)+'초　'+r.metres.toFixed(1)+' m</strong><p>벽 '+r.walls_pct.toFixed(1)+'%　·　면 '+r.faces1+' + '+r.faces2+'</p><p>마커 '+r.box_tags+' / 2　·　회전 '+Math.round(r.turn_deg)+'°</p>';return r
+ });
+ const [a,b,c]=rows, status=c.status==='operator_stop'?'시간 제한 중단':c.missed?'상자 누락':'8면 확인';
+ panes[3].text.innerHTML='<div class="bar">'+colors.map((col,i)=>'<label style="color:'+col+'"><input type="checkbox" checked>'+['A 실선','B 파선','C 점선'][i]+'</label>').join('')+'</div><p>C　'+status+'</p><p>시간 막대로 같은 시점 비교</p>';
+ panes[3].text.querySelectorAll('input').forEach((input,i)=>{selected.data[i].hidden=false;input.onchange=()=>{selected.data[i].hidden=!input.checked;paint()}});
+ el('note').textContent='외곽 순환을 생략한 B안은 A안보다 '+(a.end_sec-b.end_sec).toFixed(1)+'초 짧습니다.'+(status==='8면 확인'?' C 기록과의 차이는 '+(c.end_sec-b.end_sec).toFixed(1)+'초입니다.':' C는 '+status+'으로 시간 비교에서 제외했습니다.');
+ slider.max=Math.round(Math.max(...rows.map(r=>r.end_sec))*10);el('limit').disabled=slider.max<6000;jump(slider.max)
+}
+for(const [i,t] of config.trials.entries())select.add(new Option(String(i+1).padStart(2,'0')+'　'+t.title,i));
+select.onchange=load;slider.oninput=()=>jump(slider.value);el('fov').onchange=paint;
+el('start').onclick=()=>jump(0);el('end').onclick=()=>jump(slider.max);el('limit').onclick=()=>jump(6000);
+el('lap').onclick=()=>jump(Math.round(selected.data[2].row.lap_sec*10));
+el('play').onclick=()=>{if(timer)return stop();if(+slider.value>=+slider.max)slider.value=0;el('play').textContent='일시 정지';
+ timer=setInterval(()=>{slider.value=+slider.value+4;paint();if(+slider.value>=+slider.max)stop()},40)};
+select.selectedIndex=2;load();
+</script></html>
