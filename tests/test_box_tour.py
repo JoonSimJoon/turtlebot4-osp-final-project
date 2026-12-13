@@ -115,3 +115,18 @@ def test_marker_cost_improves_expected_framing_without_marking_faces_seen():
         assert sorted(s for v in views for s in v.sides) == list(range(4))
         assert all(runs[i].view_visible(grid, v) for v in views)
         assert runs[i].box.faces == ['pending']*4
+
+
+def test_penalty_alone_changes_the_tour_with_identical_candidates():
+    from tb4_mission.marker_view import MISS_COST_SEC, STOP_COST_SEC
+
+    grid, pose, runs, polygons = make_scene()
+    _, fast = plan_tour(grid, pose, runs, polygons, vertical_slope=.4, miss_cost_sec=0.)
+    _, clear = plan_tour(grid, pose, runs, polygons, vertical_slope=.4)
+    assert fast['combinations'] == clear['combinations']
+    assert fast['stops'] == clear['stops'] == 4
+    assert fast['estimated_motion_sec'] < clear['estimated_motion_sec']
+    assert fast['estimated_face_quality'] < clear['estimated_face_quality']
+    assert fast['cost_sec'] == fast['estimated_motion_sec'] + fast['stops']*STOP_COST_SEC
+    # Switching the penalty on changes which of the two routes wins.
+    assert clear['cost_sec'] < fast['cost_sec'] + 8*MISS_COST_SEC*(1-fast['estimated_face_quality'])

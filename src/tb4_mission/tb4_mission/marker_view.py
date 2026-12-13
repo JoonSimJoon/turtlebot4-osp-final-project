@@ -1,5 +1,5 @@
 """Score potential printed markers on SLAM-estimated faces, without tag locations."""
-from itertools import combinations, permutations
+from itertools import combinations, permutations, product
 import math
 
 import numpy as np
@@ -50,7 +50,7 @@ def face_quality(inspection, view, side, vertical_slope):
 
 
 def marker_choices(inspection, grid, safe, reachable, vertical_slope):
-    """Choose a representative per visible face set, then all disjoint covers."""
+    """Keep both the nearest and the clearest pose per face set for route scoring."""
     candidates = {}
 
     def consider(view):
@@ -62,8 +62,7 @@ def marker_choices(inspection, grid, safe, reachable, vertical_slope):
         # Equal-quality candidates prefer the smaller offset from the box.
         rank = (sum(scores), min(scores), -math.dist(view.camera_xy, view.target))
         key = tuple(sorted(view.sides))
-        if key not in candidates or rank > candidates[key][0]:
-            candidates[key] = rank, view, scores
+        candidates.setdefault(key, []).append((rank, view, scores))
 
     faces = set(range(4))
     offsets = [(angle, extra) for angle in (0., -.16, .16) for extra in (0., .15, .30, .45)]
@@ -73,10 +72,19 @@ def marker_choices(inspection, grid, safe, reachable, vertical_slope):
         consider(view)
 
     paths, losses = [], {}
-    for _, view, scores in candidates.values():
-        losses[id(view)] = sum(1.-q for q in scores)
+    # Two representatives bound the distance matrix to 16 poses per box.
+    options = {}
+    for key, group in candidates.items():
+        clearest = max(group, key=lambda item: item[0])
+        nearest = max(group, key=lambda item: (item[0][2], item[0][:2]))
+        options[key] = []
+        for _, view, scores in (clearest, nearest):
+            if id(view) not in losses:
+                options[key].append(view)
+                losses[id(view)] = sum(1.-q for q in scores)
     for n in (2, 3, 4):
         for keys in combinations(candidates, n):
             if sum(map(len, keys)) == 4 and set().union(*keys) == faces:
-                paths.extend(permutations(candidates[key][1] for key in keys))
+                for cover in product(*(options[key] for key in keys)):
+                    paths.extend(permutations(cover))
     return paths, losses
