@@ -47,6 +47,7 @@ from .right_wall import follows_survey_axis
 from .right_wall import (CornerCameraView, LegGuideMemory, RecessInspection, RightWallFollower,
                          WallLine, WallSettings, observe_walls)
 from .wall_perimeter import PerimeterBand
+from .perimeter_entry import PerimeterEntry, supported_side
 from .surface_navigation import SurfaceNavigation, surface_path_clear
 from .visual_coverage import VisualCoverage, return_arc_poses, straight_poses
 from .mission_logic import (GoalBlacklist, GoalFailureCounts, confirmed_target_ids,
@@ -260,6 +261,7 @@ class Explorer(Node):
         self.planning_started = 0.0
         self.mapping_blocked_since = None
         self.planning_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix='frontier')
+        self.perimeter_entry = PerimeterEntry() if (self.p.get('path_only') and self.p.get('slam_tour')) else None
         self.wall_start = None
         self.wall_start_odom = None
         self.wall_start_travel = 0.
@@ -1635,6 +1637,14 @@ class Explorer(Node):
         q = odom_pose.orientation
         yaw = math.atan2(2*(q.w*q.z+q.x*q.y), 1-2*(q.y*q.y+q.z*q.z))
         xy = odom_pose.position.x, odom_pose.position.y
+        entry = self.perimeter_entry
+        if entry is not None and previous == 'straight' and self.wall_start is None:
+            turn = entry.steer(observation, xy, yaw, now, self.p['robot_radius'], settings)
+            if turn is not None:
+                self.wall_progress_checkpoint = None
+                self.reason = 'right_wall_selecting_approach'
+                self._publish_wall_velocity(0., turn)
+                return
         if self.p.get('survey_wall_on_lap') and self._survey_side(pose, yaw, observation, now):
             return
         view = self.wall_camera_view
@@ -1755,7 +1765,9 @@ class Explorer(Node):
                     'searching_clear_route'):
                 self.wall_travel += distance
         self.wall_last_position = xy
-        if self.wall_start is None and follower.state == 'following':
+        if (self.wall_start is None and follower.state == 'following'
+                and (entry is None or supported_side(observation, self.wall_perimeter))):
+            self.get_logger().info(f'Right-wall lap reference: odom {xy}, yaw {yaw:.3f}.')
             self.wall_start = pose
             self.wall_start_odom = (*xy, yaw)
             # Searching for the first wall can itself accumulate several metres.
@@ -1763,7 +1775,8 @@ class Explorer(Node):
             self.wall_start_travel = self.wall_travel
         if self.p['inspect_boxes_beside_wall'] and linear > 0.:
             self._record_box_wall_sample(pose, xy, yaw, observation)
-        if (self.wall_start is not None and self.wall_travel - self.wall_start_travel >= 3. and
+        if (self.wall_start is not None and (entry is None or entry.traversed(self.wall_start_odom, xy))
+                and self.wall_travel - self.wall_start_travel >= 3. and
                 math.dist(pose[:2], self.wall_start[:2]) <= .45 and
                 abs(math.remainder(pose[2]-self.wall_start[2], math.tau)) <= .7 and
                 (not self.p.get('survey_wall_on_lap') or
