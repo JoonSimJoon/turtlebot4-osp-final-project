@@ -225,3 +225,22 @@ def test_wall_occlusion_bound_requires_a_barrier_across_the_entire_cone():
     assert occlusion_bounds(grid, {patch}, vis)[patch] == pytest.approx(.125)
     cells[20, 27] = 0
     assert not occlusion_bounds(grid, {patch}, vis)
+
+
+def test_box_overrides_match_swap_and_keep_posts_start_and_attached_markers():
+    from simulate import scene_layout
+    from sim_scene import BUNDLED, compose_layout, compose
+
+    path = BUNDLED/'layout.yaml'
+    _, start, poses, tags = compose(path)
+    swap = scene_layout(path, poses['box-2'][:2], poses['box-1'][:2])
+    grid, moved_start, moved, moved_tags = compose_layout(swap)
+    reference, _, expected, expected_tags = compose(BUNDLED/'layout-swap.yaml')
+    assert moved_start == start and moved == expected and moved_tags == expected_tags
+    assert np.array_equal(grid.data, reference.data)
+    assert all(moved[k] == v for k, v in poses.items() if k.startswith('post-'))
+    for i, name in enumerate(('box-1', 'box-2'), 1):
+        for axis, field in enumerate('xy'):
+            assert moved_tags[i][field]-tags[i][field] == pytest.approx(moved[name][axis]-poses[name][axis])
+    with pytest.raises(ValueError, match='overlaps'):
+        compose_layout(scene_layout(path, box1=poses['box-2'][:2]))

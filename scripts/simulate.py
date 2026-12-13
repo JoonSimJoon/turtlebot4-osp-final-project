@@ -12,8 +12,10 @@ from pathlib import Path
 import sys
 import time
 
+import yaml
+
 from sim_world import RecordedWorld
-from sim_scene import BUNDLED, compose, layers, preview
+from sim_scene import BUNDLED, compose_layout, layers, preview
 from tb4_mission.map_io import save_map
 
 
@@ -49,10 +51,23 @@ def first_pose(directory):
     raise ValueError('출발 자세가 없습니다. --start X Y YAW를 지정하세요 (m, m, rad).')
 
 
+def scene_layout(path, box1=None, box2=None):
+    """Apply optional world-frame anchor coordinates to a private scene copy."""
+    layout = yaml.safe_load(path.read_text())
+    objects = {obj['name']: obj for obj in layout['objects']}
+    for name, xy in [('box-1', box1), ('box-2', box2)]:
+        if xy is not None:
+            objects[name].update(x=xy[0], y=xy[1])
+    return layout
+
+
 def main():
     parser = argparse.ArgumentParser(description='저장 지도를 가상 라이다 환경으로 사용해 처음부터 SLAM·우수법·상자 조사를 실행합니다.')
     parser.add_argument('world', nargs='?', help='기본 092909, 또는 다른 실행 폴더/map.yaml')
     parser.add_argument('--layout', type=Path, help='092909 장애물·마커 배치 YAML')
+    for number in (1, 2):
+        parser.add_argument(f'--box{number}', nargs=2, type=float, metavar=('X', 'Y'),
+                            help=f'092909의 box-{number} 기준점 좌표 (m)')
     parser.add_argument('--preview', type=Path, metavar='PNG', help='배치 지도를 저장하고 종료')
     parser.add_argument('--edit', type=Path, metavar='YAML', help='지도에서 장애물을 선택·이동·회전하고 배치 저장')
     parser.add_argument('--latest', action='store_true', help='로컬에 기록된 최근 완주 지도 사용')
@@ -82,6 +97,9 @@ def main():
         parser.error('--box-planner requires --path-only or --fast')
     if args.path_only and not bundled:
         parser.error('--path-only requires the calibrated 092909 scene')
+    relocated = args.box1 is not None or args.box2 is not None
+    if relocated and (not bundled or args.edit):
+        parser.error('--box1/--box2 require 092909 without --edit')
     if (args.latest and args.world) or (not bundled and (args.layout or args.preview or args.edit)):
         parser.error('--layout/--preview/--edit use the bundled 092909 world; --latest takes no world argument')
     try:
@@ -93,7 +111,8 @@ def main():
             return 0
         if bundled:
             layout = args.layout or BUNDLED/'layout.yaml'
-            grid, default_start, objects, markers = compose(layout)
+            scene = scene_layout(layout, args.box1, args.box2)
+            grid, default_start, objects, markers = compose_layout(scene)
             start = tuple(args.start) if args.start is not None else default_start
             RecordedWorld(grid, start)
             if args.preview:
@@ -135,7 +154,10 @@ def main():
         ground_truth = out/'world'
         _, world = save_map(grid, ground_truth)
         save_map(layers()[2], ground_truth, 'fixed')
-        shutil.copyfile(layout, ground_truth/'layout.yaml')
+        if relocated:
+            (ground_truth/'layout.yaml').write_text(yaml.safe_dump(scene, sort_keys=False))
+        else:
+            shutil.copyfile(layout, ground_truth/'layout.yaml')
         for name in ('camera.json', 'reference-path.csv'):
             shutil.copyfile(BUNDLED/name, ground_truth/name)
         (ground_truth/'markers.json').write_text(json.dumps(markers, indent=2)+'\n')
