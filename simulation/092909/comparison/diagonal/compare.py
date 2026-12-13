@@ -78,14 +78,15 @@ def compare(directory, sites, ax, title, color):
 def render(destination, modes, layouts, run_directory):
     plt.rcParams.update({'axes.unicode_minus':False, 'font.sans-serif':[
         'AppleGothic', 'Noto Sans CJK JP', 'NanumGothic', 'DejaVu Sans']})
-    fig, axes = plt.subplots(2, len(layouts), figsize=(4*len(layouts), 10))
-    fig.subplots_adjust(left=.03, right=.97, bottom=.05, top=.817, wspace=.08, hspace=.24)
-    fig.text(.04, .95, '092909   |   우수법 이후 상자 조사 경로', fontsize=20, color='#172d45')
-    fig.text(.04, .91, '화살표는 3.5초 간격의 카메라 방향   ·   노출 횟수는 임무 시작 후 600초까지 집계', fontsize=12, color='#405674')
+    height = 2+4*len(modes)
+    fig, axes = plt.subplots(len(modes), len(layouts), figsize=(4*len(layouts), height))
+    fig.subplots_adjust(left=.03, right=.97, bottom=.5/height, top=1-1.83/height, wspace=.08, hspace=.24)
+    fig.text(.04, 1-.5/height, '092909   |   우수법 이후 상자 조사 경로', fontsize=20, color='#172d45')
+    fig.text(.04, 1-.9/height, '화살표는 3.5초 간격의 카메라 방향   ·   노출 횟수는 임무 시작 후 600초까지 집계', fontsize=12, color='#405674')
     keys = [('s', '#007654', '예상 노출 3회 이상'), ('s', '#b43536', '3회 미만'),
             ('X', '#c12940', '상자 오검출'), ('o', '#303b51', '조사 시작')]
     fig.legend(handles=[Line2D([], [], marker=m, color=c, lw=0, label=l) for m,c,l in keys],
-               ncol=4, loc='upper left', bbox_to_anchor=(.025, .907), frameon=False, fontsize=11)
+               ncol=4, loc='upper left', bbox_to_anchor=(.025, 1-.93/height), frameon=False, fontsize=11)
     rows = []
     sites = list(side_sites(layers()[2]))
     for i, (mode, name, color) in enumerate(modes):
