@@ -193,7 +193,11 @@ def write_viewer(trials, path, *, root=HERE, title='관측 비용 v1', prior=Non
         cells = grid.data.reshape(grid.height, grid.width)
         # One bit per occupied cell and four signed 16-bit values per 10 Hz sample.
         packed = np.packbits(cells > 0, bitorder='little')
-        pose = np.rint(trace*[10, 1000, 1000, 10000])
+        # A nonzero spawn heading is added to wrapped odometry in world poses.
+        # Wrap only the display copy to keep 0.1 mrad headings inside int16.
+        display = trace.copy()
+        display[:,3] = np.arctan2(np.sin(trace[:,3]), np.cos(trace[:,3]))
+        pose = np.rint(display*[10, 1000, 1000, 10000])
         if np.max(np.abs(pose)) > 32767:
             raise ValueError('Pose outside viewer range')
         name = row.get('start_label') or LABELS.get(row['name'], '무작위 '+row['name'][-2:])
