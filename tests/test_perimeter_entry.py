@@ -60,3 +60,15 @@ def test_out_and_back_is_not_a_lap_even_on_a_diagonal():
     assert not entry.traversed(start, (8., 9.))
     assert not entry.traversed(start, start[:2])
     assert entry.traversed(start, (-2., 5.))
+
+
+def test_compact_turn_keeps_rate_limit_and_rotation_clearance():
+    from tb4_mission.right_wall import CornerCameraView
+    view = CornerCameraView(0., 1.5, .6, 0., count_during_turn=True, turn_gain=3.5)
+    assert view.command(0., 0., 0., stopped=True, clearance=True) == -.6
+    assert view.command(-1.4, 1., 1., stopped=False, clearance=True) == pytest.approx(-.35)
+    assert view.command(-1.4, 1., 1., stopped=False, clearance=False) == 0.
+    assert view.command(-1.5, 2., 2., stopped=True, clearance=True) == 0.
+    assert view.phase == 'observing'
+    view.command(-1.5, 2.2, 2.2, stopped=True, clearance=True)
+    assert view.phase == 'observing'

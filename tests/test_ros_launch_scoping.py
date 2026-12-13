@@ -298,6 +298,11 @@ def test_saved_world_starts_fresh_slam_and_routes_final_velocity(
         with pytest.raises(ValueError, match='path_only'):
             mission_launch.launch_setup(context)
         return
+    context.launch_configurations['compact_survey'] = 'true'
+    if marker_mode != 'slam-tour':
+        with pytest.raises(ValueError, match='compact_survey'):
+            mission_launch.launch_setup(context)
+        context.launch_configurations['compact_survey'] = 'false'
     if not path_only:
         context.launch_configurations['box_wall_fallback'] = 'true'
         with pytest.raises(ValueError, match='box_wall_fallback requires box_evidence'):

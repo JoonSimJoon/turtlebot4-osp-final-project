@@ -69,7 +69,7 @@ class Explorer(Node):
             'right_wall': False, 'straight_wall': False, 'resume_boxes': '', 'restart_boxes': False,
             'box_evidence': False, 'box_wall_fallback': False,
             'slam_tour': False, 'route_look': False, 'marker_cost': False, 'marker_keep_near': False, 'diagonal_tour': False,
-            'simulation_clock': False, 'survey_wall_on_lap': False, 'path_only': False, 'survey_min_deg': 45,
+            'simulation_clock': False, 'survey_wall_on_lap': False, 'compact_survey': False, 'path_only': False, 'survey_min_deg': 45,
             'inspect_boxes_beside_wall': False, 'box_require_four_faces': False, 'box_wall_clearance_m': .55, 'box_wall_range_m': 8.,
             **{f'wall_{name}': value for name, value in wall_defaults.items()},
             'mapping_linear_speed': 0.20, 'mapping_angular_speed': 0.60,
@@ -1584,7 +1584,9 @@ class Explorer(Node):
                 return False
             # Reserve most of the lap for motion. The budget accrues during the
             # run, so a long initial straight cannot consume all later views.
-            if (self.wall_camera_seconds > .25*(now-self.started)
+            compact = self.p.get('compact_survey', False)
+            budget = .13 if compact else .25
+            if (self.wall_camera_seconds > budget*(now-self.started)
                     or self.wall_follower.state != 'following' or self.wall_travel < self.next_side_view_distance
                     or not observation.rotation_clear or observation.front_distance < 1.2):
                 return False
@@ -1594,7 +1596,8 @@ class Explorer(Node):
             if angle is None or not surface_path_clear(self.grid, [pose], self.p['robot_radius']):
                 return False
             view = CornerCameraView(yaw, angle, self.p['mapping_angular_speed'], now,
-                                    count_during_turn=self.p.get('path_only', False))
+                                    count_during_turn=self.p.get('path_only', False),
+                                    turn_gain=3.5 if compact else 1.5)
             self.side_camera_view = view
             self.wall_progress_checkpoint = None
             self.get_logger().info(f'Right-wall camera survey: turn {math.degrees(angle):.0f} degrees.')

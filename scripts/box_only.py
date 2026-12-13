@@ -89,10 +89,11 @@ def cases():
         return {r['name']: tuple(float(r[k]) for k in ('x1', 'y1', 'x2', 'y2')) for r in rows}
 
 
-def run(directory, coords, planner='marker', box_evidence=False, wall_fallback=False, *, start=None):
+def run(directory, coords, planner='marker', box_evidence=False, wall_fallback=False, *, start=None, compact_survey=False):
     """Run a fresh mission with box coordinates and an optional simulator start pose."""
     directory.mkdir(parents=True, exist_ok=False)
     subprocess.run(['./start.sh', 'simulate', '--fast', '--box-planner', planner, '--duration', '680',
+                    *(['--compact-survey'] if compact_survey else []),
                     *(['--box-evidence'] if box_evidence else []),
                     *(['--box-wall-fallback'] if wall_fallback else []),
                     *(['--start', *map(str, start)] if start is not None else []),

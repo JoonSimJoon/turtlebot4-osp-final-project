@@ -113,6 +113,7 @@ class CornerCameraView:
     phase_started: float = 0.
 
     count_during_turn: bool = False
+    turn_gain: float = 1.5
     required_frames = 3
 
     @property
@@ -160,7 +161,7 @@ class CornerCameraView:
                 return 0.
         else:
             return 0.
-        return max(-self.rate, min(self.rate, 1.5*error)) if clearance else 0.
+        return max(-self.rate, min(self.rate, self.turn_gain*error)) if clearance else 0.
 
 
 @dataclass

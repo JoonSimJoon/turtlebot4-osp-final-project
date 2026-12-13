@@ -74,6 +74,9 @@ def launch_setup(context):
     marker_keep_near = LaunchConfiguration('marker_keep_near', default='false').perform(context) == 'true'
     route_look = LaunchConfiguration('route_look', default='false').perform(context) == 'true'
     slam_tour = LaunchConfiguration('slam_tour', default='false').perform(context) == 'true'
+    compact_survey = LaunchConfiguration('compact_survey', default='false').perform(context) == 'true'
+    if compact_survey and not (path_only and slam_tour):
+        raise ValueError('compact_survey requires a path-only SLAM tour')
     if slam_tour and not marker_cost:
         raise ValueError('slam_tour requires marker_cost')
     box_evidence = value('box_evidence') == 'true'
@@ -260,6 +263,7 @@ def launch_setup(context):
                                         {'autostart': value('autostart') == 'true',
                                          'box_require_four_faces': simulated_base, 'box_evidence': box_evidence,
                                          'box_wall_fallback': box_wall_fallback,
+                                         'compact_survey': compact_survey,
                                          'path_only': path_only, 'diagonal_tour': diagonal_tour, 'marker_cost': marker_cost,
                                          'slam_tour': slam_tour, 'route_look': route_look, 'marker_keep_near': marker_keep_near, 'survey_min_deg': survey_min_deg,
                                          'survey_wall_on_lap': simulated_base and straight_wall,
@@ -330,7 +334,7 @@ def generate_launch_description():
         'output_dir': str(Path.home() / 'tb4-runs' / datetime.now().strftime('%Y%m%d-%H%M%S-%f')),
         'autostart': 'false', 'rviz': 'true', 'use_sim_time': 'false', 'marker_detection': 'false',
         'mapping_only': 'false', 'camera_view': 'false', 'surface_view': 'false', 'simulated_base': 'false', 'path_only': 'false', 'diagonal_tour': 'false', 'marker_cost': 'false',
-        'box_wall_fallback': 'false', 'box_evidence': 'false', 'slam_tour': 'false', 'route_look': 'false', 'marker_keep_near': 'false', 'survey_min_deg': '45',
+        'compact_survey': 'false', 'box_wall_fallback': 'false', 'box_evidence': 'false', 'slam_tour': 'false', 'route_look': 'false', 'marker_keep_near': 'false', 'survey_min_deg': '45',
         'visual_coverage': 'false', 'right_wall': 'false', 'straight_wall': 'false', 'approach_markers': 'false', 'target_count': '',
         'image_topic': 'oakd/rgb/preview/image_raw', 'camera_info_topic': 'oakd/rgb/preview/camera_info',
         'camera_calibration_scale': '1.0',
@@ -345,7 +349,7 @@ def generate_launch_description():
         if name in ('autostart', 'rviz', 'use_sim_time', 'marker_detection', 'mapping_only', 'camera_view',
                     'surface_view', 'visual_coverage', 'right_wall', 'straight_wall', 'approach_markers', 'manual_pose',
                     'restart_boxes', 'simulated_base', 'path_only', 'diagonal_tour', 'marker_cost', 'marker_keep_near',
-                    'slam_tour', 'route_look', 'box_evidence', 'box_wall_fallback'):
+                    'slam_tour', 'route_look', 'box_evidence', 'box_wall_fallback', 'compact_survey'):
             choices = ['true', 'false']
         arguments.append(DeclareLaunchArgument(name, default_value=default, choices=choices))
     return LaunchDescription([*arguments, OpaqueFunction(function=launch_setup)])

@@ -21,6 +21,7 @@ def positions():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--compact-survey', action='store_true')
     parser.add_argument('destination',type=Path)
     parser.add_argument('names',nargs='*')
     args=parser.parse_args()
@@ -29,4 +30,5 @@ if __name__ == '__main__':
         pose, label = starts[name]
         check(COORDS,start=pose)
         print(name,label,pose,flush=True)
-        run(args.destination/name/LAYOUT,COORDS,'slam-tour',True,True,start=pose)
+        run(args.destination/name/LAYOUT,COORDS,'slam-tour',True,True,start=pose,
+            compact_survey=args.compact_survey)
