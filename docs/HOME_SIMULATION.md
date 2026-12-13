@@ -86,6 +86,14 @@ cd turtlebot4-osp-final-project
 .venv/bin/python scripts/box_only.py posts close --box-planner marker-look --run results/092909/marker-look-repeat
 ```
 
+### 출발 위치 변경
+
+`--start X Y YAW`는 원본 지도 좌표계의 출발 자세를 m, m, rad 단위로 지정한다. 아래 예는 상자와 다리 배치를 유지하고 남쪽에서 동쪽을 향해 출발한다. [출발 위치별 비교 지도와 로그](../simulation/092909/comparison/start-position/README.md)에서 기존 원점과 세 출발 위치의 결과를 확인할 수 있다.
+
+```bash
+.venv/bin/python scripts/box_only.py shift random03 --start -1 -3 0 --box-planner slam-tour --box-evidence --box-wall-fallback --run results/092909/south-new
+```
+
 ### 우수법 완료 후 SLAM 경로 비용으로 순서 선택
 
 `--box-planner slam-tour`는 추정 상자마다 네 면을 덮는 후보를 만들고, 장애물을 피해 이동할 때의 방향 전환, 가감속, 정차, 마커가 화각을 벗어날 가능성을 비교한다. 선택한 관측 위치는 출발 직전에 현재 지도와 라이다로 다시 검사한다. 기본 주행 설정은 유지되며 이 모드는 영상 없는 092909 실험용이다.

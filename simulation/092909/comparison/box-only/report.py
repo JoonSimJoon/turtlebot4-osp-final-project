@@ -196,7 +196,7 @@ def write_viewer(trials, path, *, root=HERE, title='관측 비용 v1', prior=Non
         pose = np.rint(trace*[10, 1000, 1000, 10000])
         if np.max(np.abs(pose)) > 32767:
             raise ValueError('Pose outside viewer range')
-        name = LABELS.get(row['name'], '무작위 '+row['name'][-2:])
+        name = row.get('start_label') or LABELS.get(row['name'], '무작위 '+row['name'][-2:])
         payload.append(dict(row=row, tags=tags, extra=extra, seen=exposures,
                             label=f'{name}　·　{version}' if version else name,
                             grid=[grid.width, grid.height, grid.resolution, grid.origin_x, grid.origin_y],

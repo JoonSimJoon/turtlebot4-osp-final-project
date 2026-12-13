@@ -1,0 +1,59 @@
+{
+  "wall_lap_complete": true,
+  "wall_lap_m": 3.01,
+  "blocked_simulation_steps": 0,
+  "mission_sec": 119.0,
+  "reason": "right_wall_loop_complete",
+  "stop_confirmed": true,
+  "wall_lap_sec": 118.2,
+  "lap_return_distance_m": 0.0,
+  "lap_return_heading_rad": 0.0,
+  "decoded_frames": {},
+  "marker_confirmed_sec": {},
+  "marker_within_2m_sec": {
+    "817": 87.1,
+    "42": null,
+    "43": null
+  },
+  "timing": {
+    "mission_wall_sec": 17.973,
+    "mission_sim_sec": 119.0,
+    "real_time_factor": 6.621
+  },
+  "observation_source": "geometry_only",
+  "fixed_wall_fov_patches": {
+    "observed": 11,
+    "partial": 97,
+    "unseen": 427
+  },
+  "lap-map": {
+    "known_fraction": 0.8145867840641619,
+    "occupied_iou": 0.13588850174216027,
+    "truth_known_cells": 91768
+  },
+  "map": {
+    "known_fraction": 0.8145867840641619,
+    "occupied_iou": 0.13588850174216027,
+    "truth_known_cells": 91768
+  },
+  "boxes": {
+    "box-1": null,
+    "box-2": null
+  },
+  "unmatched_estimates_world_xy": [],
+  "markers": {
+    "817": {
+      "confirmed": false,
+      "error_m": null
+    },
+    "42": {
+      "confirmed": false,
+      "error_m": null
+    },
+    "43": {
+      "confirmed": false,
+      "error_m": null
+    }
+  },
+  "unexpected_marker_ids": []
+}

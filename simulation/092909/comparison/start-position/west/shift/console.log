@@ -1,0 +1,4 @@
+[INFO] [1797152708.568416421] [explorer]: Mission started; driving straight to a wall.
+[INFO] [1797152726.218759935] [explorer]: Right-wall lap complete. Queued 0 boxes.
+[INFO] [1797152726.573764237] [explorer]: Mission finished: right_wall_loop_complete; output /tmp/tb4-sim.clxX2SHCri/output/20261213-180504-096575
+[INFO] [1797152726.213154752] [explorer]: Right-wall scan control: aligning -> following.

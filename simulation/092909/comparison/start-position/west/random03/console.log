@@ -1,0 +1,15 @@
+[INFO] [1797152711.926112850] [explorer]: Mission started; driving straight to a wall.
+[INFO] [1797152735.728646962] [explorer]: Right-wall camera survey: turn 105 degrees.
+[INFO] [1797152738.881019347] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797152741.414246198] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797152743.992526189] [explorer]: Right-wall camera survey: turn 105 degrees.
+[INFO] [1797152746.574402716] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797152763.585760955] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797152766.628055173] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797152768.789336378] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797152772.391459148] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797152784.542551771] [explorer]: Right-wall camera survey: turn 105 degrees.
+[INFO] [1797152787.199642024] [explorer]: Right-wall camera survey: turn 105 degrees.
+[INFO] [1797152789.717316753] [explorer]: Right-wall camera survey: turn 105 degrees.
+[INFO] [1797152801.047905569] [explorer]: Mission finished: operator_stop; output /tmp/tb4-sim.WOceAlu2AQ/output/20261213-180506-037588
+[INFO] [1797152722.951593838] [explorer]: Right-wall scan control: searching_clear_route -> following.

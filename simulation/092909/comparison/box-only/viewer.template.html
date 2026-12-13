@@ -44,7 +44,7 @@ b{font-size:17px}
 </div>
 <div id="boxes"></div>
 <div id="legend"><span style="color:#587792">━ 우수법</span><span style="color:#007e75">━ 상자 조사</span>
-<span style="color:#ae2357">✕ 오검출</span><span>● 마커 위치</span><span>◌ 기존 자리</span></div>
+<span style="color:#ae2357">✕ 오검출</span><span>● 마커 위치</span><span id="reference">◌ 기존 자리</span></div>
 <p>노란 부채꼴은 거리 1.8 m 안의 수평 화각입니다. 예상 노출은 600초까지 시야에 여백을 포함한 마커 전체가 들어오고 입사각과 가림 조건을 통과한 횟수입니다. 영상 판독은 껐습니다.</p>
 <p>벽과 다리 92묶음은 모든 배치에서 같습니다. 원은 평가용 상자 위치, 면 수는 종료 시점의 확인 결과입니다. 마커 번호 버튼을 누르면 첫 유효 노출 시점으로 이동합니다.</p>
 </section>
@@ -84,7 +84,7 @@ function render(){
     by('count'+j).textContent='예상 노출 '+seen.filter(k=>k<=i).length+' / '+seen.length+'회';
   }
   by('time').textContent=sec(i).toFixed(1)+' / '+current.row.end_sec.toFixed(1)+'초';
-  by('phase').textContent=i===+slider.max?(current.row.completed?'주행 완료':'중단'):i<split?'우수법':'상자 조사';
+  by('phase').textContent=i===+slider.max?(current.row.false_lap?'완주 오판':current.row.completed?'주행 완료':'중단'):i<split?'우수법':'상자 조사';
 }
 function pause(){clearInterval(clock);clock=null;by('play').textContent='재생 ×10'}
 function jump(i){pause();slider.value=i;render()}
@@ -98,7 +98,16 @@ function load(){
   bg.fillStyle='#f6f9fc';bg.fillRect(0,0,layer.width,layer.height);bg.fillStyle='#53687c';
   for(let i=0;i<w*h;i++) if(cells[i>>3]&(1<<(i%8))) bg.fillRect(X(ox+i%w*res),Y(oy+(Math.floor(i/w)+1)*res),res*75+.55,res*75+.55);
   line(bg,0,+slider.max,'#dce5ec',4);
-  if (r.name!=='default'){
+  if (r.start_label){
+    document.title='092909 · 출발 위치 실험';
+    document.querySelector('h1').textContent='출발 위치에 따른 주행 경로';
+    by('reference').textContent='★ 출발점';
+    bg.save();
+    bg.font='bold 47px system-ui';bg.textAlign='center';bg.textBaseline='middle';
+    bg.lineWidth=5;bg.strokeStyle='white';bg.fillStyle='#a73977';
+    bg.strokeText('★',X(r.start_x),Y(r.start_y));bg.fillText('★',X(r.start_x),Y(r.start_y));
+    bg.restore();
+  } else if (r.name!=='default'){
     const ref=/*REFERENCE*/;
     bg.save();bg.setLineDash([8,6]);bg.strokeStyle='#63758a';bg.lineWidth=3;
     for(let j=1;j<=2;j++){
@@ -107,6 +116,7 @@ function load(){
     bg.restore();
   }
   by('metrics').textContent='양쪽 벽 '+r.walls_pct+'%　·　상자 누락 '+r.missed+'개　·　오검출 '+r.extra+'개';
+  if (r.start_label) by('metrics').textContent+='　·　817번 예상 노출 '+r['817_samples']+'회';
   const looks=by('looks');
   looks.replaceChildren();
   if(r.planned!==undefined){
@@ -134,7 +144,7 @@ function load(){
   for(const [x,y] of current.extra)bg.fillText('×',X(x),Y(y));
   jump(+slider.max);
 }
-for(const [i,t] of data.entries())select.add(new Option(t.label+'　·　'+t.row.end_sec.toFixed(1)+'초'+(t.row.completed?'':'　중단'),i));
+for(const [i,t] of data.entries())select.add(new Option(t.label+'　·　'+t.row.end_sec.toFixed(1)+'초'+(t.row.false_lap?'　오판':t.row.completed?'':'　중단'),i));
 select.onchange=load;slider.oninput=()=>jump(+slider.value);
 by('end').onclick=()=>jump(+slider.max);by('lap').onclick=()=>jump(split);
 by('play').onclick=()=>{

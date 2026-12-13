@@ -1,0 +1,80 @@
+{
+  "elapsed_sec": 119.0,
+  "reason": "right_wall_loop_complete",
+  "stop_confirmed": true,
+  "sensor_recovery_count": 0,
+  "right_wall": {
+    "box_inspections": [],
+    "queued_boxes": [],
+    "deferred_boxes": [],
+    "detected_corners": [
+      {
+        "x": 0.13842674667997346,
+        "y": -2.1955514188266103,
+        "first_seen_sec": 4.4,
+        "sources": [
+          "lidar"
+        ],
+        "lidar_observations": 1,
+        "last_scan_sec": 4.4,
+        "last_scan_stamp_ns": 1007700000000,
+        "last_corner_shape": "convex",
+        "last_angle_deg": 104.7,
+        "box_candidate": true,
+        "inspection_filter": "short_adjacent_edges",
+        "edge_spans_m": [
+          0.0,
+          0.106,
+          0.212,
+          0.177
+        ],
+        "multi_corner_support": false
+      },
+      {
+        "x": 3.5191983899399464,
+        "y": 2.460202159273963,
+        "first_seen_sec": 57.8,
+        "sources": [
+          "lidar",
+          "map"
+        ],
+        "lidar_observations": 24,
+        "last_scan_sec": 108.2,
+        "last_scan_stamp_ns": 1111500000000,
+        "last_corner_shape": "convex",
+        "last_angle_deg": 100.7,
+        "box_candidate": true,
+        "inspection_filter": "short_adjacent_edges",
+        "edge_spans_m": [
+          0.223,
+          0.112,
+          0.092,
+          0.0
+        ],
+        "multi_corner_support": false
+      },
+      {
+        "x": 0.42322873857771004,
+        "y": -2.5376143378691816,
+        "first_seen_sec": 88.4,
+        "sources": [
+          "lidar"
+        ],
+        "lidar_observations": 46,
+        "last_scan_sec": 116.8,
+        "last_scan_stamp_ns": 1120100000000,
+        "last_corner_shape": "convex",
+        "last_angle_deg": 100.3,
+        "box_candidate": true,
+        "inspection_filter": "short_adjacent_edges",
+        "edge_spans_m": [
+          0.0,
+          0.106,
+          0.212,
+          0.177
+        ],
+        "multi_corner_support": false
+      }
+    ]
+  }
+}
