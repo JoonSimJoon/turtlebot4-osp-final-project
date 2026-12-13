@@ -313,11 +313,17 @@ class BoxInspection:
                         view.section = section
                         yield view
 
-    def _visible(self, grid, camera, optical, side, section=None):
+    def _visible(self, grid, camera, optical, side, section=None, *, paper_half=None):
         vertices = self.box.vertices
         a, b = vertices[side], vertices[(side+1) % 4]
         mid, normal = self.box.face(side)
-        if section is not None:
+        if paper_half is not None:
+            width = math.dist(a, b)
+            if width < 2*paper_half:
+                return False
+            offset = (b-a)*(paper_half/width)
+            a, b = mid-offset, mid+offset
+        elif section is not None:
             edge = (b-a)/3
             a, b = a+section*edge, a+(section+1)*edge
         if (camera-mid) @ normal <= 0. or not self._in_frame(camera, optical, np.array([a,b])):
@@ -495,6 +501,10 @@ class BoxInspection:
                 and not np.any(np.linalg.norm(self.live_points-view.xy, axis=1) <= self.radius+.09))
 
     def view_visible(self, grid, view):
+        if view.look_sec is not None:
+            from .marker_view import PAPER_HALF_M
+            return self._visible(grid, view.camera_xy, view.yaw+self.mount[2], view.sides[0],
+                                 paper_half=PAPER_HALF_M)
         if view.section is not None:
             return self._visible(grid, view.camera_xy, view.yaw+self.mount[2], view.sides[0], view.section)
         return all(self._visible(grid, view.camera_xy, view.yaw+self.mount[2], side) for side in view.sides)

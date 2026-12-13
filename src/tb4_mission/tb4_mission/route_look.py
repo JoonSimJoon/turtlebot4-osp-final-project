@@ -38,7 +38,7 @@ def plan_with_look(inspection, grid, pose, polygons, budget):
             continue
         last = along
         distance = math.dist((x, y), centre)
-        if not .78 <= distance <= 1.8:
+        if not .73 <= distance <= 1.8:
             continue
         optical = bearing((x, y), centre)
         gap = min(difference(optical, a) for a in bearings)
@@ -52,10 +52,10 @@ def plan_with_look(inspection, grid, pose, polygons, budget):
             continue
         # Prefer a new aspect between the planned diagonals, allowing for
         # orientation error in the fitted rectangle. Penalize turns both ways.
-        gain = 16.*min(1., gap/(math.pi/2)) - cost
+        gain = 20.*min(1., gap/(math.pi/2)) - cost
         if gain > 0.:
-            candidates.append((gain, i, yaw, optical, cost))
-    for _, i, yaw, optical, cost in sorted(candidates, reverse=True):
+            candidates.append((gain, i, yaw, cost))
+    for _, i, yaw, cost in sorted(candidates, reverse=True):
         xy = np.asarray(path[i][:2])
         c, s = math.cos(yaw), math.sin(yaw)
         camera = xy+np.array([[c, -s], [s, c]]) @ inspection.mount[:2]

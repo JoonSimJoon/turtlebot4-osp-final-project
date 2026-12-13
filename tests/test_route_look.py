@@ -60,3 +60,16 @@ def test_blocked_rotation_times_out_and_does_not_retry_optional_view():
         assert run.observe(grid, (*run.view.xy, math.pi), obs, True, t, t) == 0.
     assert run.phase == 'entry' and run.box.look_attempted
     assert not run.interrupted_view
+
+
+def test_visible_paper_can_trigger_a_look_but_not_verify_a_partially_hidden_face():
+    from dataclasses import replace
+
+    grid, run, path = fixture()
+    plan_with_look(run, grid, path.poses[0], [], 60.)
+    assert run.view.look_sec is not None
+    # Halfway to one edge of the face, outside the printable centre strip.
+    edge = run.box.vertices[run.view.sides[0]]
+    run.live_points = np.array([.5*(run.view.camera_xy+edge)])
+    assert run.view_visible(grid, run.view)
+    assert not run.view_visible(grid, replace(run.view, look_sec=None))

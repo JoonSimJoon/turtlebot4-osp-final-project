@@ -1974,7 +1974,7 @@ class Explorer(Node):
             snapshot = deepcopy(inspection)
             polygons = [box.vertices for box in self.box_candidates]
             if self.p.get('route_look'):
-                remaining = 600. - (now-self.started) - 65.*(len(self.box_queue)+len(self.deferred_boxes))
+                remaining = 600. - (now-self.started) - 45.*(len(self.box_queue)+len(self.deferred_boxes))
                 future = self.planning_pool.submit(plan_with_look, snapshot, self.grid, pose, polygons, remaining)
             else:
                 future = self.planning_pool.submit(snapshot.checked_entry_routes, self.grid, pose, polygons)
