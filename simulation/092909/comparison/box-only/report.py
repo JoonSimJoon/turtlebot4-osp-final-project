@@ -37,6 +37,9 @@ def archive(source, target):
         if (source/f).exists():
             shutil.copyfile(source/f, target/f)
     for f in ('clock.csv', 'sim_view_samples.csv'):
+        if f == 'clock.csv' and json.loads((source/'simulation.json').read_text())['clock'] == 'wall':
+            (target/'clock.csv.gz').unlink(missing_ok=True)
+            continue
         (target/(f+'.gz')).write_bytes(gzip.compress((source/f).read_bytes(), mtime=0))
     summary = json.loads((source/'summary.json').read_text())
     data = {k: summary[k] for k in ('elapsed_sec', 'reason', 'stop_confirmed', 'sensor_recovery_count')}
@@ -52,18 +55,22 @@ def archive(source, target):
     (target/'console.log').write_text(''.join(lines[i]+'\n' for i in sorted(set(keep+failures[:1]+failures[-1:]))))
 
 
-def analyse(directory, name, coords, sites, *, route_look=False, box_evidence=False, wall_fallback=False):
+def analyse(directory, name, coords, sites, *, route_look=False, box_evidence=False, wall_fallback=False,
+            slam_tour=False, realtime=False):
     anchors = check(coords, directory)
     e = json.loads((directory/'sim-evaluation.json').read_text())
     grid, trace, tags = load_run(directory, native=True)
     meta = json.loads((directory/'simulation.json').read_text())
     p = meta['parameters']
+    if (p.get('slam_tour', 'false') == 'true') != slam_tour:
+        raise ValueError(f'{name}: wrong SLAM tour mode')
     if (p.get('route_look', 'false') == 'true') != route_look:
         raise ValueError(f'{name}: wrong route look mode')
     if ((p.get('box_evidence', 'false') == 'true') != box_evidence or
             (p.get('box_wall_fallback', 'false') == 'true') != wall_fallback):
         raise ValueError(f'{name}: wrong box evidence mode')
-    if not (meta['speed'] == 'fast' and meta['duration'] == 680 and p['marker_cost'] == 'true'
+    pace = meta['clock'] == 'wall' if realtime else meta.get('speed') == 'fast'
+    if not (pace and meta['duration'] == 680 and p['marker_cost'] == 'true'
             and p.get('marker_keep_near', 'false') == 'false' and p['diagonal_tour'] == 'true'):
         raise ValueError(f'{name}: mismatched planner')
     result = score(grid, trace, tags, sites, native=True)

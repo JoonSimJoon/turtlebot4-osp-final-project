@@ -86,6 +86,17 @@ cd turtlebot4-osp-final-project
 .venv/bin/python scripts/box_only.py posts close --box-planner marker-look --run results/092909/marker-look-repeat
 ```
 
+### 우수법 완료 후 SLAM 경로 비용으로 순서 선택
+
+`--box-planner slam-tour`는 추정 상자마다 네 면을 덮는 후보를 만들고, 장애물을 피해 이동할 때의 방향 전환, 가감속, 정차, 마커가 화각을 벗어날 가능성을 비교한다. 선택한 관측 위치는 출발 직전에 현재 지도와 라이다로 다시 검사한다. 기본 주행 설정은 유지되며 이 모드는 영상 없는 092909 실험용이다.
+
+```bash
+./start.sh simulate --fast --duration 680 --box-planner slam-tour --box-evidence --box-wall-fallback
+./start.sh analyze --sim-latest --no-replay
+```
+
+[14개 배치의 A·C·D 비교](../simulation/092909/comparison/slam-tour/README.md)에서 시뮬레이션 실행과 재채점 명령을 확인할 수 있다.
+
 ### 상자와 작은 장애물 구분
 
 `--box-evidence`는 SLAM에서 인접한 두 변을 따라 점유점이 이어지는 길이와 라이다 모서리 관측 횟수를 검사한다. 서로 떨어진 두 모서리가 각각 반복 관측되면 가상 다리 경계와 겹쳐도 조사 후보로 유지한다. 실제 점유 셀과 충돌 검사는 유지한다. `--box-wall-fallback`은 이 강한 근거를 갖춘 후보가 우수법 주행 표본에 대응하지 않을 때 SLAM의 긴 벽까지 거리로 조사 여부를 다시 판단한다. 두 옵션은 092909 경로 전용 시뮬레이션에서 사용한다.

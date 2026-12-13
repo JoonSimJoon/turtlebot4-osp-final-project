@@ -289,8 +289,8 @@ def test_saved_world_starts_fresh_slam_and_routes_final_velocity(
                                          survey_min_deg='85' if path_only else '45')
     if marker_mode:
         context.launch_configurations.update(diagonal_tour='true', marker_cost='true',
-                                             box_evidence=str(marker_mode == 'marker-look').lower(),
-                                             box_wall_fallback=str(marker_mode == 'marker-look').lower(),
+                                             box_evidence=str(marker_mode in ('marker-look', 'slam-tour')).lower(),
+                                             box_wall_fallback=str(marker_mode in ('marker-look', 'slam-tour')).lower(),
                                              slam_tour=str(marker_mode == 'slam-tour').lower(),
                                              route_look=str(marker_mode == 'marker-look').lower(),
                                              marker_keep_near=str(marker_mode == 'marker-paired').lower())
