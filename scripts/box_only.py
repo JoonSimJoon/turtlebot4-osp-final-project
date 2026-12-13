@@ -59,9 +59,9 @@ def layouts(seed=92909, count=10):
             raise ValueError('No valid pairs left for this seed')
 
 
-def check(coords, directory=None):
+def check(coords, directory=None, *, start=None):
     """Validate setup or compare the actual recorded world against the requested one."""
-    spec = scene_layout(BASE, coords[:2], coords[2:])
+    spec = scene_layout(BASE, coords[:2], coords[2:], start=start)
     grid, start, poses, markers = compose_layout(spec)
     RecordedWorld(grid, start)
     if directory is not None:
@@ -89,16 +89,17 @@ def cases():
         return {r['name']: tuple(float(r[k]) for k in ('x1', 'y1', 'x2', 'y2')) for r in rows}
 
 
-def run(directory, coords, planner='marker', box_evidence=False, wall_fallback=False):
-    """Run a fresh mission with only box coordinates passed to the scene builder."""
+def run(directory, coords, planner='marker', box_evidence=False, wall_fallback=False, *, start=None):
+    """Run a fresh mission with box coordinates and an optional simulator start pose."""
     directory.mkdir(parents=True, exist_ok=False)
     subprocess.run(['./start.sh', 'simulate', '--fast', '--box-planner', planner, '--duration', '680',
                     *(['--box-evidence'] if box_evidence else []),
                     *(['--box-wall-fallback'] if wall_fallback else []),
+                    *(['--start', *map(str, start)] if start is not None else []),
                     '--box1', *map(str, coords[:2]), '--box2', *map(str, coords[2:]),
                     '--output-root', str(directory)], cwd=ROOT, check=True)
     trial, = directory.glob('20*')
-    check(coords, trial)
+    check(coords, trial, start=start)
     subprocess.run(['./start.sh', 'analyze', str(trial), '--no-replay'], cwd=ROOT, check=True)
     subprocess.run(['./start.sh', 'score', str(trial), '--native',
                     '--output', str(directory/'native.json')], cwd=ROOT, check=True)
@@ -107,6 +108,8 @@ def run(directory, coords, planner='marker', box_evidence=False, wall_fallback=F
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='092909 고정 배치에서 상자 두 개만 옮기는 실험')
     parser.add_argument('names', nargs='*', help='실험 이름 목록. 생략하면 모든 배치 선택')
+    parser.add_argument('--start', nargs=3, type=float, metavar=('X', 'Y', 'YAW'),
+                        help='가상 환경의 출발 자세 (m, m, rad)')
     parser.add_argument('--run', type=Path, metavar='DIR', help='새 결과 폴더에 주행 및 분석. 생략하면 배치만 검사')
     parser.add_argument('--box-evidence', action='store_true', help='인접한 두 변과 라이다 반복 관측 검증')
     parser.add_argument('--box-wall-fallback', action='store_true', help='벽 주행 표본이 빠지면 SLAM 벽 거리 사용')
@@ -119,7 +122,8 @@ if __name__ == '__main__':
         if name not in options:
             parser.error(f'Unknown trial {name}')
         coords = options[name]
-        a, b = check(coords)
+        a, b = check(coords, start=args.start)
         print(f'{name:10}  box-1 {a[0]:6.2f} {a[1]:6.2f}   box-2 {b[0]:6.2f} {b[1]:6.2f}', flush=True)
         if args.run:
-            run(args.run.expanduser().resolve()/name, coords, args.box_planner, args.box_evidence, args.box_wall_fallback)
+            run(args.run.expanduser().resolve()/name, coords, args.box_planner, args.box_evidence,
+                args.box_wall_fallback, start=args.start)

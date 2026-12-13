@@ -56,8 +56,8 @@ def archive(source, target):
 
 
 def analyse(directory, name, coords, sites, *, route_look=False, box_evidence=False, wall_fallback=False,
-            slam_tour=False, realtime=False):
-    anchors = check(coords, directory)
+            slam_tour=False, realtime=False, start=None):
+    anchors = check(coords, directory, start=start)
     e = json.loads((directory/'sim-evaluation.json').read_text())
     grid, trace, tags = load_run(directory, native=True)
     meta = json.loads((directory/'simulation.json').read_text())

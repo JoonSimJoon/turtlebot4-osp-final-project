@@ -49,3 +49,43 @@ def test_world_validation_rejects_post_and_marker_changes(tmp_path):
     (world/'layout.yaml').write_text(yaml.safe_dump(layout))
     with pytest.raises(ValueError, match='object or start'):
         check(coords, tmp_path)
+
+
+def test_start_override_is_world_only_and_checked_in_both_files(tmp_path):
+    from sim_world import RecordedWorld
+
+    coords = cases()['shift']
+    override = (-6., 2., 0.)
+    original = scene_layout(BASE, coords[:2], coords[2:])
+    moved = scene_layout(BASE, coords[:2], coords[2:], start=override)
+    assert original['start'] == [0., 0., 0.]
+    assert moved == dict(original, start=list(override))
+    grid, start, boxes, markers = compose_layout(moved)
+    assert start == override
+    assert (grid.data == compose_layout(original)[0].data).all()
+    simulator = RecordedWorld(grid, start)
+    assert simulator.world_pose() == override
+    assert tuple(simulator.odom) == (0., 0., 0.)
+
+    world = tmp_path/'world'
+    save_map(grid, world)
+    (world/'markers.json').write_text(json.dumps(markers))
+    (world/'layout.yaml').write_text(yaml.safe_dump(moved))
+    meta = tmp_path/'simulation.json'
+    meta.write_text(json.dumps({'start': start}))
+    assert check(coords, tmp_path, start=override) == [boxes[b][:2] for b in BOXES]
+    with pytest.raises(ValueError, match='object or start'):
+        check(coords, tmp_path)
+    meta.write_text(json.dumps({'start': original['start']}))
+    with pytest.raises(ValueError, match='object or start'):
+        check(coords, tmp_path, start=override)
+    meta.write_text(json.dumps({'start': start}))
+    (world/'layout.yaml').write_text(yaml.safe_dump(original))
+    with pytest.raises(ValueError, match='object or start'):
+        check(coords, tmp_path, start=override)
+
+
+def test_reject_start_inside_box():
+    coords = cases()['random03']
+    with pytest.raises(ValueError, match='overlaps'):
+        check(coords, start=(*coords[:2], 0.))

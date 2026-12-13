@@ -51,9 +51,11 @@ def first_pose(directory):
     raise ValueError('출발 자세가 없습니다. --start X Y YAW를 지정하세요 (m, m, rad).')
 
 
-def scene_layout(path, box1=None, box2=None):
+def scene_layout(path, box1=None, box2=None, *, start=None):
     """Apply optional world-frame anchor coordinates to a private scene copy."""
     layout = yaml.safe_load(path.read_text())
+    if start is not None:
+        layout['start'] = list(start)
     objects = {obj['name']: obj for obj in layout['objects']}
     for name, xy in [('box-1', box1), ('box-2', box2)]:
         if xy is not None:
@@ -117,9 +119,8 @@ def main():
             return 0
         if bundled:
             layout = args.layout or BUNDLED/'layout.yaml'
-            scene = scene_layout(layout, args.box1, args.box2)
-            grid, default_start, objects, markers = compose_layout(scene)
-            start = tuple(args.start) if args.start is not None else default_start
+            scene = scene_layout(layout, args.box1, args.box2, start=args.start)
+            grid, start, objects, markers = compose_layout(scene)
             RecordedWorld(grid, start)
             if args.preview:
                 preview(args.preview, grid, start, objects, markers)
@@ -160,7 +161,7 @@ def main():
         ground_truth = out/'world'
         _, world = save_map(grid, ground_truth)
         save_map(layers()[2], ground_truth, 'fixed')
-        if relocated:
+        if relocated or args.start is not None:
             (ground_truth/'layout.yaml').write_text(yaml.safe_dump(scene, sort_keys=False))
         else:
             shutil.copyfile(layout, ground_truth/'layout.yaml')
