@@ -1828,6 +1828,7 @@ class Explorer(Node):
                                          leg_gap=self.p['wall_leg_gap_m'], observed_leg_wall=self.leg_wall.points(),
                                          perimeter=self.wall_perimeter,
                                          box_evidence=self.p.get('box_evidence', False),
+                                         retry_centers=self.perimeter_entry is not None,
                                          corroborate_small=self.p.get('box_require_four_faces', False))
         for box in self.box_candidates:
             box.require_four_faces = self.p.get('box_require_four_faces', False)

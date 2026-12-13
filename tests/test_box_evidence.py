@@ -88,3 +88,19 @@ def test_no_wall_on_slam_map_cannot_supply_a_fallback():
     two = find_boxes(grid, corners, .55, box_evidence=True)[0]
     assert two.multi_corner_support
     assert two.inspection_distance([], 8., wall_fallback=True) == (None, False)
+
+
+def test_center_retry_requires_separated_repeat_hits_and_four_continuous_edges():
+    from tb4_mission.box_inspection import check_box_evidence
+    vertices = np.array([[0., 0.], [.6, 0.], [.6, .6], [0., .6]])
+    points = np.array([[a, b] for a in np.arange(.1, .51, .05) for b in (.1, .5)])
+    records = [dict(x=x, y=y, lidar_observations=3) for x, y in ((.1, .1), (.5, .5))]
+    box = Box(vertices.copy(), corner_indices={0, 1})
+    assert not check_box_evidence(box, points, records, .05, retry_centers=True)
+    ring = np.vstack((points, points[:, ::-1]))
+    assert not check_box_evidence(box, ring, records, .05)
+    assert check_box_evidence(box, ring, records, .05, retry_centers=True)
+    assert box.multi_corner_support
+    np.testing.assert_array_equal(box.vertices, vertices)
+    records[1]['lidar_observations'] = 1
+    assert not check_box_evidence(box, ring, records, .05, retry_centers=True)

@@ -115,7 +115,7 @@ def supported_edges(vertices, points, resolution):
     return spans
 
 
-def check_box_evidence(box, points, corners, resolution):
+def check_box_evidence(box, points, corners, resolution, *, retry_centers=False):
     """Require adjacent sides longer than leg-sized returns and repeated LiDAR evidence."""
     spans = supported_edges(box.vertices, points, resolution)
     threshold = LEG_MAX_WIDTH_M + resolution
@@ -124,6 +124,19 @@ def check_box_evidence(box, points, corners, resolution):
     scans = sum(c.get('lidar_observations', 0) for c in records)
     hits = [(c['x'], c['y']) for c in records if c.get('lidar_observations', 0) >= 2]
     separated = any(math.dist(a, b) > threshold for i, a in enumerate(hits) for b in hits[:i])
+    if retry_centers and separated and adjacent <= threshold:
+        # minAreaRect is padded by half a cell per side for collision checks.
+        # Retry on cell centres only with independent corners and four long
+        # continuous edges. Never shrink the footprint used for navigation.
+        v = box.vertices
+        edges = np.roll(v, -1, axis=0)-v
+        axes = edges/np.linalg.norm(edges, axis=1)[:, None]
+        inset = v + .5*resolution*(axes-np.roll(axes, 1, axis=0))
+        inner = supported_edges(inset, points, resolution)
+        for record in records:
+            record['center_edge_spans_m'] = [round(s, 3) for s in inner]
+        if min(inner) > threshold:
+            adjacent = min(inner)
     reason = ('short_adjacent_edges' if adjacent <= threshold else
               'single_lidar_hit' if scans < 2 else None)
     box.multi_corner_support = reason is None and separated
@@ -136,7 +149,7 @@ def check_box_evidence(box, points, corners, resolution):
 
 
 def find_boxes(grid, corners, wall_gap, *, leg_gap=WallSettings.leg_gap_m, observed_leg_wall=(),
-               perimeter=None, corroborate_small=False, box_evidence=False):
+               perimeter=None, corroborate_small=False, box_evidence=False, retry_centers=False):
     """Group LiDAR corners by occupied component, excluding walls and their vicinity."""
     occupied = (np.asarray(grid.data).reshape(grid.height, grid.width) >= 65).astype(np.uint8)
     # Close small scan gaps before testing connectivity to the room boundary.
@@ -192,7 +205,7 @@ def find_boxes(grid, corners, wall_gap, *, leg_gap=WallSettings.leg_gap_m, obser
             # the synthetic cells filled by the morphology operation above.
             raw = occupied[yy, xx].astype(bool)
             points = np.column_stack(grid.cell_to_world(xx[raw], yy[raw]))
-            if not check_box_evidence(box, points, corners, grid.resolution):
+            if not check_box_evidence(box, points, corners, grid.resolution, retry_centers=retry_centers):
                 continue
             # Reuse the distance transform of long SLAM components. The
             # virtual leg guides are not physical walls in this measurement.
