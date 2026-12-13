@@ -80,6 +80,12 @@ cd turtlebot4-osp-final-project
 .venv/bin/python scripts/box_only.py close far --run results/092909/box-only-repeat
 ```
 
+`--box-planner marker-look`은 대각선 경로 중 한 지점에 멈춰 추정 상자 중심을 바라보는 실험이다. 추가 관측으로 필수 면 확인을 대체하지 않는다. [동일한 14개 배치의 전후 비교와 동선 재생 방법](../simulation/092909/comparison/marker-look/README.md)에서 예상 노출, 임무 시간과 중단 사례를 확인할 수 있다.
+
+```bash
+.venv/bin/python scripts/box_only.py posts close --box-planner marker-look --run results/092909/marker-look-repeat
+```
+
 ## 장애물 배치 바꾸기
 
 Mac에서도 `--box1 X Y`와 `--box2 X Y`로 기준점 좌표를 미터 단위로 설정할 수 있다. 두 옵션은 독립적이며 기본 배치나 `--layout`에 덮어쓴다. 지정한 상자와 부착 마커만 움직이고 다른 물체, 벽, 출발 자세는 유지한다. 원본 파일은 유지하며 적용한 배치는 실행 폴더의 `world/layout.yaml`에 저장한다. 다음 예는 [상자 교환 배치](../simulation/092909/layout-swap.yaml)와 같다.

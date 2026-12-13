@@ -1,0 +1,98 @@
+{
+  "wall_lap_complete": true,
+  "wall_lap_m": 49.29,
+  "blocked_simulation_steps": 0,
+  "mission_sec": 616.2,
+  "reason": "right_wall_loop_complete",
+  "stop_confirmed": true,
+  "wall_lap_sec": 416.2,
+  "lap_return_distance_m": 0.434,
+  "lap_return_heading_rad": 0.114,
+  "decoded_frames": {},
+  "marker_confirmed_sec": {},
+  "marker_within_2m_sec": {
+    "817": 0.2,
+    "42": 449.2,
+    "43": 503.7
+  },
+  "timing": {
+    "mission_wall_sec": 102.963,
+    "mission_sim_sec": 616.2,
+    "real_time_factor": 5.985
+  },
+  "observation_source": "geometry_only",
+  "fixed_wall_fov_patches": {
+    "observed": 153,
+    "partial": 198,
+    "unseen": 184
+  },
+  "lap-map": {
+    "known_fraction": 0.8941679016650684,
+    "occupied_iou": 0.23587069864442128,
+    "truth_known_cells": 91768
+  },
+  "map": {
+    "known_fraction": 0.895519135210531,
+    "occupied_iou": 0.23995001041449698,
+    "truth_known_cells": 91768
+  },
+  "boxes": {
+    "box-1": {
+      "center_error_m": 0.025,
+      "estimated_center_map_m": [
+        -3.311815876811746,
+        4.627651542859214
+      ],
+      "estimated_center_world_m": [
+        -3.311815876811746,
+        4.627651542859214
+      ],
+      "viewed_faces": 4,
+      "faces": [
+        "viewed",
+        "viewed",
+        "viewed",
+        "viewed"
+      ]
+    },
+    "box-2": {
+      "center_error_m": 0.017,
+      "estimated_center_map_m": [
+        -2.044214081799961,
+        4.83560137505947
+      ],
+      "estimated_center_world_m": [
+        -2.044214081799961,
+        4.83560137505947
+      ],
+      "viewed_faces": 4,
+      "faces": [
+        "viewed",
+        "viewed",
+        "viewed",
+        "viewed"
+      ]
+    }
+  },
+  "unmatched_estimates_world_xy": [
+    [
+      -4.796572368662904,
+      5.514846380298197
+    ]
+  ],
+  "markers": {
+    "817": {
+      "confirmed": false,
+      "error_m": null
+    },
+    "42": {
+      "confirmed": false,
+      "error_m": null
+    },
+    "43": {
+      "confirmed": false,
+      "error_m": null
+    }
+  },
+  "unexpected_marker_ids": []
+}
