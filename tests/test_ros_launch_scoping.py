@@ -264,7 +264,7 @@ def test_surface_profile_adds_a_wave_controller_to_nav2(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize('simulated,path_only,marker_mode', [
     (True, False, None), (False, False, None), (True, True, None), (False, True, None),
-    (True, True, 'marker'), (True, True, 'marker-paired')])
+    (True, True, 'marker'), (True, True, 'marker-paired'), (True, True, 'marker-look')])
 def test_saved_world_starts_fresh_slam_and_routes_final_velocity(
         tmp_path, monkeypatch, simulated, path_only, marker_mode):
     import yaml
@@ -287,6 +287,7 @@ def test_saved_world_starts_fresh_slam_and_routes_final_velocity(
                                          survey_min_deg='85' if path_only else '45')
     if marker_mode:
         context.launch_configurations.update(diagonal_tour='true', marker_cost='true',
+                                             route_look=str(marker_mode == 'marker-look').lower(),
                                              marker_keep_near=str(marker_mode == 'marker-paired').lower())
     if path_only and not simulated:
         with pytest.raises(ValueError, match='path_only'):

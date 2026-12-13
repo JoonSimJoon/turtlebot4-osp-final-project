@@ -35,6 +35,8 @@ class Box:
     viewed_sections: list = field(default_factory=lambda: [0]*4)
 
     require_four_faces: bool = False
+    look_attempted: bool = False
+    observed_from: list = field(default_factory=list)
 
     @property
     def stop_for_marker(self):
@@ -198,6 +200,7 @@ class BoxView:
     camera_xy: np.ndarray
     path_distance: float = math.inf
     section: int | None = None
+    look_sec: float | None = None
 
     @property
     def location(self):
@@ -597,6 +600,8 @@ class BoxInspection:
 
     def dispatch_view(self):
         view = self.view
+        if view.look_sec is not None:
+            self.box.look_attempted = True
         if view.corner is not None:
             self.box.selected_corners.append(view.corner)
         self.phase = 'approaching'
@@ -613,7 +618,7 @@ class BoxInspection:
                 self.interrupt()
 
     def interrupt(self, *, retry_goal=False):
-        if retry_goal and self.phase == 'approaching':
+        if retry_goal and self.phase == 'approaching' and self.view.look_sec is None:
             self.interrupted_view = self.view
         self.arrived = self.started_view = self.no_view_since = None
         self.best_view_error, self.view_progress_time = math.inf, None
@@ -633,6 +638,8 @@ class BoxInspection:
     def record_frame(self, grid, xy, optical_yaw, stamp):
         if self.arrived is None or stamp < self.arrived or self.box.stop_for_marker:
             return
+        if self.view.look_sec is not None:
+            return  # A supplementary glance never completes a required face.
         for side in self.view.sides:
             if self.box.faces[side] == 'viewed':
                 continue
@@ -647,6 +654,7 @@ class BoxInspection:
                     self.box.viewed_sections[side] |= 7 if section is None else (1 << section)
                     if self.box.viewed_sections[side] == 7:
                         self.box.faces[side] = 'viewed'
+                    self.box.observed_from.append(tuple(xy))
 
     def observe(self, grid, pose, obs, stopped, now, stamp):
         if self.box.stop_for_marker:
@@ -673,7 +681,12 @@ class BoxInspection:
             self.frames.clear()
         elif self.arrived is None:
             self.arrived = stamp
-        if (all(self.box.faces[s] == 'viewed' for s in view.sides)
+        if view.look_sec is not None:
+            if ((self.arrived is not None and stamp-self.arrived >= .65)
+                    or now-self.started_view >= view.look_sec or now-self.view_progress_time >= 3.):
+                self.interrupt()
+                return 0.
+        elif (all(self.box.faces[s] == 'viewed' for s in view.sides)
                 or (view.section is not None and self.box.viewed_sections[view.sides[0]] & (1 << view.section))
                 or now-self.view_progress_time >= 6. or now-self.started_view >= 18.):
             self.used.add(view.location)

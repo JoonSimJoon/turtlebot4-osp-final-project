@@ -33,6 +33,7 @@ from visualization_msgs.msg import Marker, MarkerArray
 from .box_resume import probe_scan_clear, saved_boxes
 from .box_boundary import LegWallEvidence, exclude_leg_wall_boxes
 from .box_route import BoxRouteGrid
+from .route_look import plan_with_look
 from .box_tour import plan_tour
 from .box_inspection import BoxInspection, BoxVisit, find_boxes, match_box_markers
 from .corner_inspection import CornerGoal, NEARBY_CORNER_ROUTE_M, corner_visible, right_angle_corners
@@ -65,7 +66,7 @@ class Explorer(Node):
             'autostart': False, 'time_limit_sec': 600.0, 'target_count': 3, 'stop_on_target_count': True,
             'mapping_only': False, 'surface_view': False, 'visual_coverage': False, 'approach_markers': False,
             'right_wall': False, 'straight_wall': False, 'resume_boxes': '', 'restart_boxes': False,
-            'marker_cost': False, 'marker_keep_near': False, 'diagonal_tour': False,
+            'route_look': False, 'marker_cost': False, 'marker_keep_near': False, 'diagonal_tour': False,
             'simulation_clock': False, 'survey_wall_on_lap': False, 'path_only': False, 'survey_min_deg': 45,
             'inspect_boxes_beside_wall': False, 'box_require_four_faces': False, 'box_wall_clearance_m': .55, 'box_wall_range_m': 8.,
             **{f'wall_{name}': value for name, value in wall_defaults.items()},
@@ -1972,7 +1973,11 @@ class Explorer(Node):
         if self.box_view_job is None:
             snapshot = deepcopy(inspection)
             polygons = [box.vertices for box in self.box_candidates]
-            future = self.planning_pool.submit(snapshot.checked_entry_routes, self.grid, pose, polygons)
+            if self.p.get('route_look'):
+                remaining = 600. - (now-self.started) - 65.*(len(self.box_queue)+len(self.deferred_boxes))
+                future = self.planning_pool.submit(plan_with_look, snapshot, self.grid, pose, polygons, remaining)
+            else:
+                future = self.planning_pool.submit(snapshot.checked_entry_routes, self.grid, pose, polygons)
             self.box_view_job = (snapshot, future)
         snapshot, future = self.box_view_job
         if not future.done():
@@ -2010,6 +2015,9 @@ class Explorer(Node):
             self.get_logger().info(f'After lap: box {len(self.box_visits)}, {len(inspection.plan)} planned stops.')
         goal = inspection.finish_entry_check(found, now)
         if goal is not None:
+            if inspection.view.look_sec is not None:
+                self._log_box_route('route_look', dict(xy=inspection.view.xy.tolist(), yaw=inspection.view.yaw,
+                                                       estimated_sec=inspection.view.look_sec))
             self._log_box_route('selected_view', dict(box=inspection.box.vertices.mean(axis=0).tolist(),
                                                       faces=[i+1 for i in inspection.view.sides],
                                                       section=(inspection.view.section+1
