@@ -74,6 +74,7 @@ def main():
     parser.add_argument('--start', nargs=3, type=float, metavar=('X','Y','YAW'), help='원본 지도 좌표 기준 출발 자세')
     parser.add_argument('--no-rviz', action='store_true', help='그래픽 창 없이 실행')
     parser.add_argument('--path-only', action='store_true', help='영상 렌더링·판독 없이 카메라 보정과 TF로 관측 추정')
+    parser.add_argument('--box-evidence', action='store_true', help='SLAM 두 변의 점유 길이와 라이다 모서리 반복 관측 검증')
     parser.add_argument('--box-planner', choices=('greedy', 'diagonal', 'marker', 'marker-paired', 'marker-look'), help='경로 전용 상자 방문 순서')
     parser.add_argument('--survey-min-deg', type=int, choices=(45, 65, 85, 105),
                         help=f'경로 전용 실험의 최소 측면 회전각 (기본 {DEFAULT_PATH_SWEEP_DEG}도)')
@@ -93,6 +94,8 @@ def main():
     bundled = args.world in ('092909', None) and not args.latest
     if args.fast and bundled:
         args.path_only = True
+    if args.box_evidence and not args.path_only:
+        parser.error('--box-evidence requires --path-only or --fast')
     if args.box_planner and not args.path_only:
         parser.error('--box-planner requires --path-only or --fast')
     if args.path_only and not bundled:
@@ -178,6 +181,8 @@ def main():
                    robot_radius=str(RecordedWorld.radius), max_linear_speed='0.23')
     if args.path_only:
         profile['path_only'] = 'true'
+        if args.box_evidence:
+            profile['box_evidence'] = 'true'
         profile['diagonal_tour'] = str(args.box_planner in ('diagonal', 'marker', 'marker-paired', 'marker-look')).lower()
         profile['marker_cost'] = str(args.box_planner in ('marker', 'marker-paired', 'marker-look')).lower()
         if args.box_planner == 'marker-look':
@@ -192,6 +197,7 @@ def main():
             or (args.path_only and 'diagonal_tour' not in launch_source)
             or (args.box_planner in ('marker', 'marker-paired', 'marker-look') and 'marker_keep_near' not in launch_source)
             or (args.box_planner == 'marker-look' and 'route_look' not in launch_source)
+            or (args.box_evidence and 'box_evidence' not in launch_source)
             or (virtual and 'simulation_clock' not in launch_source)):
         parser.error('시뮬레이션 런치 파일을 설치하려면 ./start.sh build 를 실행하세요.')
     simulation = dict(world=str(world.relative_to(out) if bundled else world), start=start, domain=domain, clock='wall', duration=args.duration,

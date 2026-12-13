@@ -37,6 +37,7 @@ class Box:
     require_four_faces: bool = False
     look_attempted: bool = False
     observed_from: list = field(default_factory=list)
+    multi_corner_support: bool = False
 
     @property
     def stop_for_marker(self):
@@ -67,7 +68,13 @@ class Box:
         dx, dy = self.vertices.mean(axis=0)-pose[:2]
         along = dx*math.cos(heading)+dy*math.sin(heading)
         wall_distance = wall.distance-dx*math.sin(heading)+dy*math.cos(heading)
-        if abs(along) <= .08 and 0. < wall_distance <= max_distance:
+        tolerance = .08
+        if self.multi_corner_support:
+            # A wall sample abreast of the footprint can miss the centre
+            # between scans. Keep the same inward and range constraints.
+            tangent = np.array([math.cos(heading), math.sin(heading)])
+            tolerance += float(np.ptp(self.vertices @ tangent))/2
+        if abs(along) <= tolerance and 0. < wall_distance <= max_distance:
             return float(wall_distance)
         return None
 
@@ -84,8 +91,43 @@ class Box:
         return float(np.min(np.linalg.norm(a+edge*fraction[:, None]-xy, axis=1)))
 
 
+def supported_edges(vertices, points, resolution):
+    """Measure the longest continuous occupied run on each fitted side, in metres."""
+    spans = []
+    for a, b in zip(vertices, np.roll(vertices, -1, axis=0)):
+        length = np.linalg.norm(b-a)
+        axis = (b-a)/length
+        along = (points-a) @ axis
+        across = (points-a) @ np.array([-axis[1], axis[0]])
+        hits = np.sort(along[(along >= 0.) & (along <= length) & (abs(across) <= 1.6*resolution)])
+        # Allow one missing scan cell. Do not bridge a row of isolated feet.
+        runs = np.split(hits, np.flatnonzero(np.diff(hits) > 2.5*resolution)+1)
+        spans.append(max((float(np.ptp(run)) for run in runs if len(run) >= 3), default=0.))
+    return spans
+
+
+def check_box_evidence(box, points, corners, resolution):
+    """Require adjacent sides longer than leg-sized returns and repeated LiDAR evidence."""
+    spans = supported_edges(box.vertices, points, resolution)
+    threshold = LEG_MAX_WIDTH_M + resolution
+    adjacent = max(min(spans[i-1], span) for i, span in enumerate(spans))
+    records = [corners[i] for i in box.corner_indices]
+    scans = sum(c.get('lidar_observations', 0) for c in records)
+    hits = [(c['x'], c['y']) for c in records if c.get('lidar_observations', 0) >= 2]
+    separated = any(math.dist(a, b) > threshold for i, a in enumerate(hits) for b in hits[:i])
+    reason = ('short_adjacent_edges' if adjacent <= threshold else
+              'single_lidar_hit' if scans < 2 else None)
+    box.multi_corner_support = reason is None and separated
+    for record in records:
+        record['edge_spans_m'] = [round(s, 3) for s in spans]
+        record['multi_corner_support'] = box.multi_corner_support
+        if reason:
+            record['inspection_filter'] = reason
+    return reason is None
+
+
 def find_boxes(grid, corners, wall_gap, *, leg_gap=WallSettings.leg_gap_m, observed_leg_wall=(),
-               perimeter=None, corroborate_small=False):
+               perimeter=None, corroborate_small=False, box_evidence=False):
     """Group LiDAR corners by occupied component, excluding walls and their vicinity."""
     occupied = (np.asarray(grid.data).reshape(grid.height, grid.width) >= 65).astype(np.uint8)
     # Close small scan gaps before testing connectivity to the room boundary.
@@ -136,6 +178,13 @@ def find_boxes(grid, corners, wall_gap, *, leg_gap=WallSettings.leg_gap_m, obser
         vertices = cv2.boxPoints((center, (size[0]+1., size[1]+1.), angle))
         box = Box(np.array([grid.cell_to_world(float(x), float(y)) for x, y in vertices]))
         box.corner_indices.update(indices)
+        if box_evidence:
+            # Only original occupied cells of this component count, never
+            # the synthetic cells filled by the morphology operation above.
+            raw = occupied[yy, xx].astype(bool)
+            points = np.column_stack(grid.cell_to_world(xx[raw], yy[raw]))
+            if not check_box_evidence(box, points, corners, grid.resolution):
+                continue
         boxes.append(box)
         for i in indices:
             corners[i]['inspection_filter'] = 'isolated_box'

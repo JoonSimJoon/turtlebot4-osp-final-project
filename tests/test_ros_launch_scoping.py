@@ -288,12 +288,18 @@ def test_saved_world_starts_fresh_slam_and_routes_final_velocity(
                                          survey_min_deg='85' if path_only else '45')
     if marker_mode:
         context.launch_configurations.update(diagonal_tour='true', marker_cost='true',
+                                             box_evidence=str(marker_mode == 'marker-look').lower(),
                                              route_look=str(marker_mode == 'marker-look').lower(),
                                              marker_keep_near=str(marker_mode == 'marker-paired').lower())
     if path_only and not simulated:
         with pytest.raises(ValueError, match='path_only'):
             mission_launch.launch_setup(context)
         return
+    if not path_only:
+        context.launch_configurations['box_evidence'] = 'true'
+        with pytest.raises(ValueError, match='box_evidence requires path_only'):
+            mission_launch.launch_setup(context)
+        context.launch_configurations['box_evidence'] = 'false'
     actions = mission_launch.launch_setup(context)
     has_detector = any(isinstance(a, Node) and a.node_package == 'tb4_mission'
                        and 'marker_detector' in str(a.node_executable) for a in actions)

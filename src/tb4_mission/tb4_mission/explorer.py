@@ -66,7 +66,7 @@ class Explorer(Node):
             'autostart': False, 'time_limit_sec': 600.0, 'target_count': 3, 'stop_on_target_count': True,
             'mapping_only': False, 'surface_view': False, 'visual_coverage': False, 'approach_markers': False,
             'right_wall': False, 'straight_wall': False, 'resume_boxes': '', 'restart_boxes': False,
-            'route_look': False, 'marker_cost': False, 'marker_keep_near': False, 'diagonal_tour': False,
+            'box_evidence': False, 'route_look': False, 'marker_cost': False, 'marker_keep_near': False, 'diagonal_tour': False,
             'simulation_clock': False, 'survey_wall_on_lap': False, 'path_only': False, 'survey_min_deg': 45,
             'inspect_boxes_beside_wall': False, 'box_require_four_faces': False, 'box_wall_clearance_m': .55, 'box_wall_range_m': 8.,
             **{f'wall_{name}': value for name, value in wall_defaults.items()},
@@ -1809,12 +1809,16 @@ class Explorer(Node):
         self.box_candidates = find_boxes(self.grid, self.wall_detected_corners, self.p['box_wall_clearance_m'],
                                          leg_gap=self.p['wall_leg_gap_m'], observed_leg_wall=self.leg_wall.points(),
                                          perimeter=self.wall_perimeter,
+                                         box_evidence=self.p.get('box_evidence', False),
                                          corroborate_small=self.p.get('box_require_four_faces', False))
         for box in self.box_candidates:
             box.require_four_faces = self.p.get('box_require_four_faces', False)
             distances = (box.beside_wall(sample, wall, self.p['box_wall_range_m'])
                          for sample, wall in self.box_wall_samples)
             gap = min((d for d in distances if d is not None), default=None)
+            if self.p.get('box_evidence'):
+                for index in box.corner_indices:
+                    self.wall_detected_corners[index]['queued_after_lap'] = gap is not None
             if gap is not None:
                 self.box_queue.append(BoxVisit(box, pose, gap, phase='queued'))
 
