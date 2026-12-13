@@ -94,6 +94,8 @@ cd turtlebot4-osp-final-project
 .venv/bin/python scripts/box_only.py shift random03 --start -1 -3 0 --box-planner slam-tour --box-evidence --box-wall-fallback --run results/092909/south-new
 ```
 
+[출발 장애물 8조건 실험](../simulation/092909/comparison/start-obstacles/README.md)은 같은 배치에서 외벽·상자·책상 다리가 정면 약 30 cm에 있을 때와 방향을 바꾼 경우를 비교한다. 출발점 반경 1 m를 벗어나는 시간과 외곽 완주 여부를 따로 기록한다.
+
 ### 우수법 완료 후 SLAM 경로 비용으로 순서 선택
 
 `--box-planner slam-tour`는 추정 상자마다 네 면을 덮는 후보를 만들고, 장애물을 피해 이동할 때의 방향 전환, 가감속, 정차, 마커가 화각을 벗어날 가능성을 비교한다. 선택한 관측 위치는 출발 직전에 현재 지도와 라이다로 다시 검사한다. 기본 주행 설정은 유지되며 이 모드는 영상 없는 092909 실험용이다.

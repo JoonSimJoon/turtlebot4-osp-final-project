@@ -1,0 +1,93 @@
+{
+  "wall_lap_complete": true,
+  "wall_lap_m": 49.43,
+  "blocked_simulation_steps": 0,
+  "mission_sec": 565.2,
+  "reason": "right_wall_loop_complete",
+  "stop_confirmed": true,
+  "wall_lap_sec": 411.8,
+  "lap_return_distance_m": 0.444,
+  "lap_return_heading_rad": 0.11,
+  "decoded_frames": {},
+  "marker_confirmed_sec": {},
+  "marker_within_2m_sec": {
+    "817": 0.2,
+    "42": 470.2,
+    "43": 524.7
+  },
+  "timing": {
+    "mission_wall_sec": 92.769,
+    "mission_sim_sec": 565.2,
+    "real_time_factor": 6.093
+  },
+  "observation_source": "geometry_only",
+  "fixed_wall_fov_patches": {
+    "observed": 155,
+    "partial": 189,
+    "unseen": 191
+  },
+  "lap-map": {
+    "known_fraction": 0.894712753901142,
+    "occupied_iou": 0.23675427617855652,
+    "truth_known_cells": 91768
+  },
+  "map": {
+    "known_fraction": 0.8955845174788597,
+    "occupied_iou": 0.2383975026014568,
+    "truth_known_cells": 91768
+  },
+  "boxes": {
+    "box-1": {
+      "center_error_m": 0.012,
+      "estimated_center_map_m": [
+        -4.211812527858211,
+        4.57764196974953
+      ],
+      "estimated_center_world_m": [
+        -2.7618125278582104,
+        4.57764196974953
+      ],
+      "viewed_faces": 4,
+      "faces": [
+        "viewed",
+        "viewed",
+        "viewed",
+        "viewed"
+      ]
+    },
+    "box-2": {
+      "center_error_m": 0.007,
+      "estimated_center_map_m": [
+        -3.594210361062448,
+        8.985590338655735
+      ],
+      "estimated_center_world_m": [
+        -2.1442103610624477,
+        8.985590338655735
+      ],
+      "viewed_faces": 4,
+      "faces": [
+        "viewed",
+        "viewed",
+        "viewed",
+        "viewed"
+      ]
+    }
+  },
+  "unmatched_estimates_world_xy": [],
+  "markers": {
+    "817": {
+      "confirmed": false,
+      "error_m": null
+    },
+    "42": {
+      "confirmed": false,
+      "error_m": null
+    },
+    "43": {
+      "confirmed": false,
+      "error_m": null
+    }
+  },
+  "unexpected_marker_ids": []
+}
