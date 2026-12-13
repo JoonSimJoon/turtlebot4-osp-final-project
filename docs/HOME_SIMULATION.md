@@ -86,6 +86,17 @@ cd turtlebot4-osp-final-project
 .venv/bin/python scripts/box_only.py posts close --box-planner marker-look --run results/092909/marker-look-repeat
 ```
 
+### 상자와 작은 장애물 구분
+
+`--box-evidence`는 SLAM에서 인접한 두 변을 따라 점유점이 이어지는 길이와 라이다 모서리 관측 횟수를 검사한다. 서로 떨어진 두 모서리가 각각 반복 관측되면 가상 다리 경계와 겹쳐도 조사 후보로 유지한다. 실제 점유 셀과 충돌 검사는 유지한다. `--box-wall-fallback`은 이 강한 근거를 갖춘 후보가 우수법 주행 표본에 대응하지 않을 때 SLAM의 긴 벽까지 거리로 조사 여부를 다시 판단한다. 두 옵션은 092909 경로 전용 시뮬레이션에서 사용한다.
+
+[14개 배치 비교와 별도 보완 실험](../simulation/092909/comparison/box-evidence/README.md)에서는 경로 계획기를 `marker-look`으로 고정했다. 아래 두 명령은 서로 다른 폴더에 저장한다.
+
+```bash
+.venv/bin/python scripts/box_only.py far random02 --box-planner marker-look --box-evidence --run results/092909/evidence-repeat
+.venv/bin/python scripts/box_only.py random08 --box-planner marker-look --box-evidence --box-wall-fallback --run results/092909/fallback-repeat
+```
+
 ## 장애물 배치 바꾸기
 
 Mac에서도 `--box1 X Y`와 `--box2 X Y`로 기준점 좌표를 미터 단위로 설정할 수 있다. 두 옵션은 독립적이며 기본 배치나 `--layout`에 덮어쓴다. 지정한 상자와 부착 마커만 움직이고 다른 물체, 벽, 출발 자세는 유지한다. 원본 파일은 유지하며 적용한 배치는 실행 폴더의 `world/layout.yaml`에 저장한다. 다음 예는 [상자 교환 배치](../simulation/092909/layout-swap.yaml)와 같다.

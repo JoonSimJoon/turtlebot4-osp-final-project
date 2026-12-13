@@ -1,0 +1,93 @@
+{
+  "wall_lap_complete": true,
+  "wall_lap_m": 46.6,
+  "blocked_simulation_steps": 0,
+  "mission_sec": 550.2,
+  "reason": "right_wall_loop_complete",
+  "stop_confirmed": true,
+  "wall_lap_sec": 397.2,
+  "lap_return_distance_m": 0.443,
+  "lap_return_heading_rad": 0.116,
+  "decoded_frames": {},
+  "marker_confirmed_sec": {},
+  "marker_within_2m_sec": {
+    "817": 0.4,
+    "42": 227.9,
+    "43": 199.4
+  },
+  "timing": {
+    "mission_wall_sec": 98.313,
+    "mission_sim_sec": 550.2,
+    "real_time_factor": 5.596
+  },
+  "observation_source": "geometry_only",
+  "fixed_wall_fov_patches": {
+    "observed": 158,
+    "partial": 173,
+    "unseen": 204
+  },
+  "lap-map": {
+    "known_fraction": 0.8924679626885189,
+    "occupied_iou": 0.23172514619883042,
+    "truth_known_cells": 91768
+  },
+  "map": {
+    "known_fraction": 0.8935467701159445,
+    "occupied_iou": 0.23384070058381984,
+    "truth_known_cells": 91768
+  },
+  "boxes": {
+    "box-1": {
+      "center_error_m": 0.012,
+      "estimated_center_map_m": [
+        -5.86182573661293,
+        3.8777439661899997
+      ],
+      "estimated_center_world_m": [
+        -5.861825736612931,
+        3.8777439661899997
+      ],
+      "viewed_faces": 4,
+      "faces": [
+        "viewed",
+        "viewed",
+        "viewed",
+        "viewed"
+      ]
+    },
+    "box-2": {
+      "center_error_m": 0.007,
+      "estimated_center_map_m": [
+        -5.844223054236982,
+        7.08569384309374
+      ],
+      "estimated_center_world_m": [
+        -5.844223054236983,
+        7.08569384309374
+      ],
+      "viewed_faces": 4,
+      "faces": [
+        "viewed",
+        "viewed",
+        "viewed",
+        "viewed"
+      ]
+    }
+  },
+  "unmatched_estimates_world_xy": [],
+  "markers": {
+    "817": {
+      "confirmed": false,
+      "error_m": null
+    },
+    "42": {
+      "confirmed": false,
+      "error_m": null
+    },
+    "43": {
+      "confirmed": false,
+      "error_m": null
+    }
+  },
+  "unexpected_marker_ids": []
+}

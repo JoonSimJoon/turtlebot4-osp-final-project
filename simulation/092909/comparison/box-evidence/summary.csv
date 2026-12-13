@@ -1,0 +1,3 @@
+version,runs,lap,normal_end,on_time,missed,extra,west,east,walls_pct,both_boxes_4,both_tags,full_success,paired_finishes,paired_mean_end_sec,paired_mean_lap_sec,paired_mean_post_lap_sec
+marker-look,14,14,12,10,2,3,712,574,57.054,10,5,5,10,574.5,419.64,154.86
+box-evidence,14,14,12,9,1,0,709,588,57.542,11,8,7,10,576.4,420.28,156.12

@@ -18,6 +18,8 @@ TurtleBot4 OSP 프로젝트 (Ubuntu 24.04 / ROS 2 Jazzy)
   ./start.sh simulate --fast --box-planner diagonal  상자 대각선 관측 순서 최적화
   ./start.sh simulate --fast --box-planner marker  마커 관측 가능성을 포함한 경로 최적화
   ./start.sh simulate --fast --box-planner marker-look  대각선 경로에서 상자 쪽을 추가 관측하는 실험
+  ./start.sh simulate --fast --box-evidence  SLAM의 두 변과 라이다 모서리로 상자 후보 검증
+  ./start.sh simulate --fast --box-evidence --box-wall-fallback  벽 주행 표본 누락 시 SLAM 벽 거리 사용
   ./start.sh simulate --box1 X Y --box2 X Y --preview 배치.png  두 상자 위치 미리보기
   ./start.sh simulate --fast  092909 영상 없이 우수법 최대 8배·상자 조사 최대 4배
   ./start.sh simulate --path-only --no-rviz --speed 5  고정 목표 배율로 실험

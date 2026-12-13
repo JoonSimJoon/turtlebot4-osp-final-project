@@ -1,0 +1,35 @@
+{
+  "world": "world/map.yaml",
+  "start": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "domain": 61,
+  "clock": "ros",
+  "duration": 680.0,
+  "camera": "calibration and TF only",
+  "parameters": {
+    "mode": "explore",
+    "autostart": "true",
+    "right_wall": "true",
+    "straight_wall": "true",
+    "simulated_base": "true",
+    "rviz": "false",
+    "output_dir": "/tmp/tb4-sim.yyYgWuaCGe/output/20261213-135032-780560",
+    "image_topic": "sim_camera/image",
+    "camera_info_topic": "sim_camera/info",
+    "robot_radius": "0.22",
+    "max_linear_speed": "0.23",
+    "path_only": "true",
+    "box_evidence": "true",
+    "diagonal_tour": "true",
+    "marker_cost": "true",
+    "route_look": "true",
+    "marker_keep_near": "false",
+    "survey_min_deg": "85",
+    "use_sim_time": "true"
+  },
+  "path_only": true,
+  "speed": "fast"
+}

@@ -1,0 +1,595 @@
+{
+  "elapsed_sec": 571.0,
+  "reason": "right_wall_loop_complete",
+  "stop_confirmed": true,
+  "sensor_recovery_count": 0,
+  "right_wall": {
+    "box_inspections": [
+      {
+        "id": 1,
+        "center": [
+          -0.7432275807524888,
+          3.488808003947585
+        ],
+        "vertices": [
+          [
+            -1.1170580001413555,
+            3.2839023002106584
+          ],
+          [
+            -0.5340761188956549,
+            3.1173358304434684
+          ],
+          [
+            -0.3693971613636222,
+            3.6937137076845117
+          ],
+          [
+            -0.9523790426093228,
+            3.8602801774517017
+          ]
+        ],
+        "faces": [
+          "viewed",
+          "viewed",
+          "viewed",
+          "viewed"
+        ],
+        "viewed_sections": [
+          7,
+          7,
+          7,
+          7
+        ],
+        "marker_ids": [],
+        "departure": [
+          1.0826380505720608,
+          -0.3341120967025179,
+          1.5812421884756709
+        ],
+        "corner_numbers": [
+          1,
+          7
+        ],
+        "departure_plan": [
+          {
+            "x": 0.03898272227157538,
+            "y": 2.085830345940322,
+            "faces": [
+              1,
+              2
+            ]
+          },
+          {
+            "x": -1.5254378837765532,
+            "y": 4.891785661954849,
+            "faces": [
+              3,
+              4
+            ]
+          }
+        ],
+        "unplanned_faces": [],
+        "closest_approach_m": 0.8357289041369452,
+        "within_2m": false,
+        "approach_xy": null,
+        "marker_distance_m": null,
+        "inspection_result": "four_faces_viewed",
+        "wall_distance_m": 2.740894079208374,
+        "selected_corners": [
+          2,
+          4
+        ],
+        "phase": "finished"
+      },
+      {
+        "id": 2,
+        "center": [
+          -3.4617731534885365,
+          4.777556955036206
+        ],
+        "vertices": [
+          [
+            -3.9158148320072144,
+            4.836339151957051
+          ],
+          [
+            -3.5040922611748044,
+            4.321686129151405
+          ],
+          [
+            -3.0077314749698587,
+            4.718774758115361
+          ],
+          [
+            -3.4194540458022686,
+            5.233427780921008
+          ]
+        ],
+        "faces": [
+          "viewed",
+          "viewed",
+          "viewed",
+          "viewed"
+        ],
+        "viewed_sections": [
+          7,
+          7,
+          7,
+          7
+        ],
+        "marker_ids": [],
+        "departure": [
+          -1.4556460151569055,
+          4.817451126875725,
+          -1.0930204864766377
+        ],
+        "corner_numbers": [
+          6,
+          11,
+          19
+        ],
+        "departure_plan": [
+          {
+            "x": -1.8349486562760393,
+            "y": 4.588465663357628,
+            "faces": [
+              2,
+              3
+            ]
+          },
+          {
+            "x": -5.0885976507010335,
+            "y": 4.966648246714785,
+            "faces": [
+              4,
+              1
+            ]
+          }
+        ],
+        "unplanned_faces": [],
+        "closest_approach_m": 1.0221409788131706,
+        "within_2m": false,
+        "approach_xy": null,
+        "marker_distance_m": null,
+        "inspection_result": "four_faces_viewed",
+        "wall_distance_m": 5.459147966021849,
+        "selected_corners": [
+          3,
+          1
+        ],
+        "phase": "finished"
+      }
+    ],
+    "queued_boxes": [],
+    "deferred_boxes": [],
+    "detected_corners": [
+      {
+        "x": -0.6445736488432393,
+        "y": 3.21604176333794,
+        "first_seen_sec": 0.2,
+        "sources": [
+          "lidar"
+        ],
+        "lidar_observations": 5,
+        "last_scan_sec": 432.0,
+        "last_scan_stamp_ns": 1435300000000,
+        "last_corner_shape": "convex",
+        "last_angle_deg": 104.5,
+        "box_candidate": true,
+        "inspection_filter": "isolated_box",
+        "edge_spans_m": [
+          0.474,
+          0.522,
+          0.474,
+          0.474
+        ],
+        "multi_corner_support": true,
+        "queued_after_lap": true,
+        "fallback_wall_distance_m": 2.741
+      },
+      {
+        "x": -2.380054639787785,
+        "y": -4.728860507308486,
+        "first_seen_sec": 4.0,
+        "sources": [
+          "lidar"
+        ],
+        "lidar_observations": 13,
+        "last_scan_sec": 21.2,
+        "last_scan_stamp_ns": 1024500000000,
+        "last_corner_shape": "concave",
+        "last_angle_deg": 102.1,
+        "box_candidate": false
+      },
+      {
+        "x": -2.8856712688928443,
+        "y": 3.375106387014962,
+        "first_seen_sec": 4.2,
+        "sources": [
+          "lidar"
+        ],
+        "lidar_observations": 1,
+        "last_scan_sec": 4.2,
+        "last_scan_stamp_ns": 1007500000000,
+        "last_corner_shape": "concave",
+        "last_angle_deg": 96.6,
+        "box_candidate": false
+      },
+      {
+        "x": 1.940971187263219,
+        "y": 2.807879494667441,
+        "first_seen_sec": 33.0,
+        "sources": [
+          "lidar",
+          "map"
+        ],
+        "lidar_observations": 89,
+        "last_scan_sec": 54.0,
+        "last_scan_stamp_ns": 1057300000000,
+        "last_corner_shape": "convex",
+        "last_angle_deg": 90.5,
+        "box_candidate": true,
+        "inspection_filter": "near_wall"
+      },
+      {
+        "x": 2.5895179387617313,
+        "y": 2.838083156033468,
+        "first_seen_sec": 36.8,
+        "sources": [
+          "lidar"
+        ],
+        "lidar_observations": 17,
+        "last_scan_sec": 53.0,
+        "last_scan_stamp_ns": 1056300000000,
+        "last_corner_shape": "concave",
+        "last_angle_deg": 84.9,
+        "box_candidate": false
+      },
+      {
+        "x": -3.083921663463253,
+        "y": 4.716998660464119,
+        "first_seen_sec": 40.0,
+        "sources": [
+          "lidar"
+        ],
+        "lidar_observations": 4,
+        "last_scan_sec": 55.8,
+        "last_scan_stamp_ns": 1059100000000,
+        "last_corner_shape": "convex",
+        "last_angle_deg": 89.8,
+        "box_candidate": true,
+        "inspection_filter": "isolated_box",
+        "edge_spans_m": [
+          0.422,
+          0.32,
+          0.461,
+          0.461
+        ],
+        "multi_corner_support": true,
+        "queued_after_lap": true
+      },
+      {
+        "x": -0.4362560714300181,
+        "y": 3.700976619614754,
+        "first_seen_sec": 44.4,
+        "sources": [
+          "lidar"
+        ],
+        "lidar_observations": 42,
+        "last_scan_sec": 59.2,
+        "last_scan_stamp_ns": 1062500000000,
+        "last_corner_shape": "convex",
+        "last_angle_deg": 86.8,
+        "box_candidate": true,
+        "inspection_filter": "isolated_box",
+        "edge_spans_m": [
+          0.474,
+          0.522,
+          0.474,
+          0.474
+        ],
+        "multi_corner_support": true,
+        "queued_after_lap": true,
+        "fallback_wall_distance_m": 2.741
+      },
+      {
+        "x": -1.8596654583333203,
+        "y": 12.265046808654741,
+        "first_seen_sec": 65.2,
+        "sources": [
+          "lidar"
+        ],
+        "lidar_observations": 211,
+        "last_scan_sec": 112.8,
+        "last_scan_stamp_ns": 1116100000000,
+        "last_corner_shape": "convex",
+        "last_angle_deg": 90.8,
+        "box_candidate": true,
+        "inspection_filter": "near_observed_leg_wall",
+        "edge_spans_m": [
+          0.105,
+          0.453,
+          0.552,
+          0.155
+        ],
+        "multi_corner_support": false
+      },
+      {
+        "x": 2.464220619904121,
+        "y": 9.822890325464995,
+        "first_seen_sec": 66.4,
+        "sources": [
+          "lidar",
+          "map"
+        ],
+        "lidar_observations": 3,
+        "last_scan_sec": 76.8,
+        "last_scan_stamp_ns": 1080100000000,
+        "last_corner_shape": "concave",
+        "last_angle_deg": 82.6,
+        "box_candidate": false
+      },
+      {
+        "x": 1.8795664192502823,
+        "y": 9.826349922631291,
+        "first_seen_sec": 78.2,
+        "sources": [
+          "lidar"
+        ],
+        "lidar_observations": 2,
+        "last_scan_sec": 79.0,
+        "last_scan_stamp_ns": 1082300000000,
+        "last_corner_shape": "convex",
+        "last_angle_deg": 99.4,
+        "box_candidate": true,
+        "inspection_filter": "near_wall"
+      },
+      {
+        "x": -3.3316151265000427,
+        "y": 5.101129477287358,
+        "first_seen_sec": 112.4,
+        "sources": [
+          "lidar"
+        ],
+        "lidar_observations": 1,
+        "last_scan_sec": 112.4,
+        "last_scan_stamp_ns": 1115700000000,
+        "last_corner_shape": "convex",
+        "last_angle_deg": 94.8,
+        "box_candidate": true,
+        "inspection_filter": "isolated_box",
+        "edge_spans_m": [
+          0.422,
+          0.32,
+          0.461,
+          0.461
+        ],
+        "multi_corner_support": true,
+        "queued_after_lap": true
+      },
+      {
+        "x": -3.496529623733011,
+        "y": 10.139751859157887,
+        "first_seen_sec": 115.2,
+        "sources": [
+          "map"
+        ]
+      },
+      {
+        "x": -8.342502207617091,
+        "y": 10.53238523918376,
+        "first_seen_sec": 127.8,
+        "sources": [
+          "lidar",
+          "map"
+        ],
+        "lidar_observations": 121,
+        "last_scan_sec": 158.4,
+        "last_scan_stamp_ns": 1161700000000,
+        "last_corner_shape": "convex",
+        "last_angle_deg": 90.8,
+        "box_candidate": true,
+        "inspection_filter": "near_wall"
+      },
+      {
+        "x": -8.944599970530335,
+        "y": 10.582361620799723,
+        "first_seen_sec": 131.6,
+        "sources": [
+          "lidar",
+          "map"
+        ],
+        "lidar_observations": 122,
+        "last_scan_sec": 158.2,
+        "last_scan_stamp_ns": 1161500000000,
+        "last_corner_shape": "concave",
+        "last_angle_deg": 90.6,
+        "box_candidate": false
+      },
+      {
+        "x": -8.994352678510774,
+        "y": 12.92596213845446,
+        "first_seen_sec": 138.8,
+        "sources": [
+          "lidar"
+        ],
+        "lidar_observations": 7,
+        "last_scan_sec": 142.6,
+        "last_scan_stamp_ns": 1145900000000,
+        "last_corner_shape": "concave",
+        "last_angle_deg": 89.7,
+        "box_candidate": false
+      },
+      {
+        "x": -8.33722466467846,
+        "y": 9.862529852560364,
+        "first_seen_sec": 163.2,
+        "sources": [
+          "lidar",
+          "map"
+        ],
+        "lidar_observations": 150,
+        "last_scan_sec": 193.4,
+        "last_scan_stamp_ns": 1196700000000,
+        "last_corner_shape": "convex",
+        "last_angle_deg": 92.2,
+        "box_candidate": true,
+        "inspection_filter": "near_wall"
+      },
+      {
+        "x": -8.978058433192215,
+        "y": 9.860794152391147,
+        "first_seen_sec": 163.4,
+        "sources": [
+          "lidar",
+          "map"
+        ],
+        "lidar_observations": 55,
+        "last_scan_sec": 208.0,
+        "last_scan_stamp_ns": 1211300000000,
+        "last_corner_shape": "concave",
+        "last_angle_deg": 89.4,
+        "box_candidate": false
+      },
+      {
+        "x": -8.879941713653844,
+        "y": 2.8374008151274914,
+        "first_seen_sec": 211.4,
+        "sources": [
+          "lidar",
+          "map"
+        ],
+        "lidar_observations": 88,
+        "last_scan_sec": 234.2,
+        "last_scan_stamp_ns": 1237500000000,
+        "last_corner_shape": "concave",
+        "last_angle_deg": 89.8,
+        "box_candidate": false
+      },
+      {
+        "x": -3.8202872143117226,
+        "y": 4.7689465907562845,
+        "first_seen_sec": 216.0,
+        "sources": [
+          "lidar"
+        ],
+        "lidar_observations": 6,
+        "last_scan_sec": 229.2,
+        "last_scan_stamp_ns": 1232500000000,
+        "last_corner_shape": "convex",
+        "last_angle_deg": 92.9,
+        "box_candidate": true,
+        "inspection_filter": "isolated_box",
+        "edge_spans_m": [
+          0.422,
+          0.32,
+          0.461,
+          0.461
+        ],
+        "multi_corner_support": true,
+        "queued_after_lap": true
+      },
+      {
+        "x": -4.917513497917245,
+        "y": 5.466851484820006,
+        "first_seen_sec": 221.4,
+        "sources": [
+          "lidar"
+        ],
+        "lidar_observations": 3,
+        "last_scan_sec": 231.0,
+        "last_scan_stamp_ns": 1234300000000,
+        "last_corner_shape": "convex",
+        "last_angle_deg": 83.0,
+        "box_candidate": true,
+        "inspection_filter": "short_adjacent_edges",
+        "edge_spans_m": [
+          0.2,
+          0.25,
+          0.25,
+          0.15
+        ],
+        "multi_corner_support": false
+      },
+      {
+        "x": -8.281775576342282,
+        "y": 2.804524641581827,
+        "first_seen_sec": 226.8,
+        "sources": [
+          "lidar",
+          "map"
+        ],
+        "lidar_observations": 38,
+        "last_scan_sec": 234.6,
+        "last_scan_stamp_ns": 1237900000000,
+        "last_corner_shape": "convex",
+        "last_angle_deg": 90.7,
+        "box_candidate": true,
+        "inspection_filter": "near_wall"
+      },
+      {
+        "x": -8.280399770537926,
+        "y": 2.0602520240145767,
+        "first_seen_sec": 239.2,
+        "sources": [
+          "lidar",
+          "map"
+        ],
+        "lidar_observations": 153,
+        "last_scan_sec": 334.6,
+        "last_scan_stamp_ns": 1337900000000,
+        "last_corner_shape": "convex",
+        "last_angle_deg": 104.8,
+        "box_candidate": true,
+        "inspection_filter": "near_wall"
+      },
+      {
+        "x": -8.885280780613313,
+        "y": 2.0539882732006753,
+        "first_seen_sec": 239.2,
+        "sources": [
+          "lidar",
+          "map"
+        ],
+        "lidar_observations": 174,
+        "last_scan_sec": 338.8,
+        "last_scan_stamp_ns": 1342100000000,
+        "last_corner_shape": "concave",
+        "last_angle_deg": 89.3,
+        "box_candidate": false
+      },
+      {
+        "x": -8.3965296967487,
+        "y": -3.160248339027558,
+        "first_seen_sec": 318.2,
+        "sources": [
+          "map"
+        ]
+      },
+      {
+        "x": -4.8965296445946365,
+        "y": -4.710248362124358,
+        "first_seen_sec": 324.2,
+        "sources": [
+          "map"
+        ]
+      },
+      {
+        "x": -3.6160940078726167,
+        "y": -4.096638510657957,
+        "first_seen_sec": 338.6,
+        "sources": [
+          "lidar"
+        ],
+        "lidar_observations": 1,
+        "last_scan_sec": 338.6,
+        "last_scan_stamp_ns": 1341900000000,
+        "last_corner_shape": "convex",
+        "last_angle_deg": 83.3,
+        "box_candidate": true,
+        "inspection_filter": "near_wall"
+      }
+    ]
+  }
+}
