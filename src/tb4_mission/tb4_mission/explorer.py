@@ -33,6 +33,7 @@ from visualization_msgs.msg import Marker, MarkerArray
 from .box_resume import probe_scan_clear, saved_boxes
 from .box_boundary import LegWallEvidence, exclude_leg_wall_boxes
 from .box_route import BoxRouteGrid
+from .box_tour import plan_tour
 from .box_inspection import BoxInspection, BoxVisit, find_boxes, match_box_markers
 from .corner_inspection import CornerGoal, NEARBY_CORNER_ROUTE_M, corner_visible, right_angle_corners
 from .frontier import FrontierGoal, GridMap, find_coverage_goal, find_frontiers, planning_context, find_marker_approach
@@ -64,7 +65,7 @@ class Explorer(Node):
             'autostart': False, 'time_limit_sec': 600.0, 'target_count': 3, 'stop_on_target_count': True,
             'mapping_only': False, 'surface_view': False, 'visual_coverage': False, 'approach_markers': False,
             'right_wall': False, 'straight_wall': False, 'resume_boxes': '', 'restart_boxes': False,
-            'simulation_clock': False, 'survey_wall_on_lap': False, 'path_only': False, 'survey_min_deg': 45,
+            'diagonal_tour': False, 'simulation_clock': False, 'survey_wall_on_lap': False, 'path_only': False, 'survey_min_deg': 45,
             'inspect_boxes_beside_wall': False, 'box_require_four_faces': False, 'box_wall_clearance_m': .55, 'box_wall_range_m': 8.,
             **{f'wall_{name}': value for name, value in wall_defaults.items()},
             'mapping_linear_speed': 0.20, 'mapping_angular_speed': 0.60,
@@ -101,6 +102,8 @@ class Explorer(Node):
         self.retry_wall_mission = self.p['right_wall'] and self.p['straight_wall']
         self.box_retry_at = None
         self.box_route_job = None
+        self.box_tour_job = None
+        self.box_tour_ready = False
         self.box_view_job = None
         self.box_detour = None
         self.box_detour_retry_at = 0.
@@ -2015,6 +2018,40 @@ class Explorer(Node):
         else:
             self._stop_wall_motion()
 
+    def _prepare_box_tour(self, pose, scan_pose, observation):
+        if self.box_tour_ready:
+            return True
+        self._stop_wall_motion()
+        if self.box_tour_job is None:
+            snapshots = []
+            for visit in self.box_queue:
+                inspection = BoxInspection(deepcopy(visit.box), self.visual_coverage.camera_angles,
+                                           self.visual_coverage.camera_mount, self.p['robot_radius'])
+                inspection.update_scan(scan_pose, observation.passing_points, getattr(observation, 'leg_boundary', ()))
+                snapshots.append(inspection)
+            polygons = [box.vertices for box in self.box_candidates]
+            self.box_tour_job = self.planning_pool.submit(plan_tour, self.grid, pose, snapshots, polygons)
+            self.reason = 'planning_box_tour'
+            return False
+        if not self.box_tour_job.done():
+            return False
+        try:
+            plan, report = self.box_tour_job.result()
+        except (ValueError, ArithmeticError, RuntimeError) as error:
+            plan, report = [], dict(reason=str(error))
+        self.box_tour_job = None
+        self.box_tour_ready = True
+        self._log_box_route('diagonal_tour', report)
+        ordered = []
+        for index, views in plan:
+            visit = self.box_queue[index]
+            visit.suggested_views = views
+            ordered.append(visit)
+        # No complete pair on the snapshot: retain the local planner and
+        # deferred retry for these boxes, without silently discarding them.
+        self.box_queue = ordered + [v for v in self.box_queue if not v.suggested_views]
+        return True
+
     def _box_tick(self, now):
         if self.box_handoff_at is not None:
             self._stop_wall_motion()
@@ -2085,8 +2122,10 @@ class Explorer(Node):
         self.empty_since = None
         scan_pose = getattr(observation, 'scan_map_pose', None) or pose
         if self.box_inspection is None:
-            index = min(range(len(self.box_queue)),
-                        key=lambda i: math.dist(pose[:2], self.box_queue[i].box.vertices.mean(axis=0)))
+            if self.p.get('diagonal_tour') and not self._prepare_box_tour(pose, scan_pose, observation):
+                return
+            index = 0 if self.box_queue[0].suggested_views else min(
+                range(len(self.box_queue)), key=lambda i: math.dist(pose[:2], self.box_queue[i].box.vertices.mean(axis=0)))
             visit = self.box_queue.pop(index)
             if visit.phase == 'incomplete':
                 visit.box.faces = ['pending' if face == 'unobserved' else face for face in visit.box.faces]
@@ -2094,6 +2133,7 @@ class Explorer(Node):
             visit.box.record_position(pose[:2])
             inspection = BoxInspection(visit.box, self.visual_coverage.camera_angles,
                                        self.visual_coverage.camera_mount, self.p['robot_radius'])
+            inspection.suggested_views, visit.suggested_views = visit.suggested_views, ()
             inspection.update_scan(scan_pose, observation.passing_points, getattr(observation, 'leg_boundary', ()))
             match_box_markers(self.box_candidates, self.confirmed_locations, grid=self.grid,
                               clearance=self.p['robot_radius']+.09, scan_points=inspection.live_points)

@@ -1,0 +1,77 @@
+import itertools
+import math
+
+import numpy as np
+
+from tb4_mission.box_inspection import Box, BoxInspection
+from tb4_mission.box_tour import best_order, plan_tour
+from tb4_mission.frontier import GridMap
+
+
+def test_global_order_matches_all_32_tours_and_can_leave_nearest_box_until_last():
+    options = [[(1, 3), (3, 1), (2, 4), (4, 2)], [(5, 7), (7, 5), (6, 8), (8, 6)]]
+    rng = np.random.default_rng(23)
+    costs = rng.uniform(1., 10., (9, 9))
+    costs[0, 1] = .05
+    costs[0, 5] = .1
+    costs[5, 7] = costs[7, 2] = costs[2, 4] = .1
+    candidates = []
+    for order in itertools.permutations(range(2)):
+        for indices in itertools.product(range(4), repeat=2):
+            choices = tuple(zip(order, indices))
+            nodes = [0, *(v for i, j in choices for v in options[i][j])]
+            candidates.append((sum(costs[a, b] for a, b in zip(nodes, nodes[1:])), choices))
+    assert len(candidates) == 32
+    assert best_order(options, lambda a, b: costs[a, b]) == min(candidates)
+    assert min(candidates)[1] == ((1, 0), (0, 2))
+
+
+def make_scene():
+    grid = GridMap(200, 160, .05, -2., -2., 0., np.zeros(200*160, dtype=np.int8))
+    runs = []
+    for xy, angle in [((1., 2.), .38), ((5., 2.), -.57)]:
+        c, s = math.cos(angle), math.sin(angle)
+        v = np.array([[-.25, -.25], [.25, -.25], [.25, .25], [-.25, .25]])
+        box = Box(v @ np.array([[c,s], [-s,c]]) + xy, require_four_faces=True)
+        runs.append(BoxInspection(box, (-.49, .49), (.08, 0., 0.), .22))
+    return grid, (-1., 0., 0.), runs, [i.box.vertices for i in runs]
+
+
+def test_rotated_boxes_have_two_diagonals_and_all_faces_stay_pending_until_observed():
+    grid, pose, runs, polygons = make_scene()
+    runs[0].box.marker_ids.add(10)
+    plan, info = plan_tour(grid, pose, runs, polygons)
+    assert info['combinations'] == 32
+    assert len(plan) == 2
+    for i, views in plan:
+        assert (views[0].corner-views[1].corner) % 4 == 2
+        assert set(views[0].sides + views[1].sides) == set(range(4))
+        assert runs[i].box.faces == ['pending']*4
+    i, views = plan[0]
+    runs[i].suggested_views = views
+    assert len(runs[i].checked_entry_routes(grid, pose, polygons)) == 2
+    assert runs[i].view is views[0]
+    for side in views[0].sides:
+        runs[i].box.faces[side] = 'viewed'
+    assert len(runs[i].checked_entry_routes(grid, pose, polygons)) == 1
+    assert runs[i].view is views[1]
+
+
+def test_new_leg_blocks_a_suggested_view_and_forces_safe_replanning():
+    grid, pose, runs, polygons = make_scene()
+    plan, _ = plan_tour(grid, pose, runs, polygons)
+    i, views = plan[0]
+    run = runs[i]
+    run.suggested_views = views
+    run.live_points = run.route_points = np.array([views[0].xy])
+    assert run.checked_entry_routes(grid, pose, polygons)
+    assert math.dist(run.view.xy, views[0].xy) > .31
+    assert run.box.faces == ['pending']*4
+
+
+def test_disconnected_box_is_left_for_local_retry():
+    grid, pose, runs, polygons = make_scene()
+    grid.data.reshape(grid.height, grid.width)[:,100] = -1
+    plan, info = plan_tour(grid, pose, runs, polygons)
+    assert [i for i, _ in plan] == [0]
+    assert info['local_only'] == [1]

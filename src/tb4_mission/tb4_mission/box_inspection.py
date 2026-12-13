@@ -171,6 +171,7 @@ class BoxVisit:
     phase: str = 'inspecting'
     departure_plan: list = field(default_factory=list)
     unplanned_faces: tuple = ()
+    suggested_views: tuple = ()
 
     def report(self, index):
         return dict(id=index, center=self.box.vertices.mean(axis=0).tolist(),
@@ -217,6 +218,7 @@ class BoxInspection:
         self.plan = []
         self.missing_faces = ()
         self.plan_failure = None
+        self.suggested_views = ()
         self.used = set()
         self.approach_attempts = []
         self.live_points = np.empty((0, 2))
@@ -520,6 +522,21 @@ class BoxInspection:
             self.plan_failure = dict(reason='start_clearance', block=obstacles.first_block(pose,[pose]))
             return []
         travel = safe, _distances(safe, start[::-1], grid.resolution)
+        # The global plan is a suggestion. Recheck coverage, full footprint,
+        # and the paths to all remaining stops against current SLAM and LiDAR.
+        if self.suggested_views and self.interrupted_view is None and not self.box.stop_for_marker:
+            remaining = {i for i, face in enumerate(self.box.faces) if face in ('pending', 'partial')}
+            proposed = [v for v in self.suggested_views if remaining.intersection(v.sides)
+                        and v.location not in self.used]
+            if (proposed and remaining.issubset({i for v in proposed for i in v.sides})
+                    and all(self._pose_clear(grid, v) and self.view_visible(grid, v) for v in proposed)):
+                routes = obstacles.plan(pose, [(*v.xy, v.yaw) for v in proposed])
+                if routes:
+                    self.plan, self.view = proposed, proposed[0]
+                    self.missing_faces = ()
+                    self.view.path_distance = sum(math.dist(a[:2], b[:2])
+                                                  for a, b in zip(routes[0].poses, routes[0].poses[1:]))
+                    return routes
         excluded = set()
         while self.choose_entry_view(grid, pose[:2], travel=travel, excluded=excluded):
             start = pose
