@@ -572,6 +572,23 @@ def test_right_wall_drives_straight_and_keeps_recording_corners(runtime):
     assert json.loads((output/'summary.json').read_text())['stop_confirmed']
 
 
+def test_first_wall_after_long_route_search_does_not_complete_lap(runtime):
+    explorer, robot, executor, _ = runtime(limit=20., initial_spin=False, right_wall=True)
+    robot.right_wall_map = robot.fully_known = True
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: robot.position[0] > .10)
+    assert explorer.wall_start is None
+    explorer.wall_travel = 3.01
+    explorer.wall_follower.state = 'following'
+    spin_until(executor, lambda: explorer.wall_start is not None)
+    assert explorer.wall_start_travel >= 3.01
+    assert not explorer.wall_loop_completed
+    spin_until(executor, lambda: robot.position[0] > .35)
+    assert not explorer.wall_loop_completed
+    explorer._finish('test_first_wall')
+    spin_until(executor, lambda: explorer.phase == 'finished')
+
+
 def test_box_waits_until_wall_loop_closes_and_finishes_on_marker(runtime):
     explorer, robot, executor, out = runtime(limit=60., initial_spin=False, right_wall=True, inspect_boxes=True)
     robot.right_wall_map = robot.fully_known = robot.right_wall_corner_map = True

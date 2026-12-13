@@ -262,6 +262,7 @@ class Explorer(Node):
         self.planning_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix='frontier')
         self.wall_start = None
         self.wall_start_odom = None
+        self.wall_start_travel = 0.
         self.wall_odom = None
         self.wall_odom_received = -math.inf
         self.wall_last_position = None
@@ -1757,9 +1758,12 @@ class Explorer(Node):
         if self.wall_start is None and follower.state == 'following':
             self.wall_start = pose
             self.wall_start_odom = (*xy, yaw)
+            # Searching for the first wall can itself accumulate several metres.
+            # Preserve the camera survey odometer, but count a lap only from here.
+            self.wall_start_travel = self.wall_travel
         if self.p['inspect_boxes_beside_wall'] and linear > 0.:
             self._record_box_wall_sample(pose, xy, yaw, observation)
-        if (self.wall_start is not None and self.wall_travel >= 3. and
+        if (self.wall_start is not None and self.wall_travel - self.wall_start_travel >= 3. and
                 math.dist(pose[:2], self.wall_start[:2]) <= .45 and
                 abs(math.remainder(pose[2]-self.wall_start[2], math.tau)) <= .7 and
                 (not self.p.get('survey_wall_on_lap') or
