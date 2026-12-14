@@ -282,3 +282,38 @@ def test_dropout_does_not_hide_a_real_front_corner():
     corner = replace(gap, front_distance=.75, front_wall=WallLine(math.pi/2, .75))
     f.command(corner, 0., .2, grid=grid, map_pose=pose)
     assert f.state == 'aligning_corner' and f.row_dropouts == 0
+
+
+def test_two_live_tips_can_use_an_earlier_middle_foot_after_slam_merges_the_row():
+    from types import SimpleNamespace
+    from tb4_mission.right_wall import LegGuideMemory
+    grid = mapped_wall(y=-1.50)
+    # Single connected SLAM component. Individual compact hits are still
+    # visible to the laser, but the grid cannot segment three distinct legs.
+    c, r = grid.world_to_cell(-.45, -.95)
+    grid.data.reshape(grid.height, grid.width)[r:r+2, c:c+20] = 100
+    memory = LegGuideMemory()
+
+    def observe(x, sec, legs):
+        scan = scan_outline((x, 0.), 0., (), legs=[(a, -.94, .03) for a in legs])
+        scan.header = SimpleNamespace(stamp=SimpleNamespace(sec=sec, nanosec=0))
+        return observe_walls(scan, (0., 0., 0.), (0., 0., 0., 1.), .22, .95,
+                             follow_obstacle_rows=True, grid=grid, scan_map_pose=(x, 0., 0.),
+                             guide_memory=memory)
+
+    assert not observe(-.11, 1, [0.]).tracked_side
+    obs = observe(0., 2, [-.35, .35])
+    assert not obs.mapped_rows and not obs.leg_links
+    assert obs.tracked_side and obs.virtual_side and not obs.virtual_front
+    assert .75 < obs.right_wall.distance < .90
+    assert not observe(.04, 3, [-.35]).tracked_side
+    assert not observe(.05, 4, [-.35, .35]).tracked_side
+
+
+def test_temporal_fit_cannot_bridge_a_doorway_or_join_offset_rows():
+    from tb4_mission.leg_curve import supported_span
+    history = np.array([[0., -1.]])
+    assert supported_span(np.array([[-.48, -1.], [.48, -1.]]), history, .55) is None
+    assert supported_span(np.array([[-.34, -1.], [.34, -1.4]]), history, .55) is None
+    assert supported_span(np.array([[-.32, -1.], [.32, -1.]]), history+[0., .24], .55) is None
+    assert supported_span(np.array([[.08, -1.], [.67, -1.]]), history, .55) is None

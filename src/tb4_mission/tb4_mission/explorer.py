@@ -271,6 +271,7 @@ class Explorer(Node):
         self.mapped_row_ticks = 0
         self.mapped_side_ticks = 0
         self.uneven_side_ticks = 0
+        self.tracked_side_ticks = 0
         self.row_tf_misses = 0
         self.row_tf_bridges = 0
         self.wall_start_odom = None
@@ -1698,6 +1699,8 @@ class Explorer(Node):
         previous = follower.state
         if observation.uneven_side:
             self.uneven_side_ticks += 1
+        if observation.tracked_side:
+            self.tracked_side_ticks += 1
         if observation.mapped_rows:
             self.mapped_row_ticks += 1
             if any(observation.right_wall is edge.line for edge, _ in observation.mapped_rows):
@@ -1738,12 +1741,16 @@ class Explorer(Node):
         previous_diagonal = follower.diagonal
         previous_route = follower.protrusion_exit
         previous_shift = getattr(follower, 'pass_shift', 0.)
+        previous_dropouts = getattr(follower, 'row_dropouts', 0)
         measured = self.wall_odom.twist.twist
         linear, angular = follower.command(observation, yaw, now, position=xy, grid=self.grid,
                                            map_pose=pose, robot_radius=self.p['robot_radius'],
                                            stopped=abs(measured.linear.x) < .02 and abs(measured.angular.z) < .06,
                                            ros_time=self.get_clock().now().nanoseconds*1e-9,
                                            camera_mount=self.visual_coverage.camera_mount)
+        if getattr(follower, 'row_dropouts', 0) > previous_dropouts:
+            missing = 'scan TF' if observation.scan_map_pose is None else 'side fit'
+            self.get_logger().info(f'Right-wall row recheck: missing {missing}, speed {linear:.2f} m/s.')
         if getattr(follower, 'pass_shift', 0.) > previous_shift:
             self.get_logger().info(f'Straight pass: tracking {100*follower.pass_shift:.1f} cm left of the original lane.')
         self.reason = 'right_wall_' + follower.state
@@ -3040,6 +3047,7 @@ class Explorer(Node):
                                 mapped_row_ticks=self.mapped_row_ticks,
                                 mapped_side_ticks=self.mapped_side_ticks,
                                 uneven_side_ticks=self.uneven_side_ticks,
+                                tracked_side_ticks=self.tracked_side_ticks,
                                 row_tf_misses=self.row_tf_misses, row_tf_bridges=self.row_tf_bridges,
                                 row_dropouts=getattr(self.wall_follower, 'row_dropouts', 0),
                                 row_resumes=getattr(self.wall_follower, 'row_resumes', 0),

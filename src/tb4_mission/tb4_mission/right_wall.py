@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass, field
 import math
 
@@ -9,7 +10,7 @@ import cv2
 import numpy as np
 
 from .corner_diagonal import CornerDiagonal
-from .leg_curve import LEG_PADDING_M, chair_leg_curves, row_front
+from .leg_curve import LEG_PADDING_M, chair_leg_curves, row_front, supported_span
 from .marker_geometry import rotate_vector
 from .protrusion_exit import ProtrusionExit
 from .protrusion_pass import ProtrusionPass
@@ -95,6 +96,7 @@ class WallObservation:
     physical_outlines: tuple = field(default=(), repr=False, compare=False)
     mapped_rows: tuple = field(default=(), repr=False, compare=False)
     uneven_side: bool = False
+    tracked_side: bool = False
 
 
 def follows_survey_axis(heading, start_heading):
@@ -349,6 +351,34 @@ class LegGuideMemory:
         self.stamp = None
         self.row_stamp = None
         self.rows = ()
+        self.recent_feet = deque(maxlen=12)
+
+    def tracked_edge(self, feet, pose, stamp, perimeter, max_gap, needed):
+        """Keep compact perimeter returns in the map frame for two seconds."""
+        history = self.recent_feet
+        if not stamp or (history and stamp < history[-1][0]):
+            history.clear()
+            return None
+        while history and stamp-history[0][0] > 2_000_000_000:
+            history.popleft()
+        if history and history[-1][0] == stamp:
+            return None
+        c, s = math.cos(pose[2]), math.sin(pose[2])
+        axes = np.array([[c, -s], [s, c]])
+        feet = feet[(abs(feet[:, 0]) <= .80) & (feet[:, 1] < -.20)]
+        group = None
+        if needed and history and len(feet) >= 2:
+            older = (np.vstack([points for _, points in history])-pose[:2]) @ axes
+            group = supported_span(feet, older, max_gap)
+        if len(feet):
+            history.append((stamp, feet @ axes.T + pose[:2]))
+        if group is None or not all(_mapped_compact_return([p], perimeter.grid, pose) for p in group):
+            return None
+        edge = _segment(*row_front(group), virtual=True)
+        if (edge is not None and edge.start[0] <= 0. <= edge.end[0]
+                and abs(edge.line.heading) <= math.radians(30) and perimeter.supported_edges([edge], pose)):
+            return edge
+        return None
 
     def supported_rows(self, rows, pose, stamp, perimeter, hits):
         """Bridge a temporary SLAM merge, only while both sensors still agree."""
@@ -720,11 +750,13 @@ def observe_walls(scan, translation, rotation, robot_radius, target_distance, le
               and _mapped_compact_return(run, grid, scan_map_pose)):
             legs.append(run)
     links, guides = [], []
+    wall_feet = np.empty((0, 2))
     if legs and scan_map_pose is not None and grid is not None:
         if perimeter is None:
             perimeter = PerimeterBand(grid)
         centers = np.array([np.median(run, axis=0) for run in legs])
         supported = perimeter.contains(centers, scan_map_pose)
+        wall_feet = centers[supported]
         wall_legs = [leg for leg, keep in zip(legs, supported) if keep]
         links = bridge_chair_legs(wall_legs, segments, leg_gap)
         links = perimeter.supported_edges(links, scan_map_pose)
@@ -801,7 +833,18 @@ def observe_walls(scan, translation, rotation, robot_radius, target_distance, le
                      right_wall.distance/math.cos(right_wall.heading))):
             side, right_wall = remembered, remembered.line
             outside_corner, protruding_side = None, False
-    # Never cache this fallback or use it for front, clearance or box evidence.
+    # Neither fallback feeds the front, clearance or box evidence. The tracked
+    # span must still be supported on both sides of the base in this scan.
+    tracked_side = False
+    if (follow_obstacle_rows and guide_memory is not None
+            and perimeter is not None and scan_map_pose is not None):
+        edge = guide_memory.tracked_edge(wall_feet, scan_map_pose, stamp_ns, perimeter, leg_gap,
+                                         right_wall is None and outside_corner is None)
+        if edge is not None:
+            gap = edge.line.distance/math.cos(edge.line.heading)
+            nearer = (abs(x) <= .45) & (y < -.10) & (y > x*math.tan(edge.line.heading)-gap)
+            if robot_radius+.06 < edge.line.distance and gap <= detection_range_m and not np.any(nearer):
+                side, right_wall, tracked_side = edge, edge.line, True
     uneven_side = False
     if (follow_obstacle_rows and right_wall is None and outside_corner is None
             and perimeter is not None and scan_map_pose is not None):
@@ -813,7 +856,7 @@ def observe_walls(scan, translation, rotation, robot_radius, target_distance, le
                            passing_front, passing_clear, turn_front, points if pass_right_margin is not None else None,
                            corners, stamp_ns, tuple(guides),
                            virtual_front, tuple(scan_map_pose) if scan_map_pose is not None else None, tuple(links),
-                           tuple(outlines), mapped_rows, uneven_side)
+                           tuple(outlines), mapped_rows, uneven_side, tracked_side)
 
 
 class RightWallFollower:

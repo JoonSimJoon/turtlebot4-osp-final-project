@@ -41,6 +41,37 @@ def row_front(points):
     return np.array([face+along.min()*tangent, face+along.max()*tangent])
 
 
+def supported_span(live, history, max_gap):
+    """Fit a row across a temporary occlusion, never beyond the two live tips."""
+    # Try all short, straddling pairs instead of drawing random samples. Only
+    # the near edge of each distinct foot may vote, once per location.
+    best, score = None, None
+    for a in live[live[:, 0] < 0.]:
+        for b in live[live[:, 0] > 0.]:
+            dx, dy = b-a
+            if not .45 <= dx <= .80 or abs(dy) > .5*dx:
+                continue
+            middle = history[(history[:, 0] > a[0]+.12) & (history[:, 0] < b[0]-.12)]
+            if not len(middle):
+                continue
+            residual = abs((middle[:, 1]-a[1]) - (middle[:, 0]-a[0])*dy/dx)
+            inliers = middle[residual <= .08]
+            if not len(inliers):
+                continue
+            feet = [a]
+            for point in inliers[np.argsort(inliers[:, 0])]:
+                if point[0]-feet[-1][0] >= .12:
+                    feet.append(point)
+            group = np.array([*feet, b])
+            if np.max(np.linalg.norm(np.diff(group, axis=0), axis=1)) > max_gap:
+                continue
+            # Prefer the aisle-facing row and a wider, well-supported span.
+            rank = (round(float(a[1]-a[0]*dy/dx), 1), len(group), dx)
+            if score is None or rank > score:
+                best, score = group, rank
+    return best
+
+
 def chair_leg_curves(links):
     """Yield one pair of guide endpoints per connected component of measured links."""
     neighbors = defaultdict(set)
