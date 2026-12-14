@@ -13,10 +13,37 @@ from .surface_navigation import SURFACE_MARGIN_M
 
 
 def linked_row_return(obs, pos, yaw, origin, axes, low, high, leg_gap):
-    """Match a compact bypass target to a measured foot on a perimeter guide."""
-    if not obs.leg_boundary or not obs.leg_links or max(high-low) > MAPPED_LEG_MAX_WIDTH_M:
-        return False
+    """Test the actual bypass target in the incoming wall frame."""
     base = rotation(yaw)
+    if max(high-low) > MAPPED_LEG_MAX_WIDTH_M:
+        length, depth = high-low
+        if length > 1.50 or depth > .24:
+            return False
+        # A merged scan can be long along the wall. Require several separate
+        # returns spread across the candidate, not just one nearby chair foot.
+        def aligned(guide, feet):
+            direction = (base@(guide.end-guide.start))@axes
+            if abs(direction[0]) < .35 or abs(direction[1]) > .47*abs(direction[0]):
+                return False
+            local = (feet@base.T + pos-origin)@axes
+            inside = np.all((local >= low-.10) & (local <= high+.10), axis=1)
+            hits = local[inside]
+            if len(hits) < 3 or np.ptp(hits[:, 1]) > .24:
+                return False
+            stations = np.sort(hits[:, 0])
+            return (np.ptp(stations) >= max(.30, .55*length)
+                    and np.max(np.diff(stations)) <= leg_gap)
+
+        if any(aligned(edge, feet) for edge, feet in obs.mapped_rows):
+            return True
+        for guide in obs.leg_boundary:
+            feet = {tuple(p) for link in obs.leg_links for p in (link.start, link.end)
+                    if guide.distance_to(p) <= .31}
+            if len(feet) >= 3 and aligned(guide, np.asarray(sorted(feet))):
+                return True
+        return False
+    if not obs.leg_boundary or not obs.leg_links:
+        return False
     for edge in obs.leg_links:
         for foot in (edge.start, edge.end):
             local = (pos+base@foot-origin)@axes
@@ -85,6 +112,27 @@ class WallLapTrace:
             return 'island'
         if area > .20 and self.turn > 1.5*math.pi:
             return 'outer'
+        # Searching for a broken row can add whole rotations in place. The
+        # explorer still checks return position and heading in both frames.
+        # Accept an inconsistent yaw sum only for a substantial, closed loop
+        # winding once around an interior point well away from the trace.
+        if abs(area) < 1. or math.dist(self.points[0], self.points[-1]) > .45:
+            return None
+        polygon = np.asarray(self.points, dtype=np.float32)
+        extent = np.ptp(polygon, axis=0)
+        if abs(area) < .45 * np.prod(extent):
+            return None
+        centre = polygon.min(axis=0) + .5 * extent
+        if cv2.pointPolygonTest(polygon, tuple(map(float, centre)), True) < .45:
+            return None
+        dx, dy = (polygon - centre).T
+        bearings = np.arctan2(dy, dx)
+        steps = np.roll(bearings, -1) - bearings
+        winding = round(float(np.arctan2(np.sin(steps), np.cos(steps)).sum()) / math.tau)
+        if winding == 1 and area > 0:
+            return 'outer'
+        if winding == -1 and area < 0:
+            return 'island'
         return None
 
 
@@ -217,6 +265,16 @@ class WallBypass:
     rejoin_along: float | None = None
     wall_offset: float = 0.
     step_sample: tuple | None = None
+
+    progress_along: float | None = None
+    progress_at: float | None = None
+
+    def stalled(self, along, now):
+        """Count progress down the original wall, not turns or probe mileage."""
+        if self.progress_at is None or now < self.progress_at or along >= self.progress_along+.20:
+            self.progress_along, self.progress_at = along, now
+        # Allow a full cycle of the four six-second observation poses.
+        return now-self.progress_at >= 24.
 
     def update(self, bounds):
         if bounds is not None:
