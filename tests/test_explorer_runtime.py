@@ -288,9 +288,12 @@ class RobotDouble(Node):
 def spin_until(executor, predicate, timeout=8.0):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        executor.spin_once(timeout_sec=0.02)
+        # Poll without waiting inside the executor. A ready DDS event may
+        # repeatedly wake the wait set while a worker still owns its group.
+        executor.spin_once(timeout_sec=0.)
         if predicate():
             return
+        time.sleep(.001)
     raise AssertionError('Timed out waiting for ROS integration condition')
 
 
@@ -570,6 +573,23 @@ def test_right_wall_drives_straight_and_keeps_recording_corners(runtime):
     assert any(1.1 <= c['x'] <= 1.5 and 1.0 <= c['y'] <= 1.4 and c['first_seen_sec'] >= 0.
                for c in summary['detected_corners'])
     assert json.loads((output/'summary.json').read_text())['stop_confirmed']
+
+
+def test_first_wall_after_long_route_search_does_not_complete_lap(runtime):
+    explorer, robot, executor, _ = runtime(limit=20., initial_spin=False, right_wall=True)
+    robot.right_wall_map = robot.fully_known = True
+    start_when_ready(explorer, robot, executor)
+    spin_until(executor, lambda: robot.position[0] > .10)
+    assert explorer.wall_start is None
+    explorer.wall_travel = 3.01
+    explorer.wall_follower.state = 'following'
+    spin_until(executor, lambda: explorer.wall_start is not None)
+    assert explorer.wall_start_travel >= 3.01
+    assert not explorer.wall_loop_completed
+    spin_until(executor, lambda: robot.position[0] > .35)
+    assert not explorer.wall_loop_completed
+    explorer._finish('test_first_wall')
+    spin_until(executor, lambda: explorer.phase == 'finished')
 
 
 def test_box_waits_until_wall_loop_closes_and_finishes_on_marker(runtime):
@@ -1793,3 +1813,70 @@ def test_chair_scan_accepts_nearby_tf_only_with_subcell_motion(tf_delay, odom_de
                            tf=SimpleNamespace(lookup_transform=lookup), grid=SimpleNamespace(resolution=.05))
     pose = Explorer._wall_scan_pose(node, scan, allow)
     assert pose == ((1., 0., 0.) if accepted else None)
+
+
+@pytest.mark.parametrize('outcome', ['arrived', 'unreached', 'blocked'])
+def test_wall_revisit_checks_actual_pose_and_clearance_after_nav(runtime, monkeypatch, outcome):
+    from types import SimpleNamespace
+    from tb4_mission.frontier import FrontierGoal
+    from test_wall_revisit import room
+
+    e, _, _, _ = runtime(right_wall=True, straight_wall=True, inspect_boxes=True)
+    e.p['wall_faces'] = True
+    e.grid, e.started, e.wall_loop_completed = room(), 0., True
+    e.wall_history = [(-1., 7., 0.)]
+    monkeypatch.setattr(e, '_robot_pose', lambda: e.wall_history[-1])
+    goal = FrontierGoal(1., 7., 0., 2., 0, 1.)
+    sent, turns, finished = [], [], []
+    monkeypatch.setattr(e.nav, 'server_is_ready', lambda: True)
+    monkeypatch.setattr('tb4_mission.explorer.next_wall_view', lambda *args: (goal, {}))
+    monkeypatch.setattr(e, '_send_navigation', sent.append)
+    monkeypatch.setattr(e, '_finish', finished.append)
+    monkeypatch.setattr(e, '_wall_observation', lambda **kw: SimpleNamespace(rotation_clear=outcome!='blocked'))
+    monkeypatch.setattr(e, '_publish_wall_velocity', lambda linear, angular: turns.append((linear,angular)))
+    e._box_tick(1.)
+    assert sent == [goal] and not finished
+    if outcome != 'unreached':
+        e.wall_history.append((goal.x,goal.y,0.))
+    e._box_tick(2.)
+    e._box_tick(2.4)
+    if outcome == 'arrived':
+        assert turns[-1][0] == 0 and turns[-1][1] < 0
+        for yaw, now in [(-.72, 5.), (.72, 9.)]:
+            e.wall_history.append((goal.x,goal.y,yaw))
+            e._box_tick(now)
+        assert turns[-1] == (0.,0.)
+    else:
+        assert all(t == (0.,0.) for t in turns)
+    assert e.revisit_goal is None and len(e.wall_attempts) == 1
+    monkeypatch.setattr('tb4_mission.explorer.next_wall_view', lambda *args: (None, {}))
+    e._box_tick(10.)
+    assert len(sent) == 1 and finished == ['right_wall_loop_complete']
+
+
+def test_robot_wall_faces_waits_for_perception_and_uses_capture_stamps(runtime, monkeypatch):
+    from geometry_msgs.msg import PoseStamped
+    from test_wall_revisit import room
+
+    e, _, _, _ = runtime(right_wall=True, straight_wall=True, inspect_boxes=True)
+    e.grid = room()
+    e.p['wall_faces'] = True
+    e.map_seen = e.scan_seen = e.perception_seen = e._now()
+    assert e._readiness(e.map_seen) == (False, 'camera_lidar_perception_not_ready')
+    e.perception_ready = True
+    e.perception_seen -= e.p['perception_timeout_sec']+1.
+    assert e._readiness(e.map_seen) == (False, 'camera_lidar_perception_not_ready')
+    tf = TransformStamped()
+    tf.transform.rotation.w = 1.
+    monkeypatch.setattr(e.tf, 'lookup_transform', lambda *args: tf)
+    e.visual_coverage.camera_mount = (.08, .02, 0.)
+    message = PoseStamped()
+    message.header.stamp = e.get_clock().now().to_msg()
+    message.header.frame_id = e.p['odom_frame']
+    message.pose.position.x, message.pose.position.y = -.92, 7.02
+    message.pose.orientation.y = message.pose.orientation.w = math.sqrt(.5)
+    for now in (1.,1.2,1.4):
+        e._camera_view_pose(message)
+        e._record_visible_surfaces(now)
+    assert len(e.wall_history) == 1
+    assert e.wall_history[0] == pytest.approx((-1.,7.,0.))

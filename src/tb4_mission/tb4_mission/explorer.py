@@ -25,7 +25,7 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profi
 from rclpy.signals import SignalHandlerOptions
 from rclpy.time import Time
 from sensor_msgs.msg import CameraInfo, LaserScan
-from std_msgs.msg import Bool, String
+from std_msgs.msg import Bool, Float64, String
 from std_srvs.srv import Empty, Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
 from visualization_msgs.msg import Marker, MarkerArray
@@ -33,6 +33,8 @@ from visualization_msgs.msg import Marker, MarkerArray
 from .box_resume import probe_scan_clear, saved_boxes
 from .box_boundary import LegWallEvidence, exclude_leg_wall_boxes
 from .box_route import BoxRouteGrid
+from .route_look import plan_with_look
+from .box_tour import plan_tour
 from .box_inspection import BoxInspection, BoxVisit, find_boxes, match_box_markers
 from .corner_inspection import CornerGoal, NEARBY_CORNER_ROUTE_M, corner_visible, right_angle_corners
 from .frontier import FrontierGoal, GridMap, find_coverage_goal, find_frontiers, planning_context, find_marker_approach
@@ -43,9 +45,13 @@ from .marker_geometry import rotate_vector, scale_camera_intrinsics, transform_p
 from .straight_wall import StraightWallFollower
 from .wall_bypass import WallLapTrace
 from .corner_diagonal import rotation
-from .right_wall import LegGuideMemory, RecessInspection, RightWallFollower, WallLine, WallSettings, observe_walls
+from .right_wall import follows_survey_axis, side_sweep
+from .right_wall import (CornerCameraView, LegGuideMemory, RecessInspection, RightWallFollower,
+                         WallLine, WallSettings, observe_walls)
 from .wall_perimeter import PerimeterBand
+from .perimeter_entry import PerimeterEntry, supported_side, prefer_later_handoff
 from .surface_navigation import SurfaceNavigation, surface_path_clear
+from .wall_revisit import next_view as next_wall_view
 from .visual_coverage import VisualCoverage, return_arc_poses, straight_poses
 from .mission_logic import (GoalBlacklist, GoalFailureCounts, confirmed_target_ids,
                             exploration_exhaustion_reason, terminal_reason, exploration_utility)
@@ -64,6 +70,9 @@ class Explorer(Node):
             'autostart': False, 'time_limit_sec': 600.0, 'target_count': 3, 'stop_on_target_count': True,
             'mapping_only': False, 'surface_view': False, 'visual_coverage': False, 'approach_markers': False,
             'right_wall': False, 'straight_wall': False, 'resume_boxes': '', 'restart_boxes': False,
+            'box_evidence': False, 'box_wall_fallback': False,
+            'slam_tour': False, 'route_look': False, 'marker_cost': False, 'marker_keep_near': False, 'diagonal_tour': False,
+            'simulation_clock': False, 'survey_wall_on_lap': False, 'compact_survey': False, 'wall_faces': False, 'path_only': False, 'survey_min_deg': 45,
             'inspect_boxes_beside_wall': False, 'box_require_four_faces': False, 'box_wall_clearance_m': .55, 'box_wall_range_m': 8.,
             **{f'wall_{name}': value for name, value in wall_defaults.items()},
             'mapping_linear_speed': 0.20, 'mapping_angular_speed': 0.60,
@@ -100,6 +109,8 @@ class Explorer(Node):
         self.retry_wall_mission = self.p['right_wall'] and self.p['straight_wall']
         self.box_retry_at = None
         self.box_route_job = None
+        self.box_tour_job = None
+        self.box_tour_ready = False
         self.box_view_job = None
         self.box_detour = None
         self.box_detour_retry_at = 0.
@@ -191,7 +202,7 @@ class Explorer(Node):
             self.visual_coverage_pub = self.create_publisher(MarkerArray, 'mission/visual_coverage', latched)
             self.create_subscription(CameraInfo, self.p['camera_info_topic'], self._visual_camera_info,
                                      qos_profile_sensor_data)
-        if self.surface_navigation is not None:
+        if self.surface_navigation is not None and not self.p['path_only']:
             self.create_subscription(PoseStamped, 'mission/camera_view_pose', self._camera_view_pose,
                                      qos_profile_sensor_data)
         self.create_service(Trigger, 'mission/start', self._start_service)
@@ -253,9 +264,18 @@ class Explorer(Node):
         self.planning_started = 0.0
         self.mapping_blocked_since = None
         self.planning_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix='frontier')
+        self.perimeter_entry = PerimeterEntry() if self.p['slam_tour'] else None
         self.wall_start = None
         self.wall_lap_trace = WallLapTrace()
         self.wall_bypass_points = []
+        self.wall_start_odom = None
+        self.wall_start_travel = 0.
+        self.wall_history = []
+        self.last_wall_frame_ns = -1
+        self.wall_attempts = []
+        self.revisit_goal = None
+        self.revisit_arrival = None
+        self.revisit_stage = 0
         self.wall_odom = None
         self.wall_odom_received = -math.inf
         self.wall_last_position = None
@@ -272,6 +292,9 @@ class Explorer(Node):
         self.pending_scan_corners = []
         self.wall_corner_exit = None
         self.wall_camera_view = None
+        self.side_camera_view = None
+        self.next_side_view_distance = 0.
+        self.side_view_spacing = 1.7
         self.wall_view_checked_at = -math.inf
         self.wall_view_spent = 0.
         self.wall_camera_seconds = 0.
@@ -330,14 +353,31 @@ class Explorer(Node):
             self.nomotion_client = self.create_client(Empty, 'request_nomotion_update')
             self.create_subscription(PoseWithCovarianceStamped, 'amcl_pose', self._resume_pose, latched)
             self.get_logger().info(f'Loaded {len(self.box_queue)} candidates; checking against the saved map.')
-        self.previous_tick = time.monotonic()
+        self.sim_tick = None
+        if self.p['simulation_clock']:
+            self.sim_tick = self.create_publisher(Float64, '/tb4_sim/control_tick', 1)
+        self.previous_tick = self._now()
         self.tick_gap = 0.
         self.invalid_scan_count = 0
-        # A steady timer keeps the 600-second limit and sensor watchdog alive even
-        # if simulated /clock is paused or a bag stops publishing.
-        self.timer = self.create_timer(0.2, self._tick,
-                                      clock=Clock(clock_type=ClockType.STEADY_TIME))
+        # Hardware and bag playback keep the independent steady watchdog.
+        clock = self.get_clock() if self.sim_tick else Clock(clock_type=ClockType.STEADY_TIME)
+        self.timer = self.create_timer(.2, self._paced_tick if self.sim_tick else self._tick, clock=clock)
         self.get_logger().info('Mission waiting. Use mission/start, or enable autostart.')
+
+    def _now(self):
+        if self.p.get('simulation_clock'):
+            return self.get_clock().now().nanoseconds*1e-9
+        return time.monotonic()
+
+    def _stamp(self):
+        return self._now() if self.p.get('simulation_clock') else time.time()
+
+    def _paced_tick(self):
+        # Signal completed control work, never a predicted pose or simulator truth.
+        now = self._now()
+        self._tick()
+        if self.started is not None:
+            self.sim_tick.publish(Float64(data=now))
 
     def _resume_pose(self, msg):
         pose = msg.pose.pose
@@ -420,7 +460,7 @@ class Explorer(Node):
         try:
             self.grid = GridMap(msg.info.width, msg.info.height, msg.info.resolution,
                                 origin.x, origin.y, yaw, tuple(msg.data))
-            self.map_seen = time.monotonic()
+            self.map_seen = self._now()
             self.map_updates += 1
             if self.p['right_wall'] and (self.wall_perimeter is None or self.wall_perimeter.grid != self.grid):
                 self.wall_perimeter = PerimeterBand(self.grid)
@@ -441,7 +481,7 @@ class Explorer(Node):
 
     def _scan(self, msg):
         if msg.ranges and msg.header.frame_id and msg.range_max > msg.range_min:
-            self.scan_seen = time.monotonic()
+            self.scan_seen = self._now()
             if self.p['right_wall']:
                 self.wall_scan = msg
         else:
@@ -449,7 +489,7 @@ class Explorer(Node):
 
     def _wall_odometry(self, msg):
         self.wall_odom = msg
-        self.wall_odom_received = time.monotonic()
+        self.wall_odom_received = self._now()
 
     def _targets(self, msg):
         box_recovery = self.phase == 'recovering' and self.p['inspect_boxes_beside_wall']
@@ -467,7 +507,7 @@ class Explorer(Node):
                                       scan_points=() if box_recovery else self.box_inspection.live_points)
             if self.visual_coverage is not None and self.started is not None:
                 for marker_id in self.target_ids:
-                    self.visual_target_times.setdefault(marker_id, round(time.monotonic()-self.started, 2))
+                    self.visual_target_times.setdefault(marker_id, round(self._now()-self.started, 2))
         except (ValueError, TypeError):
             self.get_logger().warning('Ignoring invalid mission/targets message')
 
@@ -479,12 +519,12 @@ class Explorer(Node):
             valid = confirmed_target_ids(payload)
             self.marker_candidates = [t for t in payload.get('targets', []) if isinstance(t, dict)
                                       and t.get('id') in valid and t.get('observations', 0) >= 1]
-            self.marker_candidates_seen = time.monotonic()
+            self.marker_candidates_seen = self._now()
         except (ValueError, TypeError, AttributeError):
             self.get_logger().warning('Ignoring invalid marker candidate message')
 
     def _perception(self, msg):
-        self.perception_seen, self.perception_ready = time.monotonic(), bool(msg.data)
+        self.perception_seen, self.perception_ready = self._now(), bool(msg.data)
 
     def _camera_view_pose(self, msg):
         if msg.header.frame_id == self.p['odom_frame']:
@@ -506,7 +546,20 @@ class Explorer(Node):
             return
 
     def _record_visible_surfaces(self, now):
-        if self.camera_view_pose is None or now-self.last_surface_observation < .18:
+        if now-self.last_surface_observation < .18:
+            return
+        if self.p.get('path_only') and self.visual_camera_frame:
+            try:
+                mount = self.tf.lookup_transform(self.p['odom_frame'], self.visual_camera_frame, Time())
+            except TransformException:
+                return
+            pose = PoseStamped()
+            pose.header = mount.header
+            t = mount.transform.translation
+            pose.pose.position.x, pose.pose.position.y, pose.pose.position.z = t.x, t.y, t.z
+            pose.pose.orientation = mount.transform.rotation
+            self.camera_view_pose = pose
+        if self.camera_view_pose is None:
             return
         self.last_surface_observation = now
         message, self.camera_view_pose = self.camera_view_pose, None
@@ -521,6 +574,17 @@ class Explorer(Node):
             point = (p.x, p.y, p.z)
             translation = (t.x, t.y, t.z)
             forward = rotate_vector((0., 0., 1.), (q.x, q.y, q.z, q.w))
+            if self.p.get('wall_faces') and not self.p.get('path_only'):
+                # Use the optical pose at image capture, not repeated control ticks.
+                stamp_ns = Time.from_msg(message.header.stamp).nanoseconds
+                dx, dy, _ = rotate_vector(forward, rotation)
+                if stamp_ns > self.last_wall_frame_ns and math.hypot(dx, dy) > .1:
+                    x, y, _ = transform_point(point, translation, rotation)
+                    mx, my, offset = self.visual_coverage.camera_mount
+                    yaw = math.atan2(dy, dx)-offset
+                    c, s = math.cos(yaw), math.sin(yaw)
+                    self.wall_history.append((x-c*mx+s*my, y-s*mx-c*my, yaw))
+                    self.last_wall_frame_ns = stamp_ns
             if self.box_inspection is not None and self.box_inspection.arrived is not None:
                 x, y, _ = transform_point(point, translation, rotation)
                 dx, dy, _ = rotate_vector(forward, rotation)
@@ -536,10 +600,11 @@ class Explorer(Node):
                         self.wall_follower.protrusion_exit.record_frame(
                             Time.from_msg(message.header.stamp).nanoseconds*1e-9,
                             point[:2], math.atan2(forward[1], forward[0]))
-                    if self.wall_camera_view is not None and math.hypot(*forward[:2]) >= .1:
+                    camera_turn = self.side_camera_view or self.wall_camera_view
+                    if camera_turn is not None and math.hypot(*forward[:2]) >= .1:
                         stamp = Time.from_msg(message.header.stamp).nanoseconds*1e-9
                         yaw = math.atan2(forward[1], forward[0])-self.visual_coverage.camera_mount[2]
-                        self.wall_camera_view.record_frame(stamp, yaw)
+                        camera_turn.record_frame(stamp, yaw)
                 return
             x, y, _ = transform_point(point, translation, rotation)
             dx, dy, _ = rotate_vector(forward, rotation)
@@ -628,7 +693,7 @@ class Explorer(Node):
         try:
             self.lifecycle_active[index] = (
                 future.result().current_state.id == State.PRIMARY_STATE_ACTIVE)
-            self.lifecycle_updated[index] = time.monotonic()
+            self.lifecycle_updated[index] = self._now()
         except Exception as error:
             self.lifecycle_active[index] = False
             self.get_logger().warning(f'Nav2 lifecycle query failed: {error}')
@@ -657,8 +722,10 @@ class Explorer(Node):
             return False, 'box_navigation_not_ready'
         # Box travel uses LiDAR and localization. At the viewpoint, only
         # capture-time camera poses can credit a face, and observe() bounds the wait.
-        if not self.p['mapping_only'] and not self.p['right_wall'] and (not self.perception_ready or
-                now - self.perception_seen > self.p['perception_timeout_sec']):
+        camera_required = not self.p['mapping_only'] and (
+            not self.p['right_wall'] or (self.p.get('wall_faces') and not self.p.get('path_only')))
+        if camera_required and (not self.perception_ready or
+                                now - self.perception_seen > self.p['perception_timeout_sec']):
             return False, 'camera_lidar_perception_not_ready'
         if not all(self.lifecycle_active) or any(now - updated > 4.0 for updated in self.lifecycle_updated):
             return False, 'nav2_lifecycle_not_active'
@@ -669,7 +736,10 @@ class Explorer(Node):
                 return False, 'wall_follow_odom_stale'
         elif not self.nav.server_is_ready() or not self.spin.server_is_ready():
             return False, 'nav2_action_servers_not_ready'
-        if not self.p['mapping_only'] and not self.reset_client.service_is_ready():
+        if (self.p.get('path_only') or self.p.get('wall_faces')) and (
+                not self.visual_camera_frame or self.visual_coverage.camera_signature is None):
+            return False, 'waiting_for_camera_calibration'
+        if not self.p['mapping_only'] and not self.p.get('path_only') and not self.reset_client.service_is_ready():
             return False, 'marker_reset_service_not_ready'
         try:
             self._robot_pose()
@@ -684,14 +754,18 @@ class Explorer(Node):
     def _start(self):
         if self.phase != 'waiting':
             return False, 'A mission already started. Relaunch for a fresh map and output directory.'
-        ready, detail = self._readiness(time.monotonic())
+        ready, detail = self._readiness(self._now())
         if not ready:
             return False, detail
-        self.started = time.monotonic()
+        self.started = self._now()
+        self.wall_started = time.monotonic()
         if self.p['mapping_only']:
             self.phase, self.reason = 'running', 'planning_mapping'
             self.get_logger().info('Mapping started; Nav2 controls all movement.')
             return True, 'Mapping started'
+        if self.p.get('path_only'):
+            self._begin_exploration()
+            return True, 'Started geometry-only simulation'
         self.reset_retry_at = self.started
         self.phase, self.reason = 'starting', 'resetting_targets'
         self.target_ids.clear()
@@ -709,7 +783,7 @@ class Explorer(Node):
     def _reset_failed(self, error):
         if self.retry_wall_mission:
             self.reset_future = None
-            self.reset_retry_at = time.monotonic()+2.
+            self.reset_retry_at = self._now()+2.
             self.get_logger().warning(f'Target reset pending, retrying before motion: {error}')
         else:
             self._finish(f'target_reset_failed: {error}')
@@ -724,6 +798,9 @@ class Explorer(Node):
         except Exception as error:
             self._reset_failed(error)
             return
+        self._begin_exploration()
+
+    def _begin_exploration(self):
         self.phase, self.reason = 'running', 'planning_exploration'
         self.target_ids.clear()
         if self.p.get('resume_boxes'):
@@ -744,7 +821,7 @@ class Explorer(Node):
         return response
 
     def _tick(self):
-        now = time.monotonic()
+        now = self._now()
         self.tick_gap = now-self.previous_tick
         self.previous_tick = now
         self._poll_lifecycle(now)
@@ -800,6 +877,12 @@ class Explorer(Node):
         if not ready:
             self._begin_sensor_recovery(now, detail)
             return
+        if self.p.get('wall_faces') and self.p.get('path_only'):
+            try:
+                self.wall_history.append(self._robot_pose())
+            except (TransformException, ValueError):
+                self._begin_sensor_recovery(now, 'wall_view_pose_unavailable')
+                return
         if self.probe_phase is not None:
             self._probe_tick(now)
             return
@@ -903,7 +986,7 @@ class Explorer(Node):
         def age(last):
             return round(now-last, 4) if math.isfinite(last) and last > 0 else None
 
-        snapshot = {'event': event, 'reason': reason, 'unix_sec': time.time(), 'monotonic_sec': now,
+        snapshot = {'event': event, 'reason': reason, 'unix_sec': self._stamp(), 'monotonic_sec': now,
                     'episode': self.sensor_recovery_count, 'tick_gap_sec': round(self.tick_gap, 4),
                     'scan_receive_age_sec': age(self.scan_seen), 'odom_receive_age_sec': age(self.wall_odom_received),
                     'map_receive_age_sec': age(self.map_seen), 'perception_receive_age_sec': age(self.perception_seen),
@@ -973,6 +1056,13 @@ class Explorer(Node):
                 now-self.sensor_ready_since >= self.p['sensor_recovery_stable_sec']):
             duration = now-self.sensor_recovery_started
             self.sensor_recovery_seconds += duration
+            if self.side_camera_view is not None:
+                view = self.side_camera_view
+                view.started += duration
+                view.phase_started += duration
+                if view.phase == 'observing':
+                    view.frames = 0
+                    view.capture_stamp = self.get_clock().now().nanoseconds*1e-9
             if self.wall_camera_view is not None:
                 self.wall_camera_view.resume(now, self.sensor_recovery_started,
                                              self.get_clock().now().nanoseconds*1e-9)
@@ -1157,7 +1247,7 @@ class Explorer(Node):
         # SLAM can publish a valid first map before the area under/around the
         # robot has settled. Keep sensor/stop callbacks running while waiting.
         # Repeating a panorama here cannot fix a collision-blocked footprint.
-        now = time.monotonic()
+        now = self._now()
         if self.empty_since is None:
             self.empty_since, self.empty_map_updates = now, self.map_updates
             self.last_no_goal_report = 0.0
@@ -1518,6 +1608,61 @@ class Explorer(Node):
         except (TransformException, ValueError):
             return None
 
+    def _survey_side(self, pose, yaw, observation, now):
+        view = self.side_camera_view
+        if view is None:
+            if self.p.get('path_only') or self.p.get('wall_faces'):
+                if self.wall_start_odom is None:
+                    return False
+                axis = self.wall_start_odom[2]
+                if self.p.get('wall_faces'):
+                    entry = self.perimeter_entry
+                    was_cross = entry.cross_axis
+                    axis = entry.survey_heading(self.grid, self.wall_travel, self.wall_start[2], axis)
+                    if entry.cross_axis and not was_cross:
+                        self.get_logger().info('Right-wall survey axis: SLAM indicates a longer perpendicular wall.')
+                if not follows_survey_axis(yaw, axis):
+                    return False
+            compact = self.p.get('compact_survey', False)
+            budget = .13 if compact else .25
+            if self.wall_travel < self.next_side_view_distance:
+                return False
+            if self.p.get('wall_faces'):
+                sweep = side_sweep(observation, self.wall_follower.state)
+                if sweep is None:
+                    return False
+                angle, self.side_view_spacing = sweep
+                self.next_side_view_distance = self.wall_travel+.10
+            else:
+                if (self.wall_camera_seconds > budget*(now-self.started)
+                        or self.wall_follower.state != 'following'
+                        or not observation.rotation_clear or observation.front_distance < 1.2):
+                    return False
+                self.next_side_view_distance = self.wall_travel+.25
+                angle = self.visual_coverage.side_view_angle(
+                    self.grid, pose, minimum_deg=self.p.get('survey_min_deg', 45))
+            if angle is None or not surface_path_clear(self.grid, [pose], self.p['robot_radius']):
+                return False
+            view = CornerCameraView(yaw, angle, self.p['mapping_angular_speed'], now,
+                                    count_during_turn=self.p.get('path_only', False),
+                                    turn_gain=3.5 if compact else 1.5)
+            self.side_camera_view = view
+            self.wall_progress_checkpoint = None
+            self.get_logger().info(f'Right-wall camera survey: turn {math.degrees(angle):.0f} degrees.')
+        measured = self.wall_odom.twist.twist
+        stopped = abs(measured.linear.x) < .02 and abs(measured.angular.z) < .06
+        turn = view.command(yaw, now, self.get_clock().now().nanoseconds*1e-9,
+                            stopped=stopped, clearance=observation.rotation_clear)
+        self._publish_wall_velocity(0., turn)
+        self.reason = 'right_wall_camera_'+view.phase
+        if view.phase in ('complete', 'blocked'):
+            self.side_camera_view = None
+            self.next_side_view_distance = self.wall_travel+self.side_view_spacing
+            self.wall_camera_seconds += now-view.started
+            if view.phase == 'blocked':
+                self.wall_follower.start_route_search('survey_return_obstructed')
+        return True
+
     def _right_wall_tick(self, now):
         scan = self.wall_scan
         settings = self.wall_follower.settings
@@ -1543,6 +1688,16 @@ class Explorer(Node):
         q = odom_pose.orientation
         yaw = math.atan2(2*(q.w*q.z+q.x*q.y), 1-2*(q.y*q.y+q.z*q.z))
         xy = odom_pose.position.x, odom_pose.position.y
+        entry = self.perimeter_entry
+        if entry is not None and previous == 'straight' and self.wall_start is None:
+            turn = entry.steer(observation, xy, yaw, now, self.p['robot_radius'], settings)
+            if turn is not None:
+                self.wall_progress_checkpoint = None
+                self.reason = 'right_wall_selecting_approach'
+                self._publish_wall_velocity(0., turn)
+                return
+        if self.p.get('survey_wall_on_lap') and self._survey_side(pose, yaw, observation, now):
+            return
         view = self.wall_camera_view
         if (view is not None and view.phase == 'lead_in' and self.visual_coverage.reprojection is None
                 and view.patches and view.patches.issubset(self.visual_coverage.observed)):
@@ -1667,15 +1822,25 @@ class Explorer(Node):
                     'searching_clear_route', 'bypassing_obstacle'):
                 self.wall_travel += distance
         self.wall_last_position = xy
-        if self.wall_start is None and follower.state == 'following':
+        if (self.wall_start is None and follower.state == 'following'
+                and (entry is None or supported_side(observation, self.wall_perimeter))):
+            self.get_logger().info(f'Right-wall lap reference: odom {xy}, yaw {yaw:.3f}.')
             self.wall_start = pose
+            self.wall_start_odom = (*xy, yaw)
+            # Searching for the first wall can itself accumulate several metres.
+            # Preserve the camera survey odometer, but count a lap only from here.
+            self.wall_start_travel = self.wall_travel
         if self.wall_start is not None and isinstance(follower, StraightWallFollower):
             self.wall_lap_trace.add(xy, yaw)
         if self.p['inspect_boxes_beside_wall'] and linear > 0.:
             self._record_box_wall_sample(pose, xy, yaw, observation)
-        if (self.wall_start is not None and self.wall_travel >= 3. and
+        if (self.wall_start is not None and (entry is None or entry.traversed(self.wall_start_odom, xy))
+                and self.wall_travel - self.wall_start_travel >= 3. and
                 math.dist(pose[:2], self.wall_start[:2]) <= .45 and
-                abs(math.remainder(pose[2]-self.wall_start[2], math.tau)) <= .7):
+                abs(math.remainder(pose[2]-self.wall_start[2], math.tau)) <= .7 and
+                (not self.p.get('survey_wall_on_lap') or
+                 (math.dist(xy, self.wall_start_odom[:2]) <= .45 and
+                  abs(math.remainder(yaw-self.wall_start_odom[2], math.tau)) <= .7))):
             if isinstance(follower, StraightWallFollower):
                 boundary = self.wall_lap_trace.boundary()
                 if boundary == 'island':
@@ -1683,13 +1848,22 @@ class Explorer(Node):
                     follower.leave_island(self.wall_lap_trace)
                     self.wall_lap_trace = WallLapTrace()
                     self.wall_start = self.wall_progress_checkpoint = None
-                    self.wall_travel = 0.
+                    self.wall_start_odom = None
+                    if not self.p.get('survey_wall_on_lap'):
+                        self.wall_travel = 0.
+                    self.wall_start_travel = self.wall_travel
                     self.box_wall_samples.clear()
                     self._stop_wall_motion()
                     return
                 if boundary != 'outer' or follower.bypass is not None:
                     self._publish_wall_velocity(linear, angular)
                     return
+            if (entry is not None and self.p['inspect_boxes_beside_wall']
+                    and prefer_later_handoff(self.grid, observation, pose, xy, yaw, self.wall_start_odom,
+                                              self.p['robot_radius'], linear)):
+                self.get_logger().info('Right-wall handoff: waiting for box route clearance.')
+                self._publish_wall_velocity(linear, angular)
+                return
             self.wall_loop_completed = True
             self._stop_wall_motion()
             if self.p['inspect_boxes_beside_wall']:
@@ -1734,12 +1908,19 @@ class Explorer(Node):
         # can become identifiable after the robot has already passed it abreast.
         self.box_candidates = find_boxes(self.grid, self.wall_detected_corners, self.p['box_wall_clearance_m'],
                                          leg_gap=self.p['wall_leg_gap_m'], observed_leg_wall=self.leg_wall.points(),
-                                         perimeter=self.wall_perimeter)
+                                         perimeter=self.wall_perimeter,
+                                         box_evidence=self.p.get('box_evidence', False),
+                                         retry_centers=self.perimeter_entry is not None,
+                                         corroborate_small=self.p.get('box_require_four_faces', False))
         for box in self.box_candidates:
             box.require_four_faces = self.p.get('box_require_four_faces', False)
-            distances = (box.beside_wall(sample, wall, self.p['box_wall_range_m'])
-                         for sample, wall in self.box_wall_samples)
-            gap = min((d for d in distances if d is not None), default=None)
+            gap, used_map = box.inspection_distance(self.box_wall_samples, self.p['box_wall_range_m'],
+                                                    wall_fallback=self.p.get('box_wall_fallback', False))
+            if self.p.get('box_evidence'):
+                for index in box.corner_indices:
+                    self.wall_detected_corners[index]['queued_after_lap'] = gap is not None
+                    if used_map:
+                        self.wall_detected_corners[index]['fallback_wall_distance_m'] = round(gap, 3)
             if gap is not None:
                 self.box_queue.append(BoxVisit(box, pose, gap, phase='queued'))
 
@@ -1747,7 +1928,8 @@ class Explorer(Node):
         inspection = self.box_inspection
         virtual = inspection.route_points[len(inspection.live_points):]
         return BoxRouteGrid(self.grid, [box.vertices for box in self.box_candidates],
-                            inspection.live_points, self.p['robot_radius'], virtual)
+                            inspection.live_points, self.p['robot_radius'], virtual,
+                            departure_recovery=self.p['box_require_four_faces'])
 
     def _discard_box_detour(self):
         if self.box_detour is not None:
@@ -1876,7 +2058,7 @@ class Explorer(Node):
         if self.phase != 'running' or (self.pending_goal is None and self.goal_handle is None):
             return
         # Keep every planned waypoint, including the unsent legs, for offline overlays.
-        record = dict(stamp=time.time(), frame=self.p['map_frame'], box=inspection.box.vertices.mean(axis=0).tolist(),
+        record = dict(stamp=self._stamp(), frame=self.p['map_frame'], box=inspection.box.vertices.mean(axis=0).tolist(),
                       legs=[route.poses for route in routes], dispatched_leg=1)
         try:
             with (self.output_dir/'box_routes.jsonl').open('a') as stream:
@@ -1897,7 +2079,11 @@ class Explorer(Node):
         if self.box_view_job is None:
             snapshot = deepcopy(inspection)
             polygons = [box.vertices for box in self.box_candidates]
-            future = self.planning_pool.submit(snapshot.checked_entry_routes, self.grid, pose, polygons)
+            if self.p.get('route_look'):
+                remaining = 600. - (now-self.started) - 45.*(len(self.box_queue)+len(self.deferred_boxes))
+                future = self.planning_pool.submit(plan_with_look, snapshot, self.grid, pose, polygons, remaining)
+            else:
+                future = self.planning_pool.submit(snapshot.checked_entry_routes, self.grid, pose, polygons)
             self.box_view_job = (snapshot, future)
         snapshot, future = self.box_view_job
         if not future.done():
@@ -1935,6 +2121,9 @@ class Explorer(Node):
             self.get_logger().info(f'After lap: box {len(self.box_visits)}, {len(inspection.plan)} planned stops.')
         goal = inspection.finish_entry_check(found, now)
         if goal is not None:
+            if inspection.view.look_sec is not None:
+                self._log_box_route('route_look', dict(xy=inspection.view.xy.tolist(), yaw=inspection.view.yaw,
+                                                       estimated_sec=inspection.view.look_sec))
             self._log_box_route('selected_view', dict(box=inspection.box.vertices.mean(axis=0).tolist(),
                                                       faces=[i+1 for i in inspection.view.sides],
                                                       section=(inspection.view.section+1
@@ -1943,6 +2132,103 @@ class Explorer(Node):
             self._dispatch_box_legs(goal, routes, pose, False)
         else:
             self._stop_wall_motion()
+
+    def _prepare_box_tour(self, pose, scan_pose, observation):
+        if self.box_tour_ready:
+            return True
+        self._stop_wall_motion()
+        if self.box_tour_job is None:
+            snapshots = []
+            for visit in self.box_queue:
+                inspection = BoxInspection(deepcopy(visit.box), self.visual_coverage.camera_angles,
+                                           self.visual_coverage.camera_mount, self.p['robot_radius'])
+                inspection.update_scan(scan_pose, observation.passing_points, getattr(observation, 'leg_boundary', ()))
+                snapshots.append(inspection)
+            polygons = [box.vertices for box in self.box_candidates]
+            slope = None
+            if self.p.get('marker_cost') and self.visual_coverage.camera_signature:
+                _, height, k, _, _ = self.visual_coverage.camera_signature
+                slope = min(k[5], height-1-k[5])/k[4]
+            self.box_tour_job = self.planning_pool.submit(
+                plan_tour, self.grid, pose, snapshots, polygons,
+                vertical_slope=slope, slam_tour=self.p.get('slam_tour', False),
+                keep_near=self.p.get('marker_keep_near', False))
+            self.reason = 'planning_box_tour'
+            return False
+        if not self.box_tour_job.done():
+            return False
+        try:
+            plan, report = self.box_tour_job.result()
+        except (ValueError, ArithmeticError, RuntimeError) as error:
+            plan, report = [], dict(reason=str(error))
+        self.box_tour_job = None
+        self.box_tour_ready = True
+        self._log_box_route('diagonal_tour', report)
+        ordered = []
+        for index, views in plan:
+            visit = self.box_queue[index]
+            visit.suggested_views = views
+            ordered.append(visit)
+        # No complete pair on the snapshot: retain the local planner and
+        # deferred retry for these boxes, without silently discarding them.
+        self.box_queue = ordered + [v for v in self.box_queue if not v.suggested_views]
+        return True
+
+    def _revisit_tick(self, now):
+        """Called only after box inspection and after any Nav2 action has released the base."""
+        try:
+            pose = self._robot_pose()
+        except (TransformException, ValueError):
+            self._stop_wall_motion()
+            self._begin_sensor_recovery(now, 'wall_revisit_pose_unavailable')
+            return True
+        goal = self.revisit_goal
+        if goal is None:
+            self._stop_wall_motion()
+            if len(self.wall_attempts) >= 10 or not self.nav.server_is_ready():
+                self.get_logger().info('Wall revisit: no further dispatch.')
+                return False
+            camera = self.visual_coverage
+            goal, stats = next_wall_view(self.grid, pose, self.wall_history, camera.camera_mount,
+                                         camera.camera_angles, self.p['robot_radius'], self.wall_attempts)
+            stats.update(elapsed=round(now-self.started, 2), goal=[goal.x, goal.y, goal.yaw] if goal else None)
+            self.get_logger().info('Wall revisit: '+json.dumps(stats))
+            if goal is None:
+                return False
+            self.wall_attempts.append((goal.x, goal.y))
+            self.revisit_goal = goal
+            self.revisit_stage = 0
+            self.revisit_arrival = None
+            if math.dist(pose[:2], (goal.x, goal.y)) > .15:
+                self._send_navigation(goal)
+            return True
+        if self.revisit_arrival is None:
+            self.revisit_arrival = now
+            self._stop_wall_motion()
+            return True
+        # A failed navigation never credits a target. Replan against actual TF poses.
+        reached = math.dist(pose[:2], (goal.x, goal.y)) <= .32
+        observation = self._wall_observation(record_corners=False) if reached else None
+        if (not reached or now-self.revisit_arrival > 20. or observation is None or
+                not observation.rotation_clear or not surface_path_clear(self.grid, [pose], self.p['robot_radius'])):
+            self.get_logger().info('Wall revisit: skipped unsafe or unreached view.')
+            self._stop_wall_motion()
+            self.revisit_goal = None
+            self.box_handoff_at = now
+            return True
+        self.reason = 'wall_revisit_sweep'
+        offsets = (-.72, .72)
+        error = math.remainder(goal.yaw+offsets[self.revisit_stage]-pose[2], math.tau)
+        if abs(error) > .06:
+            self._publish_wall_velocity(0., max(-.42, min(.42, 1.8*error)))
+        else:
+            self._stop_wall_motion()
+            self.revisit_stage += 1
+            if self.revisit_stage == len(offsets):
+                self.get_logger().info('Wall revisit: sweep complete.')
+                self.revisit_goal = None
+                self.box_handoff_at = now
+        return True
 
     def _box_tick(self, now):
         if self.box_handoff_at is not None:
@@ -1955,6 +2241,8 @@ class Explorer(Node):
         if self.box_inspection is None and not self.box_queue:
             if not self.deferred_boxes or not self.retry_wall_mission:
                 incomplete = self.deferred_boxes or any(v.phase == 'incomplete' for v in self.box_visits)
+                if not incomplete and self.p.get('wall_faces') and self._revisit_tick(now):
+                    return
                 self._finish('post_lap_boxes_incomplete' if incomplete else 'right_wall_loop_complete')
                 return
             self._stop_wall_motion()
@@ -2014,8 +2302,10 @@ class Explorer(Node):
         self.empty_since = None
         scan_pose = getattr(observation, 'scan_map_pose', None) or pose
         if self.box_inspection is None:
-            index = min(range(len(self.box_queue)),
-                        key=lambda i: math.dist(pose[:2], self.box_queue[i].box.vertices.mean(axis=0)))
+            if self.p.get('diagonal_tour') and not self._prepare_box_tour(pose, scan_pose, observation):
+                return
+            index = 0 if self.box_queue[0].suggested_views else min(
+                range(len(self.box_queue)), key=lambda i: math.dist(pose[:2], self.box_queue[i].box.vertices.mean(axis=0)))
             visit = self.box_queue.pop(index)
             if visit.phase == 'incomplete':
                 visit.box.faces = ['pending' if face == 'unobserved' else face for face in visit.box.faces]
@@ -2023,6 +2313,7 @@ class Explorer(Node):
             visit.box.record_position(pose[:2])
             inspection = BoxInspection(visit.box, self.visual_coverage.camera_angles,
                                        self.visual_coverage.camera_mount, self.p['robot_radius'])
+            inspection.suggested_views, visit.suggested_views = visit.suggested_views, ()
             inspection.update_scan(scan_pose, observation.passing_points, getattr(observation, 'leg_boundary', ()))
             match_box_markers(self.box_candidates, self.confirmed_locations, grid=self.grid,
                               clearance=self.p['robot_radius']+.09, scan_points=inspection.live_points)
@@ -2197,7 +2488,7 @@ class Explorer(Node):
         self.action_token += 1
         token = self.action_token
         self.action_kind, self.action_goal = kind, position
-        self.action_started = self.last_progress = time.monotonic()
+        self.action_started = self.last_progress = self._now()
         self.action_map_updates = self.map_updates
         self.best_remaining = math.inf
         self.cancel_requested, self.action_cancel_reason = False, None
@@ -2215,7 +2506,7 @@ class Explorer(Node):
             try:
                 pose = self._robot_pose()
             except (TransformException, ValueError):
-                self._begin_sensor_recovery(time.monotonic(), 'box_pose_unavailable')
+                self._begin_sensor_recovery(self._now(), 'box_pose_unavailable')
                 return
             self._start_box_route(frontier, pose)
             return
@@ -2227,7 +2518,7 @@ class Explorer(Node):
         self.initial_heading_aligned = False
         self.navigation_start_position = self._motion_position()
         self.translation_checkpoint = self.navigation_start_position
-        self.translation_checkpoint_time = time.monotonic()
+        self.translation_checkpoint_time = self._now()
         self.navigation_start_area = sum(v >= 0 for v in self.grid.data)*self.grid.resolution**2
         self.navigation_is_coverage = frontier.frontier_size == 0 and marker_id is None
         if not self.p['mapping_only'] and self.observation_anchor is None:
@@ -2235,7 +2526,7 @@ class Explorer(Node):
                 self.observation_anchor = self._robot_pose()[:2]
             except (TransformException, ValueError) as error:
                 if self.retry_wall_mission:
-                    self._begin_sensor_recovery(time.monotonic(), 'navigation_pose_unavailable')
+                    self._begin_sensor_recovery(self._now(), 'navigation_pose_unavailable')
                 else:
                     self._finish(f'navigation_pose_unavailable:{error}')
                 return
@@ -2358,7 +2649,7 @@ class Explorer(Node):
         # Nav2 may send zero before a usable global path exists. Do not let that
         # initial value permanently pin the minimum while the robot is moving.
         if math.isfinite(remaining) and remaining > 0.05 and remaining < self.best_remaining - 0.05:
-            self.best_remaining, self.last_progress = remaining, time.monotonic()
+            self.best_remaining, self.last_progress = remaining, self._now()
 
     def _goal_response(self, future, token):
         if token != self.action_token:
@@ -2433,7 +2724,7 @@ class Explorer(Node):
         resume = self.phase == 'motion_unconfirmed'
         self._action_complete(success)
         if resume:
-            self._begin_sensor_recovery(time.monotonic(), 'action_termination_confirmed')
+            self._begin_sensor_recovery(self._now(), 'action_termination_confirmed')
 
     def _action_complete(self, success):
         if self.box_inspection is not None and self.action_kind == 'navigate':
@@ -2472,7 +2763,7 @@ class Explorer(Node):
             self.navigation_surface_path = None
             surface_path_failed = not success and self.phase == 'running' and not marker_redirect
             if surface_path_failed:
-                self.surface_path_retry_after = time.monotonic() + 20.
+                self.surface_path_retry_after = self._now() + 20.
                 self.get_logger().info('Surface exploration path ended early; resuming normal Nav2 route planning.')
         if self.phase == 'running' and self.action_kind == 'navigate' and not self.p['mapping_only']:
             position, start = self._motion_position(), self.navigation_start_position
@@ -2493,7 +2784,7 @@ class Explorer(Node):
         observed = self.action_cancel_reason == 'frontier_observed'
         if (not success and not observed and not marker_redirect and not surface_path_failed and
                 self.action_goal is not None and self.phase == 'running'):
-            self.blacklist.add(*self.action_goal, time.monotonic())
+            self.blacklist.add(*self.action_goal, self._now())
             self.failure_counts.add(*self.action_goal)
             if self.p['mapping_only']:
                 self.mapping_observation = None
@@ -2507,7 +2798,7 @@ class Explorer(Node):
                          math.hypot(position[0]-start[0], position[1]-start[1]) < self.p['translation_progress_m'] and
                          area <= self.navigation_start_area + .05)
             if no_effect and self.action_goal is not None:
-                self.blacklist.add(*self.action_goal, time.monotonic())
+                self.blacklist.add(*self.action_goal, self._now())
                 self.failure_counts.add(*self.action_goal)
                 self.get_logger().warning(
                     'Nav2 succeeded without translation or map growth; excluding this goal temporarily.')
@@ -2520,10 +2811,10 @@ class Explorer(Node):
                     except (TransformException, ValueError):
                         viewpoint = None
                     if viewpoint is not None and corner_visible(self.grid, viewpoint, corner):
-                        self.corner_arrival = (corner, time.monotonic())
+                        self.corner_arrival = (corner, self._now())
                         self.reason = 'waiting_for_corner_scan'
                     else:
-                        self.blacklist.add(*self.action_goal, time.monotonic())
+                        self.blacklist.add(*self.action_goal, self._now())
                         self.failure_counts.add(*self.action_goal)
                         self.get_logger().warning('The reached pose has no clear view of the corner.')
             self.need_spin = (self.p['scan_after_goal'] and not self.p['mapping_only'] and self.visual_coverage is None and
@@ -2531,7 +2822,7 @@ class Explorer(Node):
             if self.navigation_marker_id is not None and not self.cancel_requested:
                 self.need_spin = False
                 self.marker_verify_id = self.navigation_marker_id
-                self.marker_verify_until = time.monotonic() + self.p['marker_verify_sec']
+                self.marker_verify_until = self._now() + self.p['marker_verify_sec']
                 self.marker_verify_stamp = self.get_clock().now().nanoseconds * 1e-9
                 self.reason = f'verifying_marker:{self.marker_verify_id}'
                 self.get_logger().info(f'Frontal view reached for marker ID {self.marker_verify_id}; '
@@ -2554,7 +2845,7 @@ class Explorer(Node):
                 # A successful pose with no map growth is not a productive view.
                 # Brief cooldown permits later revisits after geometry changes.
                 if known_area <= previous_area + 0.05:
-                    self.blacklist.add(gx, gy, time.monotonic())
+                    self.blacklist.add(gx, gy, self._now())
                     self.failure_counts.add(gx, gy)
                 self.mapping_observation = None
         if observed:
@@ -2570,10 +2861,10 @@ class Explorer(Node):
         self.cancel_requested = False
         self.cancel_future = None
         self.action_cancel_reason = None
-        self.next_plan = time.monotonic() + self.p['planning_interval_sec']
+        self.next_plan = self._now() + self.p['planning_interval_sec']
         self.navigation_marker_id = None
         if marker_redirect or surface_path_failed:
-            self.next_plan = time.monotonic()
+            self.next_plan = self._now()
         if self.phase == 'running' and self.marker_verify_id is not None:
             self._publish_state()
         if stop_for_stalls:
@@ -2586,7 +2877,7 @@ class Explorer(Node):
         if self.cancel_requested:
             return
         self.cancel_requested, self.action_cancel_reason = True, reason
-        self.cancel_started = time.monotonic()
+        self.cancel_started = self._now()
         self._request_cancel()
 
     def _request_cancel(self):
@@ -2612,7 +2903,7 @@ class Explorer(Node):
             if self.phase != 'motion_unconfirmed':
                 self.get_logger().error(f'Waiting with motion inhibited: {reason}')
             self.phase, self.reason = 'motion_unconfirmed', reason
-            self.retry_result_at = time.monotonic()+2.
+            self.retry_result_at = self._now()+2.
             self._stop_wall_motion()
             self._cancel_action(reason)
         else:
@@ -2621,7 +2912,7 @@ class Explorer(Node):
     def _finish(self, reason):
         if self.phase in ('stopping', 'finished', 'error'):
             return
-        now = time.monotonic()
+        now = self._now()
         if self.phase == 'recovering':
             self.sensor_recovery_seconds += now-self.sensor_recovery_started
             self._end_corner_camera_view(self.sensor_recovery_started, reason)
@@ -2678,9 +2969,9 @@ class Explorer(Node):
     def _save_and_complete(self, error=False):
         if self.saved:
             return
-        stop_confirmed = not error and self._motion_stop_confirmed(time.monotonic())
+        stop_confirmed = not error and self._motion_stop_confirmed(self._now())
         self.saved = True
-        self.finished_at = time.monotonic()
+        self.finished_at = self._now()
         exported, failures = [], []
         if self.grid is not None:
             try:
@@ -2691,9 +2982,11 @@ class Explorer(Node):
             failures.append('No map was received; map files could not be saved.')
         final_phase = 'error' if error or failures else 'finished'
         summary = self._state()
+        if self.started is not None and hasattr(self, 'wall_started'):
+            summary['mission_wall_sec'] = round(time.monotonic() - self.wall_started, 3)
         if self.visual_coverage is not None and self.grid is not None:
             summary['visual_coverage'] = self._save_visual_coverage()
-            self._publish_visual_coverage(time.monotonic())
+            self._publish_visual_coverage(self._now())
         summary.update(state=final_phase, map_files=exported, export_errors=failures,
                        stop_confirmed=stop_confirmed)
         try:
@@ -2745,7 +3038,7 @@ class Explorer(Node):
             'successful_navigation_goals': self.successful_navigation_goals,
             'blocked_spin_positions': len(self.spin_blocked_positions),
             'elapsed_sec': 0.0 if self.started is None else round(
-                (self.finished_at if self.finished_at is not None else time.monotonic()) - self.started, 2),
+                (self.finished_at if self.finished_at is not None else self._now()) - self.started, 2),
             'time_limit_sec': 0.0 if self.retry_wall_mission or self.p['mapping_only'] or self.p['visual_coverage'] else self.p['time_limit_sec'],
             'target_ids': sorted(self.target_ids), 'target_count': len(self.target_ids),
             'stop_on_target_count': (self.p['stop_on_target_count'] and not self.p['mapping_only']
@@ -2766,7 +3059,7 @@ class Explorer(Node):
         # final summary. Avoid fsync on each steady-clock watchdog callback.
         signature = (state['state'], state['reason'], state['action'],
                      json.dumps(state['last_action_result'], sort_keys=True), len(self.wall_detected_corners))
-        now = time.monotonic()
+        now = self._now()
         if signature != self.last_state_signature or now - self.last_state_export >= 5.0:
             try:
                 write_json(self.output_dir / 'state.json', state)

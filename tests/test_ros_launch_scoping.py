@@ -262,12 +262,17 @@ def test_surface_profile_adds_a_wave_controller_to_nav2(tmp_path, monkeypatch):
     assert nodes['marker_detector']['parameters'][-1]['verify_on_arrival'] is True
 
 
-@pytest.mark.parametrize('simulated', [True, False])
-def test_saved_world_starts_fresh_slam_and_routes_final_velocity(tmp_path, monkeypatch, simulated):
+@pytest.mark.parametrize('simulated,path_only,marker_mode', [
+    (True, False, None), (False, False, None), (True, True, None), (False, True, None),
+    (True, True, 'marker'), (True, True, 'marker-paired'), (True, True, 'marker-look'),
+    (True, True, 'slam-tour')])
+def test_saved_world_starts_fresh_slam_and_routes_final_velocity(
+        tmp_path, monkeypatch, simulated, path_only, marker_mode):
     import yaml
     from launch import LaunchContext
+    from launch.actions import GroupAction
     from launch.utilities import perform_substitutions
-    from launch_ros.actions import Node
+    from launch_ros.actions import Node, SetRemap
 
     monkeypatch.setenv('ROS_DISTRO', 'jazzy')
     vendor_share = mission_launch.get_package_share_directory
@@ -278,14 +283,124 @@ def test_saved_world_starts_fresh_slam_and_routes_final_velocity(tmp_path, monke
         if isinstance(action, DeclareLaunchArgument):
             context.launch_configurations[action.name] = perform_substitutions(context, action.default_value)
     context.launch_configurations.update(mode='explore', straight_wall='true', output_dir=str(tmp_path),
-                                         simulated_base=str(simulated).lower(), rviz='true')
+                                         simulated_base=str(simulated).lower(), rviz='true',
+                                         use_sim_time=str(path_only).lower(),
+                                         path_only=str(path_only).lower(),
+                                         survey_min_deg='85' if path_only else '45')
+    if marker_mode:
+        context.launch_configurations.update(diagonal_tour='true', marker_cost='true',
+                                             box_evidence=str(marker_mode in ('marker-look', 'slam-tour')).lower(),
+                                             box_wall_fallback=str(marker_mode in ('marker-look', 'slam-tour')).lower(),
+                                             slam_tour=str(marker_mode == 'slam-tour').lower(),
+                                             route_look=str(marker_mode == 'marker-look').lower(),
+                                             marker_keep_near=str(marker_mode == 'marker-paired').lower())
+    if path_only and not simulated:
+        with pytest.raises(ValueError, match='path_only'):
+            mission_launch.launch_setup(context)
+        return
+    context.launch_configurations['wall_faces'] = 'true'
+    if marker_mode != 'slam-tour':
+        with pytest.raises(ValueError, match='wall_faces'):
+            mission_launch.launch_setup(context)
+    else:
+        mission_launch.launch_setup(context)
+        context.launch_configurations['compact_survey'] = 'true'
+        with pytest.raises(ValueError, match='wall_faces'):
+            mission_launch.launch_setup(context)
+    context.launch_configurations['wall_faces'] = 'false'
+    context.launch_configurations['compact_survey'] = 'true'
+    if marker_mode != 'slam-tour':
+        with pytest.raises(ValueError, match='compact_survey'):
+            mission_launch.launch_setup(context)
+        context.launch_configurations['compact_survey'] = 'false'
+    if not path_only:
+        context.launch_configurations['box_wall_fallback'] = 'true'
+        with pytest.raises(ValueError, match='box_wall_fallback requires box_evidence'):
+            mission_launch.launch_setup(context)
+        context.launch_configurations['box_wall_fallback'] = 'false'
+        context.launch_configurations['box_evidence'] = 'true'
+        with pytest.raises(ValueError, match='box_evidence requires path_only'):
+            mission_launch.launch_setup(context)
+        context.launch_configurations['box_evidence'] = 'false'
     actions = mission_launch.launch_setup(context)
+    has_detector = any(isinstance(a, Node) and a.node_package == 'tb4_mission'
+                       and 'marker_detector' in str(a.node_executable) for a in actions)
+    assert has_detector == (not path_only)
     config = tmp_path/'config'
     slam = yaml.safe_load((config/'slam.yaml').read_text())['slam_toolbox']['ros__parameters']
     assert slam['mode'] == 'mapping' and not slam['map_file_name']
-    nav = yaml.safe_load((config/'nav2.yaml').read_text())['collision_monitor']['ros__parameters']
+    # The installed vendor launch overwrites map_name. Verify the remaps that
+    # actually reach its group and that simulated scans still use pose-graph SLAM.
+    assert slam['use_scan_matching'] and slam['do_loop_closing']
+    for group in (a for a in actions if isinstance(a, GroupAction)):
+        for action in group.get_sub_entities():
+            if isinstance(action, SetRemap):
+                action.execute(context)
+    remaps = context.launch_configurations.get('ros_remaps', [])
+    assert (('/map', '/karto_map') in remaps) == simulated
+    assert (('/map_metadata', '/karto_map_metadata') in remaps) == simulated
+    params = yaml.safe_load((config/'nav2.yaml').read_text())
+    global_map = params['global_costmap']['global_costmap']['ros__parameters']
+    assert (global_map.get('initial_transform_timeout') == 12.) == (simulated and path_only)
+    nav = params['collision_monitor']['ros__parameters']
     assert nav['cmd_vel_out_topic'] == ('/tb4_sim/base_command' if simulated else 'cmd_vel')
     displays = yaml.safe_load((config/'mission.rviz').read_text())['Visualization Manager']['Displays']
     assert any(d.get('Topic', {}).get('Value') == '/tb4_sim/estimates' for d in displays) == simulated
     if simulated:
         assert not any(isinstance(a, Node) and a.node_package == 'rqt_image_view' for a in actions)
+
+
+def test_robot_wall_faces_cli_keeps_live_topics_and_camera_frames(tmp_path, monkeypatch):
+    import shlex
+    import subprocess
+    import yaml
+    from launch import LaunchContext
+    from launch.utilities import perform_substitutions
+    from launch_ros.actions import Node
+
+    monkeypatch.setenv('ROS_DISTRO', 'jazzy')
+    monkeypatch.setenv('TB4_CONFIG', str(ROOT/'config/robot.env.example'))
+    dry = subprocess.check_output([str(ROOT/'start.sh'), 'explore', '--wall-faces', '--no-rviz',
+                                   '--dry-run'], cwd=tmp_path, text=True)
+    command = shlex.split(dry.splitlines()[-1])
+    assert command[:4] == ['ros2', 'launch', 'tb4_mission', 'mission.launch.py']
+    context = LaunchContext()
+    for action in mission_launch.generate_launch_description().entities:
+        if isinstance(action, DeclareLaunchArgument):
+            context.launch_configurations[action.name] = perform_substitutions(context, action.default_value)
+    context.launch_configurations.update(dict(arg.split(':=',1) for arg in command[4:]))
+    context.launch_configurations.update(output_dir=str(tmp_path), image_topic='robot/rgb',
+                                         camera_info_topic='robot/info', scan_topic='robot/scan')
+    share = mission_launch.get_package_share_directory
+    monkeypatch.setattr(mission_launch, 'get_package_share_directory',
+                        lambda name: str(ROOT/'src/tb4_mission') if name == 'tb4_mission' else share(name))
+    nodes = {}
+
+    def capture(**kwargs):
+        nodes[kwargs['name']] = kwargs['parameters']
+        return Node(**kwargs)
+
+    monkeypatch.setattr(mission_launch, 'Node', capture)
+    mission_launch.launch_setup(context)
+    assert 'karto_grid' not in nodes
+    assert nodes['marker_detector'][-1]['image_topic'] == 'robot/rgb'
+    assert nodes['marker_detector'][-1]['verify_on_arrival'] is False
+    params = {}
+    for overlay in nodes['explorer']:
+        if isinstance(overlay, str):
+            overlay = yaml.safe_load(Path(overlay).read_text())['explorer']['ros__parameters']
+        params.update(overlay)
+    for name in ('autostart', 'right_wall', 'straight_wall', 'inspect_boxes_beside_wall',
+                 'survey_wall_on_lap', 'wall_faces', 'box_require_four_faces', 'box_evidence',
+                 'box_wall_fallback', 'diagonal_tour', 'marker_cost', 'slam_tour'):
+        assert params[name] is True, name
+    assert not any(params[k] for k in ('use_sim_time', 'path_only', 'stop_on_target_count'))
+    assert params.get('simulation_clock', False) is False
+    assert params['camera_info_topic'] == 'robot/info'
+    assert params['scan_topic'] == '/robot/scan'
+    assert '/tb4_sim/' not in (tmp_path/'config/nav2.yaml').read_text()
+    for key, value in [('use_sim_time','true'), ('resume_boxes',str(tmp_path)), ('simulated_base','true')]:
+        with monkeypatch.context() as check:
+            check.setitem(context.launch_configurations, key, value)
+            with pytest.raises(ValueError, match='wall_faces'):
+                mission_launch.launch_setup(context)

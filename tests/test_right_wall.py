@@ -716,3 +716,27 @@ def test_box_profile_can_confirm_a_corner_beyond_the_local_wall_sensing_radius()
     assert not observe_walls(*args, record_corners=True).scan_corners
     corners = observe_walls(*args, record_corners=True, corner_range_m=7.5).scan_corners
     assert any(corner.shape == 'convex' for corner in corners)
+
+
+def test_survey_axis_includes_return_leg_and_skips_end_walls():
+    from tb4_mission.right_wall import follows_survey_axis
+
+    first = 2.1
+    for offset in (0., math.pi, -math.pi, math.radians(23)):
+        assert follows_survey_axis(first+offset, first)
+    for offset in (math.pi/2, -math.pi/2, math.radians(35)):
+        assert not follows_survey_axis(first+offset, first)
+
+
+def test_path_only_turn_counts_distinct_recent_views_before_settling():
+    view = CornerCameraView(0., .8, .5, 0., count_during_turn=True)
+    view.command(0., 0., 10., stopped=True, clearance=True)
+    for t, yaw in [(9., -.8), (10.1, -.2), (10.2, -.7), (10.2, -.7), (10.4, -.75)]:
+        view.record_frame(t, yaw)
+    assert view.frames == 2
+    view.command(-.8, 1., 11., stopped=True, clearance=True)
+    view.command(-.8, 1.1, 11.1, stopped=True, clearance=True)
+    assert view.phase == 'observing'
+    view.record_frame(11.2, -.8)
+    view.command(-.8, 1.2, 11.2, stopped=True, clearance=True)
+    assert view.frames == 3 and view.phase == 'returning'
