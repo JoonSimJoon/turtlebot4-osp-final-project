@@ -288,9 +288,12 @@ class RobotDouble(Node):
 def spin_until(executor, predicate, timeout=8.0):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        executor.spin_once(timeout_sec=0.02)
+        # Poll without waiting inside the executor. A ready DDS event may
+        # repeatedly wake the wait set while a worker still owns its group.
+        executor.spin_once(timeout_sec=0.)
         if predicate():
             return
+        time.sleep(.001)
     raise AssertionError('Timed out waiting for ROS integration condition')
 
 
