@@ -68,6 +68,9 @@ def launch_setup(context):
         raise ValueError('right_wall requires explore with passive marker detection')
     simulated = value('use_sim_time') == 'true'
     simulated_base = LaunchConfiguration('simulated_base', default='false').perform(context) == 'true'
+    match_robot = LaunchConfiguration('match_robot', default='false').perform(context) == 'true'
+    if match_robot and not simulated_base:
+        raise ValueError('match_robot requires simulated_base')
     path_only = LaunchConfiguration('path_only', default='false').perform(context) == 'true'
     diagonal_tour = LaunchConfiguration('diagonal_tour', default='false').perform(context) == 'true'
     marker_cost = LaunchConfiguration('marker_cost', default='false').perform(context) == 'true'
@@ -145,7 +148,7 @@ def launch_setup(context):
                                map_frame=frames['map_frame'], base_frame=frames['base_frame'],
                                scan_topic=scan)
         slam_remaps = [SetRemap(src='/scan', dst=scan)]
-        if simulated_base:
+        if simulated_base and not match_robot:
             # The planar simulator reports wheel odometry without slip. Retain scan
             # matching, with a narrow local search prior for these synchronized scans.
             slam['slam_toolbox']['ros__parameters'].update(
@@ -267,12 +270,12 @@ def launch_setup(context):
                             parameters=[*explorer_config, shared,
                                         mapping_profile, target_profile,
                                         {'autostart': value('autostart') == 'true',
-                                         'box_require_four_faces': simulated_base or robot_survey, 'box_evidence': box_evidence,
+                                         'box_require_four_faces': (simulated_base and not match_robot) or robot_survey, 'box_evidence': box_evidence,
                                          'box_wall_fallback': box_wall_fallback,
                                          'compact_survey': compact_survey, 'wall_faces': wall_faces,
                                          'path_only': path_only, 'diagonal_tour': diagonal_tour, 'marker_cost': marker_cost,
                                          'slam_tour': slam_tour, 'route_look': route_look, 'marker_keep_near': marker_keep_near, 'survey_min_deg': survey_min_deg,
-                                         'survey_wall_on_lap': (simulated_base or robot_survey) and straight_wall,
+                                         'survey_wall_on_lap': ((simulated_base and not match_robot) or robot_survey) and straight_wall,
                                          'mapping_only': mapping_only,
                                          'visual_coverage': visual_coverage,
                                          'right_wall': right_wall,
@@ -339,7 +342,7 @@ def generate_launch_description():
         'mode': 'explore', 'map': '', 'resume_boxes': '', 'restart_boxes': 'false', 'manual_pose': 'false', 'initial_pose': '',
         'output_dir': str(Path.home() / 'tb4-runs' / datetime.now().strftime('%Y%m%d-%H%M%S-%f')),
         'autostart': 'false', 'rviz': 'true', 'use_sim_time': 'false', 'marker_detection': 'false',
-        'mapping_only': 'false', 'camera_view': 'false', 'surface_view': 'false', 'simulated_base': 'false', 'path_only': 'false', 'diagonal_tour': 'false', 'marker_cost': 'false',
+        'mapping_only': 'false', 'camera_view': 'false', 'surface_view': 'false', 'simulated_base': 'false', 'match_robot': 'false', 'path_only': 'false', 'diagonal_tour': 'false', 'marker_cost': 'false',
         'wall_faces': 'false', 'compact_survey': 'false', 'box_wall_fallback': 'false', 'box_evidence': 'false', 'slam_tour': 'false', 'route_look': 'false', 'marker_keep_near': 'false', 'survey_min_deg': '45',
         'visual_coverage': 'false', 'right_wall': 'false', 'straight_wall': 'false', 'approach_markers': 'false', 'target_count': '',
         'image_topic': 'oakd/rgb/preview/image_raw', 'camera_info_topic': 'oakd/rgb/preview/camera_info',
@@ -354,7 +357,7 @@ def generate_launch_description():
         choices = ['slam', 'explore', 'navigate'] if name == 'mode' else None
         if name in ('autostart', 'rviz', 'use_sim_time', 'marker_detection', 'mapping_only', 'camera_view',
                     'surface_view', 'visual_coverage', 'right_wall', 'straight_wall', 'approach_markers', 'manual_pose',
-                    'restart_boxes', 'simulated_base', 'path_only', 'diagonal_tour', 'marker_cost', 'marker_keep_near',
+                    'restart_boxes', 'simulated_base', 'match_robot', 'path_only', 'diagonal_tour', 'marker_cost', 'marker_keep_near',
                     'slam_tour', 'route_look', 'box_evidence', 'box_wall_fallback', 'compact_survey', 'wall_faces'):
             choices = ['true', 'false']
         arguments.append(DeclareLaunchArgument(name, default_value=default, choices=choices))

@@ -3,6 +3,7 @@
 import argparse
 import csv
 from datetime import datetime
+import filecmp
 import fcntl
 import json
 import math
@@ -14,6 +15,7 @@ import time
 
 from sim_world import RecordedWorld
 from sim_scene import BUNDLED, compose, layers, preview
+from session import source_revision
 from tb4_mission.map_io import save_map
 
 
@@ -46,6 +48,20 @@ def first_pose(directory):
     raise ValueError('출발 자세가 없습니다. --start X Y YAW를 지정하세요 (m, m, rad).')
 
 
+def recorded_markers(world):
+    local = world.parent/'markers.json'
+    if local.is_file():
+        return local
+    reference = BUNDLED.parent/'recorded'/world.parent.name
+    # The same run can be launched from the repository or the original log
+    # folder. Never place its estimated prints on an edited or unrelated map.
+    if world.name == 'map.yaml' and (reference/'markers.json').is_file() and all(
+            (world.parent/name).is_file() and (reference/name).is_file()
+            and filecmp.cmp(world.parent/name, reference/name, shallow=False) for name in ('map.yaml', 'map.pgm')):
+        return reference/'markers.json'
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description='저장 지도를 가상 라이다 환경으로 사용해 처음부터 SLAM·우수법·상자 조사를 실행합니다.')
     parser.add_argument('world', nargs='?', help='기본 092909, 또는 다른 실행 폴더/map.yaml')
@@ -55,6 +71,7 @@ def main():
     parser.add_argument('--latest', action='store_true', help='로컬에 기록된 최근 완주 지도 사용')
     parser.add_argument('--start', nargs=3, type=float, metavar=('X','Y','YAW'), help='원본 지도 좌표 기준 출발 자세')
     parser.add_argument('--no-rviz', action='store_true', help='그래픽 창 없이 실행')
+    parser.add_argument('--match-robot', action='store_true', help='실측 구동·센서와 실물 기본 우수법 사용 (실물 주행 폴더는 기본 적용)')
     parser.add_argument('--duration', type=float, help='지정한 초 뒤에 실험 종료 (시작 준비 시간 포함)')
     parser.add_argument('--stop-at-monotonic', type=float, help=argparse.SUPPRESS)
     parser.add_argument('--defer-render', action='store_true', help='종료 후 지도·경로 그림은 analyze에서 생성')
@@ -65,6 +82,7 @@ def main():
     if args.stop_at_monotonic is not None and (args.duration is not None or not math.isfinite(args.stop_at_monotonic)):
         parser.error('Specify one finite time limit')
     bundled = args.world in ('092909', None) and not args.latest
+    match_robot = args.match_robot or not bundled
     if (args.latest and args.world) or (not bundled and (args.layout or args.preview or args.edit)):
         parser.error('--layout/--preview/--edit use the bundled 092909 world; --latest takes no world argument')
     try:
@@ -134,18 +152,25 @@ def main():
 
     rviz = not args.no_rviz and bool(os.getenv('DISPLAY') or os.getenv('WAYLAND_DISPLAY'))
     profile = dict(mode='explore', autostart='true', right_wall='true', straight_wall='true',
-                   simulated_base='true', rviz=str(rviz).lower(), output_dir=str(out),
-                   image_topic='sim_camera/image', camera_info_topic='sim_camera/info',
+                   simulated_base='true', match_robot=str(match_robot).lower(), rviz=str(rviz).lower(), output_dir=str(out),
+                   image_topic='sim_camera/image/compressed' if match_robot else 'sim_camera/image',
+                   camera_info_topic='sim_camera/info',
                    robot_radius=str(RecordedWorld.radius), max_linear_speed='0.23')
     installed = Path(get_package_share_directory('tb4_mission'))/'launch/mission.launch.py'
-    if 'simulated_base' not in installed.read_text():
+    if 'match_robot' not in installed.read_text():
         parser.error('시뮬레이션 런치 파일을 설치하려면 ./start.sh build 를 실행하세요.')
+    tags = recorded_markers(world)
     simulation = dict(world=str(world.relative_to(out) if bundled else world), start=start, domain=domain, clock='wall', duration=args.duration,
-                      camera='rectified synthetic ArUco image' if bundled else 'blank calibrated image', parameters=profile)
+                      camera='rectified synthetic ArUco image' if tags else 'blank calibrated image',
+                      parameters=profile, **source_revision())
     (out/'simulation.json').write_text(json.dumps(simulation, indent=2)+'\n')
     started = time.monotonic()
     deadline = started + args.duration if args.duration else args.stop_at_monotonic
     stop_args = ['--stop-at', str(deadline)] if deadline is not None else []
+    if match_robot:
+        stop_args.append('--match-robot')
+    if tags:
+        stop_args.extend(['--markers', str(tags)])
     simulator = ExecuteProcess(cmd=[sys.executable, str(Path(__file__).with_name('sim_world.py')), *stop_args, '--',
                                     str(world), str(out), *map(str,start)], output='screen')
     mission = IncludeLaunchDescription(PythonLaunchDescriptionSource(str(installed)), launch_arguments=profile.items())

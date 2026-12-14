@@ -13,6 +13,7 @@ import yaml
 from tb4_mission.map_io import load_map_yaml, save_wall_coverage_map, write_json
 from tb4_mission.visual_coverage import VisualCoverage
 from sim_world import camera_calibration
+from sim_robot import CAMERA_XYZ
 
 
 def rotation(angle):
@@ -50,7 +51,7 @@ def map_scores(world, estimated, transform):
             'truth_known_cells':len(x)}
 
 
-def fixed_coverage(directory, world, fixed, start, trace):
+def fixed_coverage(directory, world, fixed, start, trace, camera_x=.08):
     cells = fixed.data.reshape(fixed.height, fixed.width)
     free = (cells==0).astype(np.uint8)
     traversable = cv2.distanceTransform(free,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)*fixed.resolution>.22
@@ -72,7 +73,7 @@ def fixed_coverage(directory, world, fixed, start, trace):
     for t,x,y,yaw in trace[:,:4]:
         i = np.searchsorted(stamps,t-.15)
         if i<len(stamps) and stamps[i]<=t+.15:
-            vis.observe(world,x+.08*math.cos(yaw),y+.08*math.sin(yaw),yaw)
+            vis.observe(world,x+camera_x*math.cos(yaw),y+camera_x*math.sin(yaw),yaw)
     states = {'observed':patches & vis.observed,'partial':(patches & vis.seen)-vis.observed,
               'unseen':patches-vis.seen-vis.observed}
     save_wall_coverage_map(world, directory/'sim-fixed-wall-fov.png',vis.layers(world,states),
@@ -94,7 +95,8 @@ def evaluate(directory, summary, poses):
              'blocked_simulation_steps':int(trace[-1,4])}
     if (directory/'marker_quality.csv').is_file():
         score['fixed_wall_fov_patches'] = fixed_coverage(directory,world,load_map_yaml(source/'fixed.yaml'),
-                                                       sim['start'],trace)
+                                                       sim['start'],trace,
+                                                       CAMERA_XYZ[0] if sim.get('parameters', {}).get('match_robot') == 'true' else .08)
     transform = alignment(trace,poses)
     if transform is not None:
         for name in ('lap-map','map'):

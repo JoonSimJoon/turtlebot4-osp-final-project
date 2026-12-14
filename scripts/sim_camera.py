@@ -4,9 +4,15 @@ import cv2
 import numpy as np
 
 
+def camera_jpeg(gray):
+    # The physical OAK topic carries color JPEGs, including for a monochrome print.
+    return cv2.imencode('.jpg', cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR))[1].tobytes()
+
+
 class MarkerCamera:
-    def __init__(self, world, markers, width, height, k):
+    def __init__(self, world, markers, width, height, k, *, mount=(.08, 0., .24)):
         self.world = world
+        self.mount = mount
         self.markers = markers
         self.width, self.height = width, height
         self.fx, self.cx, self.fy, self.cy = k[0], k[2], k[4], k[5]
@@ -29,14 +35,14 @@ class MarkerCamera:
                 (self.world.cells[row.clip(0,h-1), col.clip(0,w-1)]==0))
         return np.all(free | (steps[None,:]>=distance[:,None]), axis=1)
 
-    def image(self):
-        x,y,yaw = self.world.world_pose()
+    def image(self, pose=None):
+        x,y,yaw = self.world.world_pose() if pose is None else pose
         forward = np.array([math.cos(yaw), math.sin(yaw)])
         right = np.array([forward[1], -forward[0]])
-        origin = np.array([x,y])+ .08*forward
+        origin = np.array([x,y])+self.mount[0]*forward-self.mount[1]*right
         rays = forward + self.column[:,None]*right
         image = np.full((self.height,self.width), 160, np.uint8)
-        zbuffer = np.full(image.shape, np.inf)
+        zbuffer = None
         for tag in self.markers:
             center = np.array([tag['x'],tag['y']])
             normal = np.array([math.cos(tag['normal_rad']),math.sin(tag['normal_rad'])])
@@ -58,7 +64,11 @@ class MarkerCamera:
                 continue
             visible = self.visible_columns(origin,rays[cols],depth[cols])
             cols,u = cols[visible],u[visible]
-            v = (tag['height']-.24+self.row[:,None]*depth[cols])/size+.5
+            if not len(cols):
+                continue
+            if zbuffer is None:
+                zbuffer = np.full(image.shape, np.inf)
+            v = (tag['height']-self.mount[2]+self.row[:,None]*depth[cols])/size+.5
             rows, ii = np.nonzero((v>=0)&(v<1.)&(depth[cols]<zbuffer[:,cols]))
             pixels = cols[ii]
             texture = self.textures[tag['id']]

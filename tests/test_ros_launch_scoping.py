@@ -348,6 +348,25 @@ def test_saved_world_starts_fresh_slam_and_routes_final_velocity(
     assert any(d.get('Topic', {}).get('Value') == '/tb4_sim/estimates' for d in displays) == simulated
     if simulated:
         assert not any(isinstance(a, Node) and a.node_package == 'rqt_image_view' for a in actions)
+    if not path_only:
+        context.launch_configurations['match_robot'] = 'true'
+        if not simulated:
+            with pytest.raises(ValueError, match='match_robot requires simulated_base'):
+                mission_launch.launch_setup(context)
+            return
+        node_options = {}
+        def capture_node(**kwargs):
+            node_options[kwargs['name']] = kwargs
+            return Node(**kwargs)
+        monkeypatch.setattr(mission_launch, 'Node', capture_node)
+        mission_launch.launch_setup(context)
+        assert 'karto_grid' not in node_options
+        flags = node_options['explorer']['parameters'][-1]
+        assert flags['right_wall'] and not flags['survey_wall_on_lap'] and not flags['box_require_four_faces']
+        slam = yaml.safe_load((config/'slam.yaml').read_text())['slam_toolbox']['ros__parameters']
+        assert slam['use_scan_barycenter'] and slam['minimum_time_interval'] == .5
+        nav = yaml.safe_load((config/'nav2.yaml').read_text())['collision_monitor']['ros__parameters']
+        assert nav['cmd_vel_out_topic'] == '/tb4_sim/base_command'
 
 
 def test_robot_wall_faces_cli_keeps_live_topics_and_camera_frames(tmp_path, monkeypatch):
