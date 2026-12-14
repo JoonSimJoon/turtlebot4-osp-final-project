@@ -1,0 +1,17 @@
+case,start_label,mode,lap,four_bands,lap_sec,end_sec,reason,completed,iou,metres,sweeps,west,east,walls_pct,west_600,east_600,walls_600_pct,faces1,faces2,missed,extra,error1_m,error2_m,all_faces,817_samples,42_samples,43_samples,tags,817_600,42_600,43_600,tags_600,complete_views,blocked,stopped,decoded,recoveries
+origin,기존 출발점,perimeter-entry,True,True,433.0,581.8,right_wall_loop_complete,True,0.23633,75.37,10,51,35,53.4,51,35,53.4,4,4,0,0,0.012,0.007,True,87,50,84,3,87,50,84,3,True,0,True,0,0
+origin,기존 출발점,wall-faces,True,True,603.4,756.6,right_wall_loop_complete,True,0.23643,75.28,26,56,57,70.2,56,57,70.2,4,4,0,0,0.011,0.01,True,101,142,75,3,90,0,0,1,True,0,True,0,0
+wall,정면 외벽,perimeter-entry,True,True,547.8,675.0,operator_stop,False,0.23807,83.95,10,51,35,53.4,51,35,53.4,4,2,0,0,0.013,0.008,False,38,51,80,3,38,0,0,1,False,0,True,0,0
+wall,정면 외벽,wall-faces,True,True,621.2,765.6,right_wall_loop_complete,True,0.23619,74.2,28,61,57,73.3,61,57,73.3,4,4,0,0,0.012,0.007,True,53,50,79,3,26,0,0,1,True,0,True,0,0
+box,정면 상자,perimeter-entry,True,True,427.2,573.0,right_wall_loop_complete,True,0.20867,74.21,11,53,48,62.7,53,48,62.7,4,4,0,0,0.015,0.026,True,28,77,47,3,28,77,47,3,True,0,True,0,0
+box,정면 상자,wall-faces,True,True,642.0,788.8,right_wall_loop_complete,True,0.23694,75.89,27,57,57,70.8,51,57,67.1,4,4,0,0,0.012,0.007,True,45,79,47,3,45,10,0,2,True,0,True,0,0
+post,정면 책상 다리,perimeter-entry,True,True,422.6,676.2,operator_stop,False,0.21166,54.67,11,52,48,62.1,52,48,62.1,0,0,0,0,0.008,0.042,False,28,0,0,1,28,0,0,1,False,0,True,0,0
+post,정면 책상 다리,wall-faces,True,True,566.6,731.2,right_wall_loop_complete,True,0.23517,76.68,24,60,59,73.9,60,59,73.9,4,4,0,0,0.012,0.007,True,50,90,45,3,50,26,0,2,True,0,True,0,0
+oblique,외벽 비스듬히,perimeter-entry,True,True,396.0,569.6,right_wall_loop_complete,True,0.21842,72.64,10,52,39,56.5,52,39,56.5,4,4,0,0,0.013,0.029,True,28,64,199,3,28,64,199,3,True,0,True,0,0
+oblique,외벽 비스듬히,wall-faces,True,True,620.8,785.6,right_wall_loop_complete,True,0.21843,74.77,28,62,59,75.2,62,59,75.2,4,4,0,0,0.006,0.028,True,37,137,202,3,12,0,0,1,True,0,True,0,0
+reverse,상자를 등지고,perimeter-entry,True,True,413.6,555.4,right_wall_loop_complete,True,0.22108,75.13,11,49,48,60.2,49,48,60.2,4,4,0,0,0.011,0.048,True,28,80,51,3,28,80,51,3,True,0,True,0,0
+reverse,상자를 등지고,wall-faces,True,True,632.4,781.4,right_wall_loop_complete,True,0.22214,75.96,27,57,57,70.8,52,57,67.7,4,4,0,0,0.024,0.052,True,43,68,47,3,43,0,0,1,True,0,True,0,0
+aisle,다리 사이,perimeter-entry,True,True,459.4,643.2,right_wall_loop_complete,True,0.23074,80.66,11,56,41,60.2,56,41,60.2,4,4,0,0,0.009,0.039,True,26,0,55,2,26,0,55,2,False,0,True,0,0
+aisle,다리 사이,wall-faces,True,True,768.0,971.0,right_wall_loop_complete,True,0.23319,92.45,17,25,15,24.8,25,0,15.5,4,4,0,0,0.008,0.039,True,0,118,157,2,0,0,0,0,False,0,True,0,0
+corner,외벽 모서리,perimeter-entry,True,True,478.2,676.4,operator_stop,False,0.22082,79.58,13,53,50,64.0,53,50,64.0,2,4,0,0,0.032,0.037,False,25,9,117,3,25,0,117,2,False,0,True,0,0
+corner,외벽 모서리,wall-faces,True,True,613.8,772.8,right_wall_loop_complete,True,0.18856,78.92,26,62,57,73.9,58,57,71.4,4,4,0,0,0.051,0.064,True,44,67,49,3,44,0,0,1,True,0,True,0,0

@@ -74,7 +74,7 @@ def save_events(folder, path):
     (path/'transitions.json').write_text(json.dumps(events,indent=1)+'\n')
 
 
-def measure(name, start, label, source=None, *, output=HERE):
+def measure(name, start, label, source=None, *, output=HERE, expected_duration=680):
     path = output/name/LAYOUT
     if source:
         raw = source/name/LAYOUT
@@ -83,7 +83,7 @@ def measure(name, start, label, source=None, *, output=HERE):
         archive(folder,path)
         save_events(folder,path)
     data = analyse(path,LAYOUT,COORDS,SITES,box_evidence=True,wall_fallback=True,
-                   slam_tour=True,start=start)
+                   slam_tour=True,start=start,expected_duration=expected_duration)
     row, trace, after, extra, exposures = data
     grid, _, tags = load_run(path,native=True)
     if (not np.allclose(trace[0,1:3],start[:2],atol=.001,rtol=0.) or

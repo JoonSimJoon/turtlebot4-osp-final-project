@@ -47,7 +47,7 @@ def archive(source, target):
                           ('box_inspections', 'queued_boxes', 'deferred_boxes', 'detected_corners')}
     (target/'summary.json').write_text(json.dumps(data, indent=2)+'\n')
     lines = (source/'console.log').read_text(errors='replace').splitlines()
-    events = ('Mission started', 'Mission finished', 'Right-wall lap reference:', 'Right-wall handoff:', 'Right-wall lap complete', 'Right-wall camera survey:',
+    events = ('Mission started', 'Mission finished', 'Right-wall lap reference:', 'Right-wall survey axis:', 'Right-wall handoff:', 'Right-wall lap complete', 'Right-wall camera survey:',
               'After lap: box', '"event": "route_look"', '"event": "diagonal_tour"', '"event": "selected_view"',
               '"event": "retry_before_dispatch"', 'No odom translation')
     keep = [i for i, line in enumerate(lines) if '[explorer]:' in line and any(e in line for e in events)]
@@ -56,7 +56,7 @@ def archive(source, target):
 
 
 def analyse(directory, name, coords, sites, *, route_look=False, box_evidence=False, wall_fallback=False,
-            slam_tour=False, realtime=False, start=None):
+            slam_tour=False, realtime=False, start=None, expected_duration=680):
     anchors = check(coords, directory, start=start)
     e = json.loads((directory/'sim-evaluation.json').read_text())
     grid, trace, tags = load_run(directory, native=True)
@@ -70,7 +70,7 @@ def analyse(directory, name, coords, sites, *, route_look=False, box_evidence=Fa
             (p.get('box_wall_fallback', 'false') == 'true') != wall_fallback):
         raise ValueError(f'{name}: wrong box evidence mode')
     pace = meta['clock'] == 'wall' if realtime else meta.get('speed') == 'fast'
-    if not (pace and meta['duration'] == 680 and p['marker_cost'] == 'true'
+    if not (pace and meta['duration'] == expected_duration and p['marker_cost'] == 'true'
             and p.get('marker_keep_near', 'false') == 'false' and p['diagonal_tour'] == 'true'):
         raise ValueError(f'{name}: mismatched planner')
     result = score(grid, trace, tags, sites, native=True)
