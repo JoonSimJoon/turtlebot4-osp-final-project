@@ -1,0 +1,105 @@
+"""Behavioral regressions for rows that merge into a long return during SLAM."""
+from dataclasses import replace
+import math
+
+import numpy as np
+import pytest
+
+from tb4_mission.corner_diagonal import rotation
+from tb4_mission.right_wall import (WallLine, WallObservation, WallSettings, _segment,
+                                    mapped_side_rows, observe_walls)
+from tb4_mission.straight_wall import StraightWallFollower
+from tb4_mission.wall_bypass import WallBypass, linked_row_return
+from tb4_mission.wall_perimeter import PerimeterBand
+from test_right_wall import mapped_wall, scan_outline
+
+
+def add_feet(grid, points):
+    for x, y in points:
+        c, r = grid.world_to_cell(x, y)
+        grid.data.reshape(grid.height, grid.width)[r:r+2, c:c+2] = 100
+
+
+def test_map_row_carries_the_side_past_a_missing_middle_foot():
+    grid = mapped_wall(y=-1.48)
+    feet = np.array([[-.48, -.9], [-.04, -.99], [.38, -.93]])
+    add_feet(grid, feet)
+    before = grid.data.copy()
+    scan = scan_outline((0., 0.), 0., [(-2., -1.48), (2., -1.48)],
+                        legs=[(*feet[0], .03), (*feet[-1], .03)])
+    obs = observe_walls(scan, (0., 0., 0.), (0., 0., 0., 1.), .22, .95, follow_obstacle_rows=True,
+                        grid=grid, scan_map_pose=(0., 0., 0.))
+    assert not obs.leg_links
+    assert obs.virtual_side and len(obs.mapped_rows) == 1
+    edge, group = obs.mapped_rows[0]
+    assert len(group) == 3 and edge.start[0] < 0. < edge.end[0]
+    assert .65 < obs.right_wall.distance < .90
+    assert np.array_equal(grid.data, before)
+    # The same static map cannot keep steering through an empty scan.
+    assert not list(mapped_side_rows(PerimeterBand(grid), (0., 0., 0.), feet[:1], .55))
+
+
+def test_opening_and_isolated_interior_returns_keep_their_topology():
+    grid = mapped_wall(y=-1.55)
+    feet = np.array([[x, -.92] for x in (-1.25, -.85, -.43, .43, .85, 1.25)])
+    add_feet(grid, feet)
+    rows = list(mapped_side_rows(PerimeterBand(grid), (0., 0., 0.), feet, .55))
+    assert len(rows) == 2
+    assert rows[0][0].end[0] < -.30 and rows[1][0].start[0] > .30
+    interior = mapped_wall(y=-3.0)
+    add_feet(interior, feet)
+    assert not list(mapped_side_rows(PerimeterBand(interior), (0., 0., 0.), feet, .55))
+
+
+def test_solid_box_does_not_supply_three_mapped_feet():
+    grid = mapped_wall(y=-1.55)
+    col, row = grid.world_to_cell(-.40, -.90)
+    grid.data.reshape(grid.height, grid.width)[row:row+8, col:col+16] = 100
+    hits = np.array([[x, -.5] for x in (-.3, 0., .3)])
+    assert not list(mapped_side_rows(PerimeterBand(grid), (0., 0., 0.), hits, .55))
+
+
+@pytest.mark.parametrize('angle', [0., 1.34, -2.1])
+@pytest.mark.parametrize('mapped', [False, True])
+def test_rejoin_elongated_row_in_incoming_wall_frame(angle, mapped):
+    feet = np.array([[.4, -.58], [.62, -.5], [.84, -.55]])
+    guide = _segment(np.array([.25, -.38]), np.array([1.10, -.38]), virtual=True)
+    links = tuple(_segment(a, b) for a, b in zip(feet, feet[1:]))
+    obs = WallObservation(math.inf, None, WallLine(0., .95), leg_boundary=() if mapped else (guide,),
+                          leg_links=() if mapped else links, mapped_rows=((guide, feet),) if mapped else ())
+    axes, pos = rotation(angle), np.array([1., 2.])
+    origin = pos + axes@np.array([0., -.95])
+    low, high = np.array([.28, .32]), np.array([.97, .49])
+    def match(view, a=low, b=high):
+        return linked_row_return(view, pos, angle, origin, axes, a, b, .55)
+    assert match(obs)
+    assert not match(obs, low, high+[0., .22])  # Deep box.
+    assert not match(obs, low+[.7, 0.], high+[.7, 0.])  # Neighboring object.
+    assert not match(replace(obs, leg_links=(links[0], links[0]), mapped_rows=()))
+
+
+def test_bypass_oscillation_stops_then_replans_only_after_base_has_stopped():
+    grid = mapped_wall(y=-1.4)
+    f = StraightWallFollower(WallSettings())
+    f.state = 'bypassing_obstacle'
+    f.wall_origin, f.wall_endpoint = np.array([0., -.86]), np.array([2., -.86])
+    f.bypass = WallBypass(np.array([.5, .2]), np.array([1., .5]), .86)
+    obs = WallObservation(math.inf, None, None, passing_points=np.empty((0, 2)))
+    for i in range(13):
+        x = 2.25 - .40*(i%2)
+        command = f.command(obs, 0., i*2., position=(x, 0.), grid=grid, map_pose=(x, 0., 0.))
+        if i < 12:
+            assert f.bypass is not None
+    assert command == (0., 0.) and f.bypass is None
+    assert f.state == 'searching_clear_route' and f.bypass_replans == 1
+    assert f.command(obs, 0., 24.2, position=(x, 0.), grid=grid, map_pose=(x, 0., 0.)) == (0., 0.)
+    assert f.escape_target is None
+    f.command(obs, 0., 24.4, position=(x, 0.), grid=grid, map_pose=(x, 0., 0.), stopped=True)
+    assert f.escape_target is not None and f.escape_target[1] > .1
+
+
+def test_slow_but_continued_progress_does_not_abandon_a_pass():
+    route = WallBypass(np.zeros(2), np.ones(2), .95)
+    for i in range(9):
+        assert not route.stalled(i*.25, 10.*i)
+    assert route.stalled(2., 104.)

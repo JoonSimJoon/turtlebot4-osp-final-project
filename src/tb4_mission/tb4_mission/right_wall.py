@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 
 from .corner_diagonal import CornerDiagonal
-from .leg_curve import chair_leg_curves
+from .leg_curve import chair_leg_curves, row_front
 from .marker_geometry import rotate_vector
 from .protrusion_exit import ProtrusionExit
 from .protrusion_pass import ProtrusionPass
@@ -93,6 +93,7 @@ class WallObservation:
     scan_map_pose: tuple | None = None
     leg_links: tuple[WallSegment, ...] = ()  # Physical gaps closed between measured feet.
     physical_outlines: tuple = field(default=(), repr=False, compare=False)
+    mapped_rows: tuple = field(default=(), repr=False, compare=False)
 
 
 def follows_survey_axis(heading, start_heading):
@@ -491,6 +492,33 @@ def leg_guide_segments(links, perimeter, pose):
     return guides
 
 
+def mapped_side_rows(perimeter, pose, hits, max_gap):
+    """Fit a finite aisle edge from SLAM feet corroborated by the current scan."""
+    c, s = math.cos(pose[2]), math.sin(pose[2])
+    local = (perimeter.feet-pose[:2]) @ np.array([[c, -s], [s, c]])
+    x, y = local.T
+    feet = local[(abs(x) <= 2.5) & (y < -.20) & (y > -1.6)]
+    if len(feet) < 3:
+        return
+    # Split at traversable gaps and at a sharp change in depth. Never use
+    # endpoints on opposite sides of a doorway as one continuous wall.
+    feet = feet[np.argsort(feet[:, 0])]
+    steps = np.diff(feet, axis=0)
+    split = (np.linalg.norm(steps, axis=1) > max_gap) | (abs(steps[:, 1]) > .24)
+    for group in np.split(feet, np.flatnonzero(split)+1):
+        if len(group) < 3 or np.ptp(group[:, 0]) < .45:
+            continue
+        seen = np.any(np.sum((group[:, None]-hits)**2, axis=2) <= .16**2, axis=1)
+        if seen.sum() < 2:
+            continue
+        edge = _segment(*row_front(group), virtual=True)
+        if edge is None or abs(edge.line.heading) > math.radians(30):
+            continue
+        normal = np.array([-math.sin(edge.line.heading), math.cos(edge.line.heading)])
+        if np.ptp(group@normal) <= .24 and perimeter.supported_edges([edge], pose):
+            yield edge, group
+
+
 def _protruding_face(side, segments):
     """Look for a parallel wall set back beyond either end of a physical face."""
     if side.virtual:
@@ -662,6 +690,20 @@ def observe_walls(scan, translation, rotation, robot_radius, target_distance, le
     rotation_clear = not links_close and not np.any(x*x+y*y <= (robot_radius+.06)**2)
     stamp = scan.header.stamp if hasattr(scan, 'header') else None
     stamp_ns = stamp.sec*10**9+stamp.nanosec if stamp is not None else None
+    mapped_rows = ()
+    if follow_obstacle_rows and grid is not None and scan_map_pose is not None:
+        if perimeter is None:
+            perimeter = PerimeterBand(grid)
+        mapped_rows = tuple(mapped_side_rows(perimeter, scan_map_pose, points, leg_gap))
+        # A map estimate is only a lateral steering reference. Do not replace
+        # physical corner evidence, obstacle checks or the occupancy grid.
+        for edge, _ in mapped_rows:
+            if outside_corner is not None or not edge.start[0] <= 0. <= edge.end[0]:
+                continue
+            gap = edge.line.distance/math.cos(edge.line.heading)
+            if (robot_radius+.06 < gap <= detection_range_m and
+                    (right_wall is None or gap < right_wall.distance/math.cos(right_wall.heading))):
+                side, right_wall, protruding_side = edge, edge.line, False
     if guide_memory is not None:
         remembered = guide_memory.side(side, scan_map_pose, stamp_ns, perimeter)
         if (remembered is not None and remembered is not side and remembered.line.distance <= detection_range_m
@@ -675,7 +717,7 @@ def observe_walls(scan, translation, rotation, robot_radius, target_distance, le
                            passing_front, passing_clear, turn_front, points if pass_right_margin is not None else None,
                            corners, stamp_ns, tuple(guides),
                            virtual_front, tuple(scan_map_pose) if scan_map_pose is not None else None, tuple(links),
-                           tuple(outlines))
+                           tuple(outlines), mapped_rows)
 
 
 class RightWallFollower:

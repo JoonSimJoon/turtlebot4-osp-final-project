@@ -8,7 +8,7 @@ LEG_PADDING_M = .12
 TIP_BAND_M = .12  # Maximum depth of the candidate tip line behind the outermost foot.
 
 
-def _row_front(points):
+def row_front(points):
     center = points.mean(axis=0)
     offsets = points-center
     variances, axes = np.linalg.eigh(offsets.T@offsets)
@@ -58,4 +58,4 @@ def chair_leg_curves(links):
             remaining.difference_update(new)
             pending.extend(new)
             group.extend(new)
-        yield _row_front(np.asarray(sorted(group)))
+        yield row_front(np.asarray(sorted(group)))

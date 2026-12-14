@@ -268,6 +268,7 @@ class Explorer(Node):
         self.wall_start = None
         self.wall_lap_trace = WallLapTrace()
         self.wall_bypass_points = []
+        self.mapped_row_ticks = 0
         self.wall_start_odom = None
         self.wall_start_travel = 0.
         self.wall_history = []
@@ -1684,6 +1685,8 @@ class Explorer(Node):
         self.wall_virtual_links_max = max(self.wall_virtual_links_max, observation.virtual_links)
         follower = self.wall_follower
         previous = follower.state
+        if observation.mapped_rows:
+            self.mapped_row_ticks += 1
         odom_pose = self.wall_odom.pose.pose
         q = odom_pose.orientation
         yaw = math.atan2(2*(q.w*q.z+q.x*q.y), 1-2*(q.y*q.y+q.z*q.z))
@@ -3019,6 +3022,9 @@ class Explorer(Node):
                                 route_m=round(self.wall_travel, 2), virtual_links_max=self.wall_virtual_links_max,
                                 corner_frame=self.p['map_frame'],
                                 bypass_observations=self.wall_bypass_points,
+                                mapped_row_ticks=self.mapped_row_ticks,
+                                row_matches=getattr(self.wall_follower, 'row_matches', 0),
+                                bypass_replans=getattr(self.wall_follower, 'bypass_replans', 0),
                                 detected_corners=self.wall_detected_corners,
                                 loop_completed=self.wall_loop_completed,
                                 queued_boxes=[v.report(i) for i, v in enumerate(self.box_queue, 1)],

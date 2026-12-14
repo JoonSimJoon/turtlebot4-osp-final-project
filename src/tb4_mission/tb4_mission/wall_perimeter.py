@@ -48,6 +48,14 @@ class PerimeterBand:
         anchors = occupied.astype(bool) & long_wall[labels] & room_edge
         distance = cv2.distanceTransform((~anchors).astype(np.uint8), cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
         self.mask = distance <= self.width_m/grid.resolution
+        # Cache separate compact returns once per SLAM grid. Exclude fragments
+        # of the perimeter wall itself and components joined to a larger object.
+        _, _, stats, centers = cv2.connectedComponentsWithStats(occupied)
+        extent = np.linalg.norm(stats[:, 2:4]-1, axis=1)*grid.resolution
+        candidates = centers[(extent <= .36) & (stats[:, 4] >= 2)]
+        col, row = np.rint(candidates).astype(int).T
+        keep = self.mask[row, col] & (distance[row, col]*grid.resolution > .15)
+        self.feet = np.column_stack(grid.cell_to_world(*candidates[keep].T))
 
     def contains(self, points, pose=None):
         """Look up map points, or base_link points at the supplied scan pose."""

@@ -121,6 +121,8 @@ class StraightWallFollower(RightWallFollower):
         self.island_center = None
         self.island_trace = None
         self.outer_target = None
+        self.row_matches = 0
+        self.bypass_replans = 0
 
     def leave_island(self, trace):
         self.bypass = None
@@ -207,6 +209,11 @@ class StraightWallFollower(RightWallFollower):
         route.update(bounds)
         segments = self._segments(obs, pos, yaw)
         along = (pos-self.wall_origin)@axes[:, 0]
+        if route.stalled(along, now):
+            self.bypass_replans += 1
+            self.bypass = None
+            self.local_path = LocalWallPath()
+            return self.start_route_search('bypass_no_progress')
         stamp = obs.scan_stamp if obs.scan_stamp is not None else now
         if (route.wall_offset == 0. and route.rejoin_along is None and along >= route.low[0]-.50
                 and grid is not None and map_pose is not None):
@@ -547,7 +554,7 @@ class StraightWallFollower(RightWallFollower):
             if not stopped:
                 return 0., 0.
             angles = (0, 30, -30, 60, -60, 90, -90, 135, -135, 180)
-            if self.escape_reason == 'no_translation_progress':
+            if self.escape_reason in ('no_translation_progress', 'bypass_no_progress'):
                 angles = angles[1:]
             for degrees in angles:
                 delta = .50*rotation(math.radians(degrees))[:, 0]
@@ -610,6 +617,7 @@ class StraightWallFollower(RightWallFollower):
                     observation, pos, yaw, self.wall_origin, axes, *target, self.settings.leg_gap_m):
                 # The foreground return belongs to the row. Its aisle face
                 # now guides the robot past the feet instead of a box detour.
+                self.row_matches += 1
                 at_obstacle_row = True
                 self.bypass = self.wall_origin = self.wall_endpoint = None
                 self.state = 'following'
