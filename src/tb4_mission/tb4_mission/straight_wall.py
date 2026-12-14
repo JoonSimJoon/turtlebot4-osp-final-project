@@ -123,6 +123,8 @@ class StraightWallFollower(RightWallFollower):
         self.outer_target = None
         self.row_matches = 0
         self.row_edge_checks = 0
+        self.aisle_trace = deque(maxlen=18)
+        self.row_recoveries = 0
         self.bypass_replans = 0
 
     def leave_island(self, trace):
@@ -563,6 +565,34 @@ class StraightWallFollower(RightWallFollower):
         return surface_path_clear(grid, ((x, y, map_pose[2]) for x, y in points), radius,
                                   departure_margin=departure_margin)
 
+    def _aisle_escape(self, obs, pos, yaw, grid, map_pose, samples, radius):
+        """Prefer a clear continuation along the aisle we actually entered."""
+        if (self.escape_reason not in ('obstacle_without_clear_wall', 'search_exhausted',
+                                       'row_edge_not_clearing', 'virtual_wall_too_close')
+                or len(self.aisle_trace) < 7):
+            return None
+        # Ignore the heading after a search spin. Use signed displacement
+        # between normal tracking poses, excluding previous recovery moves.
+        last = self.aisle_trace[-1]
+        delta = last-self.aisle_trace[0]
+        if np.linalg.norm(delta) < .8 or np.linalg.norm(pos-last) > 1.1:
+            return None
+        heading = math.atan2(delta[1], delta[0])-yaw
+        axes = rotation(heading)
+        # Require measured links along the right of the original course.
+        feet = {tuple(p@axes) for edge in obs.leg_links for p in (edge.start, edge.end)}
+        stations = [x for x, y in feet if -.8 <= x <= 1.8 and -2.1 <= y < -.25]
+        if len(stations) < 3 or max(stations)-min(stations) < .35:
+            return None
+        # Look beyond the first half metre so a nearby foot cannot strand
+        # the robot at the very next step. Only command a short segment.
+        for degrees in (0, -15, 15, -30, 30, -45, 45):
+            direction = rotation(heading+math.radians(degrees))[:, 0]
+            if self._escape_clear(obs, grid, map_pose, samples*direction, radius):
+                self.row_recoveries += 1
+                return pos+rotation(yaw)@(.50*direction)
+        return None
+
     def _route_search(self, obs, pos, yaw, grid, map_pose, radius, stopped, now):
         if grid is None or map_pose is None or not obs.rotation_clear:
             self.escape_target = None
@@ -571,6 +601,8 @@ class StraightWallFollower(RightWallFollower):
         if self.escape_target is None:
             if not stopped:
                 return 0., 0.
+            self.escape_target = self._aisle_escape(obs, pos, yaw, grid, map_pose, samples, radius)
+        if self.escape_target is None:
             angles = (0, 30, -30, 60, -60, 90, -90, 135, -135, 180)
             if self.escape_reason in ('no_translation_progress', 'bypass_no_progress'):
                 angles = angles[1:]
@@ -603,6 +635,12 @@ class StraightWallFollower(RightWallFollower):
 
     def command(self, observation, yaw, now, *, position=(0., 0.), grid=None, map_pose=None, robot_radius=.22,
                 stopped=False, ros_time=None, camera_mount=(0., 0., 0.)):
+        if self.state in ('following', 'passing_straight', 'seeking_setback_wall'):
+            point = np.asarray(position, dtype=float)
+            if self.aisle_trace and math.dist(point, self.aisle_trace[-1]) > 1.1:
+                self.aisle_trace.clear()
+            if not self.aisle_trace or math.dist(point, self.aisle_trace[-1]) >= .09:
+                self.aisle_trace.append(point.copy())
         if self.state == 'seeking_outer_wall':
             return self._seek_outer(observation, np.asarray(position), yaw, now, grid, map_pose, robot_radius)
         if self.state == 'searching_clear_route':

@@ -181,3 +181,42 @@ def test_stationary_edge_rechecks_stop_before_route_search():
         assert follower.command(edge, 0., i*.2)[1] > 0.
     assert follower.command(edge, 0., 2.) == (0., 0.)
     assert follower.state == 'searching_clear_route'
+
+
+@pytest.mark.parametrize('heading', [0., math.pi/2, -1.1])
+def test_aisle_recovery_uses_approach_course_after_yaw_changes(heading):
+    f = StraightWallFollower(WallSettings())
+    grid = mapped_wall(y=-1.45)
+    f.aisle_trace.extend(rotation(heading)@np.array([d, 0.]) for d in np.linspace(-1.5, 0., 15))
+    f.start_route_search('search_exhausted')
+    turn = -1.5
+    local = np.array([[x, -.89] for x in (-.35, .04, .43)])@rotation(turn)
+    links = tuple(_segment(a, b) for a, b in zip(local, local[1:]))
+    obs = WallObservation(math.inf, None, None, leg_links=links, passing_points=local)
+    kwargs = dict(position=(0., 0.), grid=grid, map_pose=(0., 0., turn))
+    assert f.command(obs, heading+turn, 0., **kwargs) == (0., 0.)
+    assert f.escape_target is None
+    v, w = f.command(obs, heading+turn, .2, stopped=True, **kwargs)
+    assert v == 0. and w > 0. and f.row_recoveries == 1
+    np.testing.assert_allclose(f.escape_target, rotation(heading)[:, 0]*.50, atol=1e-6)
+    # A new return on the chosen line cancels the recovery before driving.
+    blocked = replace(obs, passing_points=np.array([[.40, 0.]])@rotation(turn))
+    assert f.command(blocked, heading+turn, .4, **kwargs) == (0., 0.)
+    assert f.escape_target is None
+
+
+def test_aisle_recovery_requires_recent_motion_and_right_side_support():
+    f = StraightWallFollower(WallSettings())
+    grid = mapped_wall(y=-1.5)
+    f.start_route_search('search_exhausted')
+    f.aisle_trace.extend(np.array([d, 0.]) for d in np.linspace(-1.5, 0., 15))
+    obs = WallObservation(math.inf, None, None, passing_points=np.empty((0, 2)))
+    samples = np.linspace(0., 1., 12)[:, None]
+    def candidate(observation, pos):
+        return f._aisle_escape(observation, pos, 0., grid, (0., 0., 0.), samples, .22)
+    assert candidate(obs, np.zeros(2)) is None
+    feet = np.array([[x, -.85] for x in (-.4, 0., .4)])
+    links = tuple(_segment(a, b) for a, b in zip(feet, feet[1:]))
+    assert candidate(replace(obs, leg_links=links), np.array([2., 0.])) is None
+    grid.data[:] = -1
+    assert candidate(replace(obs, leg_links=links), np.zeros(2)) is None
