@@ -33,6 +33,8 @@ git pull --ff-only
 
 실물에서는 우수법을 따라 40.89m를 이동했다. 의자 다리 구간에서 오른쪽 벽을 다시 찾는 상태로 2분여 동안 60번 전환됐다. 경로 비교 때는 같은 구간에서 전진 속도가 얼마나 자주 0으로 떨어지는지 확인한다. 이 배치는 저장된 점유 격자로 라이다를 합성하므로 가는 다리의 순간적인 반사와 가림을 재현하는 데 한계가 있다. [실물 정지 위치와 속도](../simulation/recorded/20261214-222018-970574/chair-wall-stops.png)
 
+현재 우수법은 외곽 벽 옆에 연결된 의자 다리 무리마다 통로 쪽으로 나온 점들을 기준으로 직선 하나를 잡는다. 가장 튀어나온 다리의 라이다 대표점에서 통로 쪽으로 12cm를 더 둔 선이 벽과의 간격을 재는 기준이다. 중간에 들어간 다리는 이 직선 뒤에 둔다. 우회 대상으로 잡은 작은 장애물이 가상 벽을 구성하는 다리로 확인되면 벽 추종을 이어간다. 가상 벽의 길이는 같은 무리에서 측정한 양 끝과 외곽 벽 주변 범위로 제한된다.
+
 실물에서 확정한 마커는 1, 723, 817번이다. 이 배치에는 인쇄물의 실제 크기와 부착 방향이 없어 합성 카메라 영상은 비어 있다. 마커 검출과 상자 네 면 관측을 평가할 때는 시험용 마커를 배치한 기본 092909 환경을 사용한다. [실물 경로·예상 화각·확정 마커](../simulation/recorded/20261214-222018-970574/camera-route-analysis.png)
 
 우수법은 원래 벽 앞에서 분리된 장애물을 감지하면 관측된 통로로 우회한 뒤 벽에 복귀한다. 독립 장애물을 오른쪽에 두고 한 바퀴 돈 경우에는 경로가 감싼 면적과 회전 방향으로 이를 판별하고 외곽 벽을 다시 찾는다. 우회가 시작된 위치는 실행별 `summary.json`의 `right_wall.bypass_observations`에서 확인한다.
@@ -96,7 +98,7 @@ cp simulation/092909/layout.yaml ~/tb4-layout.yaml
 - 실물 로그에서는 우수법으로 47.2m를 주행해 312.9초 만에 한 바퀴를 마쳤고 상자 후보 2개를 대기열에 넣었다. 이후 카메라·라이다 수신 복구 제한시간에 도달해 상자 촬영 전에 종료됐다. 당시 기록된 마커 5개의 추정 좌표, 상자 꼭짓점, 종료 사유는 [실물 주행 요약](../simulation/092909/reference-run.json)에서 확인한다.
 - `reference-path.csv`는 실물 우수법 시작부터 한 바퀴 완료까지의 map→base 자세다. 실물 기준 경로는 바꾼 배치에서도 비교용으로만 표시한다. `camera.json`은 당시 유효한 보정 기록이다. 집 시뮬레이션은 그 초점거리·주점을 640×480으로 축소한 정류 카메라와 이상적인 오도메트리를 사용한다. 기본 마커 817·42·43의 위치와 크기는 시뮬레이션 시험용이다. 실물 인식 거리, 조명, 렌즈 왜곡, 모션 블러를 재현한 값은 아니다.
 - [시뮬레이터](../scripts/simulate.py), [배치 합성](../scripts/sim_scene.py), [카메라 렌더링](../scripts/sim_camera.py), [오프라인 평가](../scripts/sim_evaluation.py)
-- [우수법과 복구](../src/tb4_mission/tb4_mission/straight_wall.py), [라이다 벽 추정](../src/tb4_mission/tb4_mission/right_wall.py), [의자 다리 곡선](../src/tb4_mission/tb4_mission/leg_curve.py), [카메라 관측 판정](../src/tb4_mission/tb4_mission/visual_coverage.py), [상자 추정·4면 조사](../src/tb4_mission/tb4_mission/box_inspection.py), [마커 검출](../src/tb4_mission/tb4_mission/marker_detector.py)
+- [우수법과 복구](../src/tb4_mission/tb4_mission/straight_wall.py), [라이다 벽 추정](../src/tb4_mission/tb4_mission/right_wall.py), [의자 다리 가상 벽](../src/tb4_mission/tb4_mission/leg_curve.py), [카메라 관측 판정](../src/tb4_mission/tb4_mission/visual_coverage.py), [상자 추정·4면 조사](../src/tb4_mission/tb4_mission/box_inspection.py), [마커 검출](../src/tb4_mission/tb4_mission/marker_detector.py)
 
 ## 다른 컴퓨터에서 Codex에 붙여넣을 프롬프트
 

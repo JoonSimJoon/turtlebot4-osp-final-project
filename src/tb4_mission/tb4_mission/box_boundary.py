@@ -9,7 +9,7 @@ from .wall_perimeter import PerimeterBand
 
 
 class LegWallEvidence:
-    """Remember the rounded virtual boundary in 5 cm map-frame bins."""
+    """Remember the aisle-facing virtual boundary in 5 cm map-frame bins."""
 
     spacing = .05
 
@@ -72,7 +72,7 @@ def exclude_leg_wall_boxes(grid, boxes, corners, wall_gap, leg_gap, observed=(),
             # between separate compact returns outside this candidate.
             runs = [leg-center for leg in legs if math.dist(leg[0], center) <= radius+leg_gap+2*LEG_MAX_WIDTH_M
                     and all(cv2.pointPolygonTest(polygon, tuple(p), True) < -grid.resolution/2 for p in leg)]
-            # Runs and their rounded outline are expressed relative to the box.
+            # Runs and their straight guide are expressed relative to the box.
             pose = (*center, 0.)
             links = perimeter.supported_edges(bridge_chair_legs(runs, [], leg_gap), pose)
             for link in leg_guide_segments(links, perimeter, pose):

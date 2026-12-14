@@ -8,7 +8,22 @@ import numpy as np
 
 from .box_route import BoxRouteGrid
 from .corner_diagonal import rotation
+from .right_wall import MAPPED_LEG_MAX_WIDTH_M
 from .surface_navigation import SURFACE_MARGIN_M
+
+
+def linked_row_return(obs, pos, yaw, origin, axes, low, high, leg_gap):
+    """Match a compact bypass target to a measured foot on a perimeter guide."""
+    if not obs.leg_boundary or not obs.leg_links or max(high-low) > MAPPED_LEG_MAX_WIDTH_M:
+        return False
+    base = rotation(yaw)
+    for edge in obs.leg_links:
+        for foot in (edge.start, edge.end):
+            local = (pos+base@foot-origin)@axes
+            if (np.all(local >= low-.05) and np.all(local <= high+.05)
+                    and any(guide.distance_to(foot) <= leg_gap for guide in obs.leg_boundary)):
+                return True
+    return False
 
 
 def foreground_bounds(obs, pos, yaw, origin, axes, endpoint, radius):

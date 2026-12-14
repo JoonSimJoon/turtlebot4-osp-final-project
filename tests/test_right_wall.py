@@ -8,7 +8,7 @@ from tb4_mission.frontier import GridMap
 from tb4_mission.leg_curve import chair_leg_curves
 from tb4_mission.wall_perimeter import PerimeterBand
 from tb4_mission.right_wall import (CornerCameraView, LegGuideMemory, RecessInspection, RightWallFollower, WallCorner, WallLine,
-                                   WallObservation, WallSettings, _segment, observe_walls, wrap_angle)
+                                   WallObservation, WallSettings, _segment, leg_guide_segments, observe_walls, wrap_angle)
 
 
 def laser_scan(*, yaw=0., wall_x=math.inf, wall_y=-math.inf, mounting=0.):
@@ -557,20 +557,17 @@ def test_unrelated_close_hit_takes_precedence_over_a_linked_row():
     assert RightWallFollower(WallSettings()).command(obs, 0., 0.) == (0., 0.)
 
 
-def test_virtual_wall_joint_is_rounded_on_the_exposed_side():
+def test_compact_bent_row_has_one_straight_support_on_the_exposed_side():
     a, corner, b = np.array([[-.65, -.8], [-.10, -.8], [-.10, -1.35]])
     curve, = chair_leg_curves([_segment(a, corner), _segment(corner, b)])
-    rounded = [_segment(start, end, virtual=True) for start, end in zip(curve, curve[1:])]
-
-    joint = [segment for segment in rounded if segment.distance_to(corner) < .13]
-    assert joint
-    assert all(segment.virtual and segment.distance_to(corner) > .11 for segment in joint)
-    assert any(math.radians(-80) < segment.line.heading < math.radians(-10) for segment in joint)
-    assert any(segment.distance_to(corner + (.085, .085)) < .02 for segment in joint)
+    guide = _segment(*curve, virtual=True)
+    assert guide.distance_to(corner) == pytest.approx(.12)
+    assert guide.line.heading == pytest.approx(-math.pi/4)
+    assert guide.distance_to(corner + (.085, .085)) < .02
 
 
 @pytest.mark.parametrize('angle', [0., -math.pi/2, math.pi])
-def test_two_rows_form_one_smooth_aisle_facing_curve(angle):
+def test_two_rows_have_one_straight_aisle_facing_guide(angle):
     front = np.array([[-.8, -.85], [-.4, -.72], [0., -.62], [.4, -.72], [.8, -.85]])
     rear = front + (0., -.26)
     c, s = math.cos(angle), math.sin(angle)
@@ -582,21 +579,38 @@ def test_two_rows_form_one_smooth_aisle_facing_curve(angle):
     assert np.all(np.diff(points[:, 0]) > 0.)
     assert points[:, 0].min() < -.79 and points[:, 0].max() > .79
     assert np.all(points[:, 1] > np.interp(points[:, 0], front[:, 0], front[:, 1]))
-    tangent = np.diff(points, axis=0)
-    angles = np.arctan2(tangent[:, 1], tangent[:, 0])
-    assert np.max(np.abs(np.diff(angles))) < math.radians(20)
+    assert points.shape == (2, 2)
+    assert points[:, 1] == pytest.approx(front[:, 1].max()+.12)
 
 
-def test_staggered_chair_legs_make_a_gentle_ramp_with_clearance_at_every_leg():
+def test_a_single_protruding_leg_sets_the_clearance_across_the_row():
     x = np.arange(-5, 6)*.30
     y = np.array([-.9, -.83, -.91, -.85, -.65, -.48, -.65, -.85, -.91, -.83, -.9])
     legs = np.column_stack((x, y))
     curve, = chair_leg_curves([_segment(a, b) for a, b in zip(legs, legs[1:])])
-    dx, dy = np.diff(curve, axis=0).T
-    assert np.all(dx > 0.)
-    assert np.max(np.abs(dy/dx)) <= .51
-    assert np.min(np.interp(x, *curve.T)-y) >= .11
-    assert np.max(np.abs(np.diff(np.arctan2(dy, dx)))) < math.radians(20)
+    assert curve.shape == (2, 2)
+    assert curve[:, 0] == pytest.approx([x.min(), x.max()])
+    assert curve[:, 1] == pytest.approx(y.max()+.12)
+
+
+def test_outer_tips_define_the_line_across_a_recess_with_asymmetric_rear_legs():
+    # More returns at the back right tilt the principal axis away from the
+    # aisle. Both exposed feet should still determine the driving direction.
+    front = np.array([[-.9, -.65], [.9, -.65]])
+    rear = np.array([[-.6, -.89], [-.22, -.92], [.15, -1.05], [.44, -1.08], [.71, -1.13]])
+    legs = np.vstack((front[0], rear, front[1]))
+    guide, = chair_leg_curves([_segment(a, b) for a, b in zip(legs, legs[1:])])
+    assert guide == pytest.approx(front+[0., .12])
+
+
+def test_a_straight_leg_guide_leaves_unsupported_perimeter_spans_open():
+    band = PerimeterBand(mapped_wall(y=-1.25))
+    gap = np.array([band.grid.cell_to_world(i, 0)[0] for i in range(band.grid.width)])
+    band.mask[:, np.abs(gap) < .2] = False
+    a, b = np.array([[-.6, -.8], [.6, -.8]])
+    guides = leg_guide_segments([_segment(a, b)], band, (0., 0., 0.))
+    assert len(guides) == 2
+    assert all(edge.end[0] < -.19 or edge.start[0] > .19 for edge in guides)
 
 
 def test_square_chair_cluster_tracks_its_aisle_face_after_small_scan_changes():
@@ -620,8 +634,8 @@ def test_virtual_side_covers_a_brief_dropout_only_on_the_measured_span():
     perimeter = PerimeterBand(grid)
     legs = [(-.24, -.8, .04), (.24, -.8, .04)]
     memory = LegGuideMemory()
-    def observe(sec, x, posts):
-        scan = scan_outline((x, 0.), 0., (), legs=posts)
+    def observe(sec, x, posts, wall=()):
+        scan = scan_outline((x, 0.), 0., wall, legs=posts)
         scan.header = SimpleNamespace(stamp=SimpleNamespace(sec=20, nanosec=round(sec*1e9)))
         return observe_walls(scan, (0., 0., 0.), (0., 0., 0., 1.), .22, .95, grid=grid,
                              scan_map_pose=(x, 0., 0.), perimeter=perimeter, guide_memory=memory)
@@ -630,9 +644,15 @@ def test_virtual_side_covers_a_brief_dropout_only_on_the_measured_span():
     held = observe(.2, .04, [(.22, 0., .03)])
     assert held.virtual_side and not held.leg_boundary and not held.rotation_clear
     assert held.front_distance < .20
-    assert observe(.52, .08, []).right_wall is None
+    background = [(-2., -1.4), (2., -1.4)]
+    assert observe(.4, .08, [], background).virtual_side
+    expired = observe(.52, .08, [], background)
+    assert not expired.virtual_side and expired.right_wall.distance == pytest.approx(1.4)
     assert observe(.6, 0., legs).virtual_side
     assert observe(.7, .38, []).right_wall is None
+    assert observe(.8, 0., legs).virtual_side
+    closer = observe(.9, 0., [], [(-2., -.45), (2., -.45)])
+    assert not closer.virtual_side and closer.right_wall.distance == pytest.approx(.45)
 
 
 def test_robot_follows_chair_leg_row_even_with_a_farther_wall_visible():

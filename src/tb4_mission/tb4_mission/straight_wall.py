@@ -12,7 +12,7 @@ from .protrusion_exit import ProtrusionExit, _clear
 from .right_wall import RightWallFollower, WallLine, wrap_angle
 from .setback_entry import SetbackEntry, guarded_drive
 from .surface_navigation import SURFACE_MARGIN_M, surface_path_clear
-from .wall_bypass import LocalWallPath, WallBypass, foreground_bounds
+from .wall_bypass import LocalWallPath, WallBypass, foreground_bounds, linked_row_return
 
 
 def _passing_path_clear(grid, points, radius, heading, cfg):
@@ -605,6 +605,15 @@ class StraightWallFollower(RightWallFollower):
                  and abs(wrap_angle(yaw-self.wall_heading)) < .35))):
             axes = rotation(self.wall_heading)
             bounds = foreground_bounds(observation, pos, yaw, self.wall_origin, axes, self.wall_endpoint, robot_radius)
+            target = (self.bypass.low, self.bypass.high) if self.bypass is not None else bounds
+            if target is not None and linked_row_return(
+                    observation, pos, yaw, self.wall_origin, axes, *target, self.settings.leg_gap_m):
+                # The foreground return belongs to the row. Its aisle face
+                # now guides the robot past the feet instead of a box detour.
+                at_obstacle_row = True
+                self.bypass = self.wall_origin = self.wall_endpoint = None
+                self.state = 'following'
+                bounds = None
             if bounds is not None and self.bypass is None:
                 along, gap = (pos-self.wall_origin)@axes
                 if self._entry(self._segments(observation, pos, yaw), along) is None:

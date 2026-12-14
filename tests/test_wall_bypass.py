@@ -4,9 +4,9 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from tb4_mission.right_wall import WallObservation, WallSettings, observe_walls
+from tb4_mission.right_wall import WallLine, WallObservation, WallSettings, _segment, observe_walls
 from tb4_mission.straight_wall import StraightWallFollower
-from tb4_mission.wall_bypass import WallLapTrace
+from tb4_mission.wall_bypass import WallBypass, WallLapTrace
 from test_protrusion_pass import live_grid, update_from_scan
 from test_right_wall import scan_outline
 
@@ -94,8 +94,29 @@ def test_depart_clockwise_island_and_acquire_separate_wall():
     assert follower.state == 'following' and 1.65 < y < 1.95 and math.cos(yaw) < -.95
 
 
+@pytest.mark.parametrize('already_bypassing', [False, True])
+@pytest.mark.parametrize('same_foot', [False, True])
+def test_only_the_bypass_target_linked_to_a_chair_row_is_followed_as_a_wall(already_bypassing, same_foot):
+    follower = StraightWallFollower(WallSettings())
+    follower.wall_origin, follower.wall_endpoint = np.array([0., -.95]), np.array([2., -.95])
+    outline = np.array([[.40, -.48], [.58, -.48]])
+    follower.state = 'following'
+    if already_bypassing:
+        follower.state = 'bypassing_obstacle'
+        follower.bypass = WallBypass(outline[0]-follower.wall_origin, outline[1]-follower.wall_origin, .95)
+    shift = 0. if same_foot else 1.
+    link = _segment(np.array([.49+shift, -.48]), np.array([.90+shift, -.52]))
+    guide = _segment(link.start+[0., .12], link.end+[0., .12], virtual=True)
+    obs = WallObservation(3., None, WallLine(0., .95), passing_points=outline, physical_outlines=(outline,),
+                          leg_links=(link,), leg_boundary=(guide,))
+    grid = live_grid()
+    grid.data.fill(0)
+    follower.command(obs, 0., 0., grid=grid, position=(0., 0.), map_pose=(0., 0., 0.))
+    assert follower.state == ('following' if same_foot else 'bypassing_obstacle')
+    assert (follower.bypass is None) == same_foot
+
+
 def test_hidden_wall_and_unknown_space_do_not_trigger_handoff():
-    from tb4_mission.wall_bypass import WallBypass
     f = StraightWallFollower(WallSettings())
     f.state = 'bypassing_obstacle'
     f.wall_origin, f.wall_endpoint = np.array([0., -.86]), np.array([2., -.86])
