@@ -1,0 +1,351 @@
+[INFO] [1797264525.655105549] [explorer]: Mission waiting. Use mission/start, or enable autostart.
+[INFO] [1797264525.868829354] [explorer]: Mission readiness: map_missing_or_stale
+[WARN] [1797264529.238232972] [explorer]: Nav2 state query timed out: bt_navigator/get_state; retrying
+[INFO] [1797264532.437880209] [explorer]: Mission readiness: nav2_lifecycle_not_active
+[INFO] [1797264535.438726205] [explorer]: Mission readiness: ready
+[INFO] [1797264535.463842296] [explorer]: Mission started; driving straight to a wall.
+[INFO] [1797264535.840579086] [explorer]: Right-angle corner observed at (1.44, -5.72) in map (lidar).
+[INFO] [1797264535.840857726] [explorer]: Right-angle corner observed at (1.98, -5.87) in map (lidar).
+[INFO] [1797264535.841068839] [explorer]: Right-angle corner observed at (-0.32, 1.04) in map (lidar).
+[INFO] [1797264536.246821752] [explorer]: Right-angle corner observed at (3.92, 1.07) in map (lidar).
+[INFO] [1797264538.050706274] [explorer]: Right-angle corner observed at (3.32, 1.24) in map (lidar).
+[INFO] [1797264540.842607372] [explorer]: Right-angle corner observed at (-0.70, 1.17) in map (lidar).
+[INFO] [1797264547.243918688] [explorer]: Right-wall scan control: straight -> aligning.
+[INFO] [1797264551.041203170] [explorer]: Right-angle corner observed at (0.25, 5.18) in map (lidar).
+[INFO] [1797264551.448355828] [explorer]: Right-wall scan control: aligning -> following.
+[INFO] [1797264551.449165064] [explorer]: Right-wall lap reference: odom (-9.484382629394531, -1.5860971212387085), yaw -0.113.
+[INFO] [1797264552.854804952] [explorer]: Right-wall scan control: following -> passing_straight.
+[INFO] [1797264556.241340471] [explorer]: Right-angle corner observed at (-1.50, 3.24) in map (lidar).
+[INFO] [1797264560.444873491] [explorer]: Right-angle corner observed at (-0.17, 1.49) in map (lidar).
+[INFO] [1797264561.444212331] [explorer]: Right-wall scan control: passing_straight -> to_tip.
+[INFO] [1797264561.445307901] [explorer]: Protrusion exit in odom: C [-7.56 -2.01], stop P [-7.11 -1.54].
+[INFO] [1797264561.653442459] [explorer]: Right-angle corner observed at (3.51, 1.89) in map (lidar).
+[INFO] [1797264562.241811810] [explorer]: Right-angle corner observed at (4.10, 1.67) in map (lidar).
+[INFO] [1797264562.857667914] [explorer]: Right-wall scan control: to_tip -> settle_at_tip.
+[INFO] [1797264563.453719815] [explorer]: Right-wall scan control: settle_at_tip -> aim_at_tip.
+[INFO] [1797264564.249303371] [explorer]: Right-angle corner observed at (-0.21, 1.61) in map (lidar).
+[INFO] [1797264564.640819475] [explorer]: Right-angle corner observed at (4.01, 1.58) in map (lidar).
+[INFO] [1797264564.841593334] [explorer]: Right-angle corner observed at (3.40, 1.79) in map (lidar).
+[INFO] [1797264565.049270435] [explorer]: Right-angle corner observed at (-0.25, 1.82) in map (lidar).
+[INFO] [1797264566.643762875] [explorer]: Right-angle corner observed at (-0.27, 1.96) in map (lidar).
+[INFO] [1797264570.052331599] [explorer]: Right-angle corner observed at (-0.12, 1.35) in map (lidar).
+[INFO] [1797264570.841479284] [explorer]: Right-wall scan control: aim_at_tip -> observe_tip.
+[INFO] [1797264571.652834805] [explorer]: Right-wall scan control: observe_tip -> restore_wall_heading.
+[INFO] [1797264571.653622098] [explorer]: Protrusion tip confirmed in camera view: 3 frames.
+[INFO] [1797264572.851667617] [explorer]: Right-angle corner observed at (-0.08, 1.23) in map (lidar).
+[INFO] [1797264573.042866118] [explorer]: Right-angle corner observed at (-0.02, 1.11) in map (lidar).
+[INFO] [1797264576.044690000] [explorer]: Right-angle corner observed at (-0.43, 4.28) in map (lidar).
+[INFO] [1797264577.843853212] [explorer]: Right-wall scan control: restore_wall_heading -> following.
+[INFO] [1797264580.460864689] [explorer]: Right-angle corner observed at (4.19, 1.78) in map (lidar).
+[INFO] [1797264593.245461386] [explorer]: Right-wall scan control: following -> aligning_corner.
+[INFO] [1797264593.245954183] [explorer]: Turning along linked obstacles at 0.49 m; 21 nearby links.
+[INFO] [1797264593.857401140] [explorer]: Right-angle corner observed at (4.29, 1.70) in map (lidar).
+[INFO] [1797264594.444845516] [explorer]: Right-wall scan control: aligning_corner -> following.
+[INFO] [1797264595.861624494] [explorer]: Right-angle corner observed at (3.86, 1.69) in map (lidar).
+[INFO] [1797264596.673531979] [explorer]: Right-angle corner observed at (-1.43, 3.85) in map (lidar).
+[INFO] [1797264601.244173168] [explorer]: Right-wall scan control: following -> searching_clear_route.
+[INFO] [1797264601.244679929] [explorer]: Rechecking nearby routes after row_edge_not_clearing.
+[INFO] [1797264602.244178896] [explorer]: Right-angle corner observed at (-1.37, 3.48) in map (lidar).
+[INFO] [1797264602.654131439] [explorer]: Right-angle corner observed at (-1.39, 3.68) in map (lidar).
+[INFO] [1797264603.049238667] [explorer]: Right-angle corner observed at (0.04, 1.29) in map (lidar).
+[INFO] [1797264607.249217661] [explorer]: Right-angle corner observed at (-0.33, 1.71) in map (lidar).
+[INFO] [1797264608.266246818] [explorer]: Right-wall scan control: searching_clear_route -> following.
+[INFO] [1797264609.868041556] [explorer]: Right-angle corner observed at (4.59, 5.38) in map (map).
+[INFO] [1797264610.067322629] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264610.646389519] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264611.851543878] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264612.470332606] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264612.645927988] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264613.250579223] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264613.646339400] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264614.254960475] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264622.673943201] [explorer]: Right-angle corner observed at (3.64, 1.82) in map (lidar).
+[INFO] [1797264629.858461672] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264631.859867317] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264633.442746697] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264635.065368876] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264641.654987771] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264642.875710917] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264643.856181367] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264644.653919179] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264646.270978658] [explorer]: Right-angle corner observed at (5.34, 7.63) in map (map).
+[INFO] [1797264647.490431692] [explorer]: Right-angle corner observed at (4.14, 8.63) in map (map).
+[INFO] [1797264647.490731074] [explorer]: Right-angle corner observed at (5.09, 7.88) in map (map).
+[INFO] [1797264647.851576720] [explorer]: Right-wall scan control: following -> aligning_corner.
+[INFO] [1797264647.852062879] [explorer]: Turning along linked obstacles at 0.94 m; 71 nearby links.
+[INFO] [1797264649.669006511] [explorer]: Right-angle corner observed at (5.39, 6.18) in map (map).
+[INFO] [1797264649.684877826] [explorer]: Right-angle corner observed at (3.91, 4.24) in map (lidar).
+[INFO] [1797264652.254997340] [explorer]: Right-wall scan control: aligning_corner -> following.
+[INFO] [1797264652.843058969] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264653.453921697] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264662.054752301] [explorer]: Right-angle corner observed at (-1.54, 3.80) in map (lidar).
+[INFO] [1797264667.271023280] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264667.499130918] [explorer]: Right-angle corner observed at (1.29, 9.88) in map (map).
+[INFO] [1797264667.880549376] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264675.250369185] [explorer]: Right-angle corner observed at (0.29, 10.33) in map (map).
+[INFO] [1797264676.246816367] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264676.489379036] [explorer]: Right-angle corner observed at (-4.39, 11.15) in map (lidar).
+[INFO] [1797264676.889524226] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264679.864554874] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264680.480568244] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264685.473534652] [explorer]: Right-angle corner observed at (-2.66, 10.73) in map (map).
+[INFO] [1797264685.646634291] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264686.257691566] [explorer]: Right-angle corner observed at (-0.54, 1.61) in map (lidar).
+[INFO] [1797264686.258285902] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264686.660116160] [explorer]: Right-angle corner observed at (-0.44, 1.54) in map (lidar).
+[INFO] [1797264687.054703012] [explorer]: Right-angle corner observed at (-1.73, 3.81) in map (lidar).
+[INFO] [1797264687.863470046] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264688.483663280] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264694.657452743] [explorer]: Right-angle corner observed at (5.65, 6.77) in map (lidar).
+[INFO] [1797264696.868777136] [explorer]: Right-angle corner observed at (-1.85, 3.79) in map (lidar).
+[INFO] [1797264697.105201038] [explorer]: Right-angle corner observed at (-1.58, 3.94) in map (lidar).
+[INFO] [1797264697.106037150] [explorer]: Right-wall scan control: following -> aligning_corner.
+[INFO] [1797264697.269212268] [explorer]: Right-angle corner observed at (-1.45, 3.99) in map (lidar).
+[INFO] [1797264702.071340958] [explorer]: Right-wall scan control: aligning_corner -> following.
+[INFO] [1797264725.046163632] [explorer]: Right-wall scan control: following -> seeking_setback_wall.
+[INFO] [1797264725.047002363] [explorer]: Right-wall corner A [-7.99  8.08] in odom; looking for a recessed parallel wall.
+[INFO] [1797264725.244844644] [explorer]: Right-wall scan control: seeking_setback_wall -> setback_join_long_wall.
+[INFO] [1797264725.246417759] [explorer]: Recessed wall confirmed in odom from [-8.85  8.71] to [-10.79   8.68]; joining from [-6.85  7.14].
+[INFO] [1797264729.449893782] [explorer]: Right-angle corner observed at (-6.71, 4.08) in map (map).
+[INFO] [1797264734.876425021] [explorer]: Right-angle corner observed at (-7.22, 4.30) in map (lidar).
+[INFO] [1797264737.242833874] [explorer]: Right-angle corner observed at (-5.72, 6.12) in map (lidar).
+[INFO] [1797264738.844911604] [explorer]: Right-angle corner observed at (-1.90, 3.52) in map (lidar).
+[INFO] [1797264739.843161127] [explorer]: Right-angle corner observed at (-6.36, -3.66) in map (lidar).
+[INFO] [1797264742.856566533] [explorer]: Right-angle corner observed at (-9.12, -2.55) in map (lidar).
+[INFO] [1797264746.861655140] [explorer]: Right-angle corner observed at (-7.14, 4.40) in map (lidar).
+[INFO] [1797264748.654466073] [explorer]: Right-angle corner observed at (-6.48, -3.58) in map (lidar).
+[INFO] [1797264753.269868445] [explorer]: Right-angle corner observed at (-9.14, -2.43) in map (lidar).
+[INFO] [1797264755.488831233] [explorer]: Right-angle corner observed at (-0.65, 1.37) in map (lidar).
+[INFO] [1797264760.443626841] [explorer]: Right-wall scan control: setback_join_long_wall -> following.
+[INFO] [1797264760.444467054] [explorer]: Recessed wall handoff: setback_wall_support_lost, measured right gap 1.13 m.
+[INFO] [1797264762.642862734] [explorer]: Right-angle corner observed at (-0.68, 1.49) in map (lidar).
+[INFO] [1797264763.067154136] [explorer]: Right-angle corner observed at (-0.74, 1.73) in map (lidar).
+[INFO] [1797264765.266916205] [explorer]: Right-angle corner observed at (-8.58, -2.57) in map (lidar).
+[INFO] [1797264768.450662275] [explorer]: Right-wall scan control: following -> passing_straight.
+[INFO] [1797264770.046311494] [explorer]: Right-angle corner observed at (-5.71, -6.08) in map (lidar).
+[INFO] [1797264770.843307944] [explorer]: Right-angle corner observed at (-1.78, 3.55) in map (lidar).
+[INFO] [1797264772.242622130] [explorer]: Right-angle corner observed at (-6.77, -3.72) in map (lidar).
+[INFO] [1797264775.855828114] [explorer]: Right-angle corner observed at (-9.16, -4.77) in map (map).
+[INFO] [1797264777.046109237] [explorer]: Right-angle corner observed at (-9.28, -5.15) in map (lidar).
+[INFO] [1797264780.246373681] [explorer]: Right-wall scan control: passing_straight -> aligning_corner.
+[INFO] [1797264780.247334741] [explorer]: Turning along linked obstacles at 0.95 m; 11 nearby links.
+[INFO] [1797264781.675990238] [explorer]: Right-angle corner observed at (-8.86, -5.22) in map (map).
+[INFO] [1797264784.856435512] [explorer]: Right-wall scan control: aligning_corner -> following.
+[INFO] [1797264787.675277557] [explorer]: Right-angle corner observed at (-8.90, -5.20) in map (lidar).
+[INFO] [1797264788.491756582] [explorer]: Right-angle corner observed at (-8.65, -2.87) in map (map).
+[INFO] [1797264791.071613841] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264792.275771041] [explorer]: Right-angle corner observed at (-9.36, -5.01) in map (lidar).
+[INFO] [1797264792.672420742] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264793.875528004] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264794.077266427] [explorer]: Right-angle corner observed at (-9.25, -5.30) in map (lidar).
+[INFO] [1797264794.872311523] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264795.271417463] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264795.891581085] [explorer]: Right-angle corner observed at (-6.60, -4.15) in map (lidar).
+[INFO] [1797264796.673125490] [explorer]: Right-angle corner observed at (-9.38, -4.89) in map (lidar).
+[INFO] [1797264796.673896813] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264797.879799366] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264798.674598277] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264799.081066637] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264799.671282399] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264799.874384537] [explorer]: Right-angle corner observed at (1.07, -8.62) in map (lidar).
+[INFO] [1797264799.875106441] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264801.073205599] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264802.290384297] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264802.874965702] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264803.077067219] [explorer]: Right-angle corner observed at (-6.16, -4.02) in map (map).
+[INFO] [1797264803.087377843] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264803.878189164] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264805.044846110] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264805.650690718] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264808.715169913] [explorer]: Right-angle corner observed at (-6.41, -6.27) in map (map).
+[INFO] [1797264815.470413421] [explorer]: Right-angle corner observed at (-9.25, -5.45) in map (lidar).
+[INFO] [1797264816.052065017] [explorer]: Right-wall scan control: following -> seeking_setback_wall.
+[INFO] [1797264816.052825824] [explorer]: Right-wall corner A [-17.58   3.98] in odom; looking for a recessed parallel wall.
+[INFO] [1797264817.680215121] [explorer]: Right-angle corner observed at (-5.01, -6.42) in map (map).
+[INFO] [1797264821.477913804] [explorer]: Right-wall scan control: seeking_setback_wall -> following.
+[INFO] [1797264821.479167761] [explorer]: Setback probe ended after 5.4s, 0.67 m: virtual side or incoming heading mismatch.
+[INFO] [1797264822.078021550] [explorer]: Right-angle corner observed at (-5.11, -6.17) in map (map).
+[INFO] [1797264823.266170267] [explorer]: Right-angle corner observed at (-6.17, -3.87) in map (lidar).
+[INFO] [1797264823.267423939] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264823.893289087] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264825.070681874] [explorer]: Right-wall scan control: following -> rounding_corner.
+[INFO] [1797264827.691470585] [explorer]: Right-wall scan control: rounding_corner -> searching_right_wall.
+[INFO] [1797264831.084549668] [explorer]: Right-angle corner observed at (1.04, -6.30) in map (lidar).
+[INFO] [1797264834.672027838] [explorer]: Right-wall scan control: searching_right_wall -> searching_clear_route.
+[INFO] [1797264834.672751583] [explorer]: Rechecking nearby routes after search_exhausted.
+[INFO] [1797264835.472396102] [explorer]: Right-angle corner observed at (1.10, -6.15) in map (lidar).
+[INFO] [1797264835.858569708] [explorer]: Right-angle corner observed at (1.66, -6.73) in map (lidar).
+[INFO] [1797264844.276457956] [explorer]: Right-angle corner observed at (-6.31, -4.12) in map (lidar).
+[INFO] [1797264844.860201476] [explorer]: Right-angle corner observed at (1.64, -6.41) in map (lidar).
+[INFO] [1797264848.477174400] [explorer]: Right-wall scan control: searching_clear_route -> following.
+[INFO] [1797264848.864905261] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264849.463308610] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264851.689507747] [explorer]: Right-angle corner observed at (-1.98, -3.49) in map (lidar).
+[INFO] [1797264856.468991114] [explorer]: Right-angle corner observed at (-6.34, -4.26) in map (lidar).
+[INFO] [1797264856.880492235] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797264857.477778317] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797264865.502913194] [explorer]: Right-angle corner observed at (1.67, -6.54) in map (lidar).
+[INFO] [1797264867.875403871] [explorer]: Right-angle corner observed at (-6.11, -3.59) in map (lidar).
+[INFO] [1797264869.274493633] [explorer]: Right-wall scan control: following -> aligning_corner.
+[INFO] [1797264871.273484603] [explorer]: Right-angle corner observed at (1.52, -6.34) in map (lidar).
+[INFO] [1797264871.482931409] [explorer]: Right-angle corner observed at (-6.49, -4.36) in map (lidar).
+[INFO] [1797264873.670650133] [explorer]: Right-wall scan control: aligning_corner -> following.
+[INFO] [1797264876.274642480] [explorer]: Right-wall scan control: following -> passing_straight.
+[INFO] [1797264877.051166202] [explorer]: Straight pass: tracking 3.3 cm left of the original lane.
+[INFO] [1797264877.874865516] [explorer]: Straight pass: tracking 6.7 cm left of the original lane.
+[INFO] [1797264878.496440000] [explorer]: Straight pass: tracking 10.0 cm left of the original lane.
+[INFO] [1797264881.066984834] [explorer]: Right-angle corner observed at (-0.34, 1.20) in map (lidar).
+[INFO] [1797264881.686246086] [explorer]: Right-angle corner observed at (1.24, -5.62) in map (map).
+[INFO] [1797264885.645845163] [explorer]: Right-wall scan control: passing_straight -> to_tip.
+[INFO] [1797264885.646842103] [explorer]: Protrusion exit in odom: C [-15.45  -1.89], stop P [-15.09  -1.55].
+[INFO] [1797264886.244330263] [explorer]: Right-angle corner observed at (1.84, -5.81) in map (lidar).
+[INFO] [1797264886.446177718] [explorer]: Right-wall scan control: to_tip -> settle_at_tip.
+[INFO] [1797264887.059042630] [explorer]: Right-wall scan control: settle_at_tip -> aim_at_tip.
+[INFO] [1797264888.261799555] [explorer]: Right-angle corner observed at (1.76, -5.93) in map (lidar).
+[INFO] [1797264888.262448630] [explorer]: Right-angle corner observed at (-1.97, -4.29) in map (lidar).
+[INFO] [1797264889.045112168] [explorer]: Right-angle corner observed at (0.16, 1.24) in map (lidar).
+[INFO] [1797264889.842682267] [explorer]: Right-angle corner observed at (-6.10, -3.07) in map (lidar).
+[INFO] [1797264890.641867909] [explorer]: Right-angle corner observed at (-0.64, 3.64) in map (lidar).
+[INFO] [1797264893.444144179] [explorer]: Right-angle corner observed at (-2.04, -4.57) in map (lidar).
+[INFO] [1797264893.642377912] [explorer]: Right-wall scan control: aim_at_tip -> observe_tip.
+[INFO] [1797264894.444736050] [explorer]: Right-wall scan control: observe_tip -> restore_wall_heading.
+[INFO] [1797264894.445926805] [explorer]: Protrusion tip confirmed in camera view: 3 frames.
+[INFO] [1797264900.043839827] [explorer]: Right-angle corner observed at (-1.85, 3.32) in map (lidar).
+[INFO] [1797264901.843012396] [explorer]: Right-wall scan control: restore_wall_heading -> following.
+[INFO] [1797264912.446260068] [explorer]: Right-angle corner observed at (-0.19, 1.15) in map (lidar).
+[INFO] [1797264922.247299854] [explorer]: Right-angle corner observed at (3.95, 0.95) in map (lidar).
+[INFO] [1797264926.688308643] [explorer]: Right-wall lap complete. Queued 3 boxes.
+[INFO] [1797264927.847443109] [explorer]: After lap: box 1, 2 planned stops.
+[INFO] [1797264927.847891959] [explorer]: Box route: {"event": "selected_view", "action_token": 0, "box": [-0.4657839093843492, 1.1608349419419852], "faces": [1, 2], "section": null, "missing_full_views": [4]}
+[INFO] [1797264936.254426974] [explorer]: Initial path heading aligned; checking translation progress.
+[WARN] [1797264960.656291369] [explorer]: No odom translation progress; cancelling the goal and replanning.
+[WARN] [1797264960.689421093] [explorer]: navigate failed: status=5, error_code=0, error_msg=
+[INFO] [1797264961.083813342] [explorer]: Box route: {"event": "selected_view", "action_token": 1, "box": [-0.4657839093843492, 1.1608349419419852], "faces": [1, 2], "section": null, "missing_full_views": [4]}
+[INFO] [1797264961.241204700] [explorer]: Box route: {"event": "handoff_to_camera_alignment", "action_token": 2, "base_xy": [-0.1639988764335139, 0.13413016215822543]}
+[INFO] [1797264971.651407057] [explorer]: Box route: {"event": "selected_view", "action_token": 2, "box": [-0.4657839093843492, 1.1608349419419852], "faces": [2, 3], "section": null, "missing_full_views": [4]}
+[INFO] [1797264973.851336518] [explorer]: Initial path heading aligned; checking translation progress.
+[INFO] [1797264982.464919375] [explorer]: Box route: {"event": "handoff_to_camera_alignment", "action_token": 3, "base_xy": [0.49881380990578794, 1.605191765959383]}
+[INFO] [1797264989.469533432] [explorer]: Box route: {"event": "selected_view", "action_token": 3, "box": [-0.4657839093843492, 1.1608349419419852], "faces": [4], "section": 2, "missing_full_views": [4]}
+[INFO] [1797264993.651078989] [explorer]: Initial path heading aligned; checking translation progress.
+[INFO] [1797265004.062377857] [explorer]: Box route: {"event": "handoff_to_camera_alignment", "action_token": 4, "base_xy": [-0.6826199681285733, 2.530947981470799]}
+[INFO] [1797265010.268436695] [explorer]: Observing box faces [4] at current pose.
+[INFO] [1797265012.463398373] [explorer]: After lap: box 2, 2 planned stops.
+[INFO] [1797265012.464061057] [explorer]: Box route: {"event": "selected_view", "action_token": 4, "box": [-1.5907839261481556, 3.5608342147653076], "faces": [1, 2], "section": null, "missing_full_views": []}
+[INFO] [1797265017.481863240] [explorer]: Initial path heading aligned; checking translation progress.
+[INFO] [1797265018.662998516] [explorer]: Box route: {"event": "handoff_to_camera_alignment", "action_token": 5, "base_xy": [-0.4990752320709678, 2.6638287353293113]}
+[INFO] [1797265028.447194535] [explorer]: Box route: {"event": "selected_view", "action_token": 5, "box": [-1.5907839261481556, 3.5608342147653076], "faces": [1], "section": null, "missing_full_views": []}
+[INFO] [1797265030.459296857] [explorer]: Initial path heading aligned; checking translation progress.
+[INFO] [1797265040.065468311] [explorer]: Box route: {"event": "handoff_to_camera_alignment", "action_token": 6, "base_xy": [-2.009414850197284, 2.724609844355592]}
+[INFO] [1797265050.047410365] [explorer]: Box route: {"event": "selected_view", "action_token": 6, "box": [-1.5907839261481556, 3.5608342147653076], "faces": [1], "section": null, "missing_full_views": []}
+[INFO] [1797265054.456720875] [explorer]: Box route: {"event": "braking_stop", "action_token": 7, "source": "occupied_map+lidar_return", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.938, 2.793], "braking_horizon_m": 0.6, "base_xy": [-1.938, 2.793]}
+[WARN] [1797265054.496032110] [explorer]: navigate failed: status=5, error_code=0, error_msg=
+[INFO] [1797265054.844746399] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": null}
+[INFO] [1797265055.246056954] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": null}
+[INFO] [1797265055.650668220] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265056.072532954] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265056.448253506] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265056.843648542] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265057.246396473] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265058.047503526] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265058.443173522] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265058.847775893] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[WARN] [1797265059.054141819] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[INFO] [1797265059.441046075] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[INFO] [1797265061.645630622] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265062.044441433] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265062.446178686] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265062.848308542] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[WARN] [1797265063.044445395] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[INFO] [1797265063.442588108] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[INFO] [1797265065.843672384] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265066.246112641] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265066.668536653] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265067.047154522] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[WARN] [1797265067.249786708] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[INFO] [1797265067.647810631] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[INFO] [1797265069.849682377] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265070.245594312] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265070.644535575] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265071.084944915] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[WARN] [1797265071.247006754] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[INFO] [1797265071.639950618] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[INFO] [1797265073.846001553] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265074.243742226] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265074.646196452] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265075.047188894] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[WARN] [1797265075.264613220] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[INFO] [1797265075.642102226] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[INFO] [1797265078.043320052] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265078.446349391] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265078.843620479] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265079.243879840] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[WARN] [1797265079.471384177] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[INFO] [1797265079.841654851] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[INFO] [1797265082.244598726] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265082.669531532] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265083.043342314] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265083.446622958] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[WARN] [1797265083.650203285] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[INFO] [1797265084.040119867] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[INFO] [1797265086.245416768] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265086.647012610] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265087.047042417] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265087.447316119] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[WARN] [1797265087.646411614] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[INFO] [1797265088.040922436] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[INFO] [1797265090.474543284] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265090.847223228] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265091.249886327] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265091.643850914] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[WARN] [1797265091.843438875] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[INFO] [1797265092.250823726] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[INFO] [1797265094.649302115] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265095.046171964] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265095.448491755] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265095.843885405] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[WARN] [1797265096.045250348] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[INFO] [1797265096.441349294] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[INFO] [1797265098.874732661] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265099.243760258] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265099.643773195] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265100.051206348] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[WARN] [1797265100.245236925] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[INFO] [1797265100.641398653] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[INFO] [1797265102.847569331] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265103.290348860] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265103.649268531] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265104.043805188] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[WARN] [1797265104.247274113] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[INFO] [1797265104.642321720] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[INFO] [1797265106.845698530] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265107.271806404] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265107.648297765] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265108.047889213] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[WARN] [1797265108.256155321] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[INFO] [1797265108.641301294] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[INFO] [1797265111.049449296] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265111.463087708] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265111.847265394] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265112.244284696] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[WARN] [1797265112.444411658] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[INFO] [1797265112.841440023] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[INFO] [1797265115.044851796] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265115.445156012] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265115.884669444] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265116.244461367] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[WARN] [1797265116.447349584] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[INFO] [1797265116.840036345] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[INFO] [1797265119.044876478] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map+lidar_return", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265119.474757159] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265119.841926235] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265120.242439823] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[WARN] [1797265120.445679477] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[INFO] [1797265120.841023657] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[INFO] [1797265123.244263326] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[INFO] [1797265123.646962085] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265124.046444985] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[INFO] [1797265124.447716779] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[WARN] [1797265124.644828077] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[INFO] [1797265125.041398318] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[INFO] [1797265127.325577621] [explorer]: Mission finished: operator_stop; output /home/os_hw/tb4-runs/20261215-010837-901986
+[WARN] [1797265127.437298583] [explorer]: Interrupted. Requesting Nav2 cancellation before exit.

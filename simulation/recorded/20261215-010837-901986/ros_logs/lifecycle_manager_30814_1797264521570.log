@@ -1,0 +1,38 @@
+[INFO] [1797264521.747798426] [lifecycle_manager_navigation]: Creating
+[INFO] [1797264521.824409189] [lifecycle_manager_navigation]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[INFO] [1797264524.918127241] [lifecycle_manager_navigation]: [34m[1mStarting managed nodes bringup...[0m[0m
+[INFO] [1797264524.918230205] [lifecycle_manager_navigation]: [34m[1mConfiguring controller_server[0m[0m
+[INFO] [1797264528.942679650] [lifecycle_manager_navigation]: [34m[1mConfiguring smoother_server[0m[0m
+[INFO] [1797264528.985642757] [lifecycle_manager_navigation]: [34m[1mConfiguring planner_server[0m[0m
+[INFO] [1797264529.433679492] [lifecycle_manager_navigation]: [34m[1mConfiguring route_server[0m[0m
+[INFO] [1797264529.527857181] [lifecycle_manager_navigation]: [34m[1mConfiguring behavior_server[0m[0m
+[INFO] [1797264529.702098175] [lifecycle_manager_navigation]: [34m[1mConfiguring velocity_smoother[0m[0m
+[INFO] [1797264529.714056927] [lifecycle_manager_navigation]: [34m[1mConfiguring collision_monitor[0m[0m
+[INFO] [1797264529.783034293] [lifecycle_manager_navigation]: [34m[1mConfiguring bt_navigator[0m[0m
+[INFO] [1797264530.296093974] [lifecycle_manager_navigation]: [34m[1mConfiguring waypoint_follower[0m[0m
+[INFO] [1797264530.396787142] [lifecycle_manager_navigation]: [34m[1mConfiguring docking_server[0m[0m
+[INFO] [1797264530.479752115] [lifecycle_manager_navigation]: [34m[1mActivating controller_server[0m[0m
+[INFO] [1797264531.295234078] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[INFO] [1797264531.295314674] [lifecycle_manager_navigation]: [34m[1mActivating smoother_server[0m[0m
+[INFO] [1797264531.403316903] [lifecycle_manager_navigation]: Server smoother_server connected with bond.
+[INFO] [1797264531.403402106] [lifecycle_manager_navigation]: [34m[1mActivating planner_server[0m[0m
+[INFO] [1797264534.017976580] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+[INFO] [1797264534.018084706] [lifecycle_manager_navigation]: [34m[1mActivating route_server[0m[0m
+[INFO] [1797264534.127369993] [lifecycle_manager_navigation]: Server route_server connected with bond.
+[INFO] [1797264534.127454398] [lifecycle_manager_navigation]: [34m[1mActivating behavior_server[0m[0m
+[INFO] [1797264534.237843832] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[INFO] [1797264534.237924069] [lifecycle_manager_navigation]: [34m[1mActivating velocity_smoother[0m[0m
+[INFO] [1797264534.349183420] [lifecycle_manager_navigation]: Server velocity_smoother connected with bond.
+[INFO] [1797264534.349378580] [lifecycle_manager_navigation]: [34m[1mActivating collision_monitor[0m[0m
+[INFO] [1797264534.460812297] [lifecycle_manager_navigation]: Server collision_monitor connected with bond.
+[INFO] [1797264534.460907271] [lifecycle_manager_navigation]: [34m[1mActivating bt_navigator[0m[0m
+[INFO] [1797264534.801343908] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[INFO] [1797264534.801421891] [lifecycle_manager_navigation]: [34m[1mActivating waypoint_follower[0m[0m
+[INFO] [1797264534.910276625] [lifecycle_manager_navigation]: Server waypoint_follower connected with bond.
+[INFO] [1797264534.910400998] [lifecycle_manager_navigation]: [34m[1mActivating docking_server[0m[0m
+[INFO] [1797264535.036325412] [lifecycle_manager_navigation]: Server docking_server connected with bond.
+[INFO] [1797264535.036380437] [lifecycle_manager_navigation]: [34m[1mManaged nodes are active[0m[0m
+[INFO] [1797264535.036389710] [lifecycle_manager_navigation]: [34m[1mCreating bond timer...[0m[0m
+[INFO] [1797265127.417798534] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [1797265127.417931454] [lifecycle_manager_navigation]: Running Nav2 LifecycleManager rcl preshutdown (lifecycle_manager_navigation)
+[INFO] [1797265127.418033630] [lifecycle_manager_navigation]: [34m[1mTerminating bond timer...[0m[0m

@@ -1,0 +1,43 @@
+{
+  "project": "/home/os_hw/turtlebot4-osp-final-project",
+  "supervisor_pid": 30693,
+  "start_ticks": "1450014",
+  "launch_pid": 30777,
+  "mode": "explore",
+  "output_dir": "/home/os_hw/tb4-runs/20261215-010837-901986",
+  "command": [
+    "ros2",
+    "launch",
+    "tb4_mission",
+    "mission.launch.py",
+    "mode:=explore",
+    "output_dir:=/home/os_hw/tb4-runs/20261215-010837-901986",
+    "autostart:=true",
+    "rviz:=true",
+    "camera_view:=false",
+    "right_wall:=true",
+    "straight_wall:=true",
+    "image_topic:=oakd/rgb/preview/image_raw/compressed",
+    "camera_info_topic:=oakd/rgb/preview/camera_info",
+    "scan_topic:=scan",
+    "map_frame:=map",
+    "odom_frame:=odom",
+    "base_frame:=base_link",
+    "slam_odom_frame:=mission_odom",
+    "max_linear_speed:=0.23",
+    "max_angular_speed:=0.60",
+    "path_replan_interval_sec:=3.0",
+    "robot_radius:=0.22",
+    "inflation_radius:=0.45",
+    "camera_calibration_scale:=0.96"
+  ],
+  "git_commit": "4d3c3f67494c23c77a63af86ea62da24f2ea8a4d",
+  "git_dirty": false,
+  "ros_environment": {
+    "ROS_DISTRO": "jazzy",
+    "ROS_DOMAIN_ID": "1",
+    "RMW_IMPLEMENTATION": "rmw_fastrtps_cpp",
+    "ROS_LOCALHOST_ONLY": "0",
+    "ROS_DISCOVERY_SERVER": null
+  }
+}

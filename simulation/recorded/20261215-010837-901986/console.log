@@ -1,0 +1,1189 @@
+[INFO] [launch]: All log files can be found below /home/os_hw/tb4-runs/20261215-010837-901986/ros_logs/2026-12-15-01-08-41-204231-user-ThinkPad-T14s-Gen-4-30777
+[INFO] [launch]: Default logging verbosity is set to INFO
+[WARN] [1797264521.288234186] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1797264521.288245692] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[INFO] [origin_anchor-1]: process started with pid [30797]
+[INFO] [async_slam_toolbox_node-2]: process started with pid [30798]
+[INFO] [velocity_logger-3]: process started with pid [30799]
+[INFO] [controller_server-4]: process started with pid [30800]
+[INFO] [smoother_server-5]: process started with pid [30801]
+[INFO] [planner_server-6]: process started with pid [30802]
+[INFO] [route_server-7]: process started with pid [30803]
+[INFO] [behavior_server-8]: process started with pid [30804]
+[INFO] [bt_navigator-9]: process started with pid [30805]
+[INFO] [waypoint_follower-10]: process started with pid [30810]
+[INFO] [velocity_smoother-11]: process started with pid [30811]
+[INFO] [collision_monitor-12]: process started with pid [30812]
+[INFO] [opennav_docking-13]: process started with pid [30813]
+[INFO] [lifecycle_manager-14]: process started with pid [30814]
+[INFO] [marker_detector-15]: process started with pid [30815]
+[INFO] [explorer-16]: process started with pid [30816]
+[INFO] [rqt_image_view-17]: process started with pid [30817]
+[INFO] [rviz2-18]: process started with pid [30836]
+[async_slam_toolbox_node-2] [WARN] [1797264521.529432819] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[async_slam_toolbox_node-2] [WARN] [1797264521.529450578] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[controller_server-4] [WARN] [1797264521.529573492] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[controller_server-4] [WARN] [1797264521.529587210] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[velocity_smoother-11] [WARN] [1797264521.538763964] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[velocity_smoother-11] [WARN] [1797264521.538778247] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[route_server-7] [WARN] [1797264521.545500376] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[route_server-7] [WARN] [1797264521.545519313] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[smoother_server-5] [WARN] [1797264521.554629944] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[planner_server-6] [WARN] [1797264521.554628381] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[planner_server-6] [WARN] [1797264521.554661057] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[waypoint_follower-10] [WARN] [1797264521.555091313] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[waypoint_follower-10] [WARN] [1797264521.555110081] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[smoother_server-5] [WARN] [1797264521.555294802] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[bt_navigator-9] [WARN] [1797264521.561513721] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[bt_navigator-9] [WARN] [1797264521.561541230] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[behavior_server-8] [WARN] [1797264521.567452734] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[behavior_server-8] [WARN] [1797264521.568159386] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[lifecycle_manager-14] [WARN] [1797264521.570821843] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[lifecycle_manager-14] [WARN] [1797264521.570845519] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[velocity_smoother-11] [INFO] [1797264521.587636015] [velocity_smoother]: 
+[velocity_smoother-11] 	velocity_smoother lifecycle node launched. 
+[velocity_smoother-11] 	Waiting on external lifecycle transitions to activate
+[velocity_smoother-11] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[opennav_docking-13] [WARN] [1797264521.606545085] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[opennav_docking-13] [WARN] [1797264521.606576111] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[collision_monitor-12] [WARN] [1797264521.617664794] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[collision_monitor-12] [WARN] [1797264521.617703666] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[controller_server-4] [INFO] [1797264521.688646173] [controller_server]: 
+[controller_server-4] 	controller_server lifecycle node launched. 
+[controller_server-4] 	Waiting on external lifecycle transitions to activate
+[controller_server-4] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-4] [INFO] [1797264521.692128681] [controller_server]: Creating controller server
+[rviz2-18] [WARN] [1797264521.719579718] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[rviz2-18] [WARN] [1797264521.719603823] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[route_server-7] [INFO] [1797264521.740046464] [route_server]: 
+[route_server-7] 	route_server lifecycle node launched. 
+[route_server-7] 	Waiting on external lifecycle transitions to activate
+[route_server-7] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[async_slam_toolbox_node-2] [INFO] [1797264521.740944736] [slam_toolbox]: Node using stack size 40000000
+[lifecycle_manager-14] [INFO] [1797264521.747798426] [lifecycle_manager_navigation]: Creating
+[planner_server-6] [INFO] [1797264521.769855445] [planner_server]: 
+[planner_server-6] 	planner_server lifecycle node launched. 
+[planner_server-6] 	Waiting on external lifecycle transitions to activate
+[planner_server-6] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-6] [INFO] [1797264521.771245482] [planner_server]: Creating
+[async_slam_toolbox_node-2] [INFO] [1797264521.786831385] [slam_toolbox]: Configuring
+[lifecycle_manager-14] [INFO] [1797264521.824409189] [lifecycle_manager_navigation]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[waypoint_follower-10] [INFO] [1797264521.865239024] [waypoint_follower]: 
+[waypoint_follower-10] 	waypoint_follower lifecycle node launched. 
+[waypoint_follower-10] 	Waiting on external lifecycle transitions to activate
+[waypoint_follower-10] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[waypoint_follower-10] [INFO] [1797264521.865672780] [waypoint_follower]: Creating
+[async_slam_toolbox_node-2] [INFO] [1797264521.883134423] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[async_slam_toolbox_node-2] [INFO] [1797264521.883764383] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+[rviz2-18] [INFO] [1797264521.889786759] [rviz2]: Stereo is NOT SUPPORTED
+[rviz2-18] [INFO] [1797264521.889911213] [rviz2]: OpenGl version: 4.5 (GLSL 4.5)
+[behavior_server-8] [INFO] [1797264521.891990771] [behavior_server]: 
+[behavior_server-8] 	behavior_server lifecycle node launched. 
+[behavior_server-8] 	Waiting on external lifecycle transitions to activate
+[behavior_server-8] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[collision_monitor-12] [INFO] [1797264521.899183816] [collision_monitor]: 
+[collision_monitor-12] 	collision_monitor lifecycle node launched. 
+[collision_monitor-12] 	Waiting on external lifecycle transitions to activate
+[collision_monitor-12] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[opennav_docking-13] [INFO] [1797264521.917243637] [docking_server]: 
+[opennav_docking-13] 	docking_server lifecycle node launched. 
+[opennav_docking-13] 	Waiting on external lifecycle transitions to activate
+[opennav_docking-13] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[opennav_docking-13] [INFO] [1797264521.917395006] [docking_server]: Creating docking_server
+[rviz2-18] [INFO] [1797264521.933728792] [rviz2]: Stereo is NOT SUPPORTED
+[rqt_image_view-17] [36mQSocketNotifier: Can only be used with threads started with QThread[0m
+[velocity_logger-3] [WARN] [1797264521.981748164] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[velocity_logger-3] [WARN] [1797264521.981764162] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[smoother_server-5] [INFO] [1797264521.984627585] [smoother_server]: 
+[smoother_server-5] 	smoother_server lifecycle node launched. 
+[smoother_server-5] 	Waiting on external lifecycle transitions to activate
+[smoother_server-5] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[smoother_server-5] [INFO] [1797264521.985839200] [smoother_server]: Creating smoother server
+[bt_navigator-9] [INFO] [1797264522.029224824] [bt_navigator]: 
+[bt_navigator-9] 	bt_navigator lifecycle node launched. 
+[bt_navigator-9] 	Waiting on external lifecycle transitions to activate
+[bt_navigator-9] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[bt_navigator-9] [INFO] [1797264522.030390225] [bt_navigator]: Creating
+[origin_anchor-1] [WARN] [1797264522.056465630] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[origin_anchor-1] [WARN] [1797264522.056481210] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[rqt_image_view-17] [WARN] [1797264522.122982493] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[rqt_image_view-17] [WARN] [1797264522.123003675] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[velocity_logger-3] [WARN] [1797264522.130667642] [velocity_logger]: Create3 hazard/wheel telemetry unavailable: install ros-jazzy-irobot-create-msgs; ROS warnings will still be recorded
+[velocity_logger-3] [INFO] [1797264522.195865590] [velocity_logger]: Velocity trace: /home/os_hw/tb4-runs/20261215-010837-901986/velocity.csv
+[velocity_logger-3] [INFO] [1797264522.196568201] [velocity_logger]: Sensor and TF trace (1 Hz): /home/os_hw/tb4-runs/20261215-010837-901986/sensor_tf.csv
+[marker_detector-15] [WARN] [1797264522.353769886] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[marker_detector-15] [WARN] [1797264522.353783093] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[INFO] [launch.user]: [LifecycleLaunch] Slamtoolbox node is activating.
+[async_slam_toolbox_node-2] [INFO] [1797264522.359454336] [slam_toolbox]: Activating
+[controller_server-4] [INFO] [1797264522.366780196] [local_costmap.local_costmap]: 
+[controller_server-4] 	local_costmap lifecycle node launched. 
+[controller_server-4] 	Waiting on external lifecycle transitions to activate
+[controller_server-4] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-4] [INFO] [1797264522.367583214] [local_costmap.local_costmap]: Creating Costmap
+[explorer-16] [WARN] [1797264522.583723418] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[explorer-16] [WARN] [1797264522.583733817] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[planner_server-6] [INFO] [1797264522.694266157] [global_costmap.global_costmap]: 
+[planner_server-6] 	global_costmap lifecycle node launched. 
+[planner_server-6] 	Waiting on external lifecycle transitions to activate
+[planner_server-6] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-6] [INFO] [1797264522.694798738] [global_costmap.global_costmap]: Creating Costmap
+[marker_detector-15] [INFO] [1797264522.716819530] [marker_detector]: ArUco ORIGINAL + LiDAR surface localization ready; waiting for camera, scan and TF
+[lifecycle_manager-14] [INFO] [1797264524.918127241] [lifecycle_manager_navigation]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-14] [INFO] [1797264524.918230205] [lifecycle_manager_navigation]: [34m[1mConfiguring controller_server[0m[0m
+[controller_server-4] [INFO] [1797264524.918736490] [controller_server]: Configuring controller interface
+[controller_server-4] [INFO] [1797264524.918770099] [controller_server]: getting progress checker plugins..
+[controller_server-4] [INFO] [1797264524.937276838] [controller_server]: getting goal checker plugins..
+[controller_server-4] [INFO] [1797264524.937554721] [controller_server]: Controller frequency set to 20.0000Hz
+[controller_server-4] [INFO] [1797264524.937630645] [local_costmap.local_costmap]: Configuring
+[controller_server-4] [INFO] [1797264525.581825689] [local_costmap.local_costmap]: Using plugin "static_layer"
+[controller_server-4] [INFO] [1797264525.620439415] [local_costmap.local_costmap]: Subscribing to the map topic (/map) with transient local durability
+[controller_server-4] [INFO] [1797264525.648181440] [local_costmap.local_costmap]: Initialized plugin "static_layer"
+[controller_server-4] [INFO] [1797264525.648222780] [local_costmap.local_costmap]: Using plugin "voxel_layer"
+[explorer-16] [INFO] [1797264525.655105549] [explorer]: Mission waiting. Use mission/start, or enable autostart.
+[controller_server-4] [INFO] [1797264525.696953875] [local_costmap.local_costmap]: Subscribed to Topics: scan
+[explorer-16] [INFO] [1797264525.868829354] [explorer]: Mission readiness: map_missing_or_stale
+[bt_navigator-9] [WARN] [1797264525.945562692] [bt_navigator.rclcpp]: failed to send response to /bt_navigator/get_state (timeout): client will not receive response, at ./src/rmw_response.cpp:153, at ./src/rcl/service.c:400
+[controller_server-4] [INFO] [1797264527.337338269] [local_costmap.local_costmap]: Initialized plugin "voxel_layer"
+[controller_server-4] [INFO] [1797264527.337379224] [local_costmap.local_costmap]: Using plugin "inflation_layer"
+[controller_server-4] [INFO] [1797264527.507139320] [local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[async_slam_toolbox_node-2] [INFO] [1797264527.930679882] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1797264527.673 for reason 'discarding message because the queue is full'
+[controller_server-4] [INFO] [1797264528.809631004] [controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+[controller_server-4] [INFO] [1797264528.810315592] [controller_server]: Controller Server has progress_checker  progress checkers available.
+[controller_server-4] [INFO] [1797264528.811103700] [controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[controller_server-4] [INFO] [1797264528.811877025] [controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[controller_server-4] [INFO] [1797264528.813828355] [controller_server]: Created controller : FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[controller_server-4] [INFO] [1797264528.819569674] [controller_server]: Created internal controller for rotation shimming: FollowPath of type nav2_mppi_controller::MPPIController
+[controller_server-4] [INFO] [1797264528.825915049] [controller_server]: Controller period is equal to model dt. Control sequence shifting is ON
+[controller_server-4] [INFO] [1797264528.829180057] [controller_server]: ConstraintCritic instantiated with 1 power and 4.000000 weight.
+[controller_server-4] [INFO] [1797264528.829236771] [controller_server]: Critic loaded : mppi::critics::ConstraintCritic
+[controller_server-4] [INFO] [1797264528.834625404] [controller_server]: InflationCostCritic instantiated with 1 power and 300.000000 / 0.015000 weights. Critic will collision check based on footprint cost.
+[controller_server-4] [INFO] [1797264528.834749020] [controller_server]: Critic loaded : mppi::critics::CostCritic
+[controller_server-4] [INFO] [1797264528.837900155] [controller_server]: GoalCritic instantiated with 1 power and 5.000000 weight.
+[controller_server-4] [INFO] [1797264528.837949908] [controller_server]: Critic loaded : mppi::critics::GoalCritic
+[controller_server-4] [INFO] [1797264528.838601720] [controller_server]: GoalAngleCritic instantiated with 1 power, 3.000000 weight, 0.500000 angular threshold and symmetric_yaw_tolerance disabled
+[controller_server-4] [INFO] [1797264528.838639754] [controller_server]: Critic loaded : mppi::critics::GoalAngleCritic
+[controller_server-4] [INFO] [1797264528.844079489] [controller_server]: ReferenceTrajectoryCritic instantiated with 1 power and 14.000000 weight
+[controller_server-4] [INFO] [1797264528.844140021] [controller_server]: Critic loaded : mppi::critics::PathAlignCritic
+[controller_server-4] [INFO] [1797264528.844811363] [controller_server]: Critic loaded : mppi::critics::PathFollowCritic
+[controller_server-4] [INFO] [1797264528.845965887] [controller_server]: PathAngleCritic instantiated with 1 power and 2.000000 weight. Mode set to: Forward Preference
+[controller_server-4] [INFO] [1797264528.846100433] [controller_server]: Critic loaded : mppi::critics::PathAngleCritic
+[controller_server-4] [INFO] [1797264528.850530517] [controller_server]: PreferForwardCritic instantiated with 1 power and 5.000000 weight.
+[controller_server-4] [INFO] [1797264528.850564462] [controller_server]: Critic loaded : mppi::critics::PreferForwardCritic
+[controller_server-4] [INFO] [1797264528.856906336] [controller_server]: Optimizer reset
+[controller_server-4] [INFO] [1797264528.883148799] [MPPIController]: Configured MPPI Controller: FollowPath
+[controller_server-4] [INFO] [1797264528.883205668] [controller_server]: Controller Server has FollowPath  controllers available.
+[lifecycle_manager-14] [INFO] [1797264528.942679650] [lifecycle_manager_navigation]: [34m[1mConfiguring smoother_server[0m[0m
+[smoother_server-5] [INFO] [1797264528.943117628] [smoother_server]: Configuring smoother server
+[smoother_server-5] [INFO] [1797264528.961264534] [smoother_server]: Created smoother : simple_smoother of type nav2_smoother::SimpleSmoother
+[smoother_server-5] [INFO] [1797264528.962094146] [smoother_server]: Smoother Server has simple_smoother  smoothers available.
+[lifecycle_manager-14] [INFO] [1797264528.985642757] [lifecycle_manager_navigation]: [34m[1mConfiguring planner_server[0m[0m
+[planner_server-6] [INFO] [1797264528.985920526] [planner_server]: Configuring
+[planner_server-6] [INFO] [1797264528.985979203] [global_costmap.global_costmap]: Configuring
+[planner_server-6] [INFO] [1797264529.001211300] [global_costmap.global_costmap]: Using plugin "static_layer"
+[planner_server-6] [INFO] [1797264529.005100703] [global_costmap.global_costmap]: Subscribing to the map topic (/map) with transient local durability
+[planner_server-6] [INFO] [1797264529.006948437] [global_costmap.global_costmap]: Initialized plugin "static_layer"
+[planner_server-6] [INFO] [1797264529.007020247] [global_costmap.global_costmap]: Using plugin "obstacle_layer"
+[planner_server-6] [INFO] [1797264529.008278996] [global_costmap.global_costmap]: Subscribed to Topics: scan
+[planner_server-6] [INFO] [1797264529.016591734] [global_costmap.global_costmap]: Initialized plugin "obstacle_layer"
+[planner_server-6] [INFO] [1797264529.016743281] [global_costmap.global_costmap]: Using plugin "inflation_layer"
+[planner_server-6] [INFO] [1797264529.019377287] [global_costmap.global_costmap]: Initialized plugin "inflation_layer"
+[explorer-16] [WARN] [1797264529.238232972] [explorer]: Nav2 state query timed out: bt_navigator/get_state; retrying
+[planner_server-6] [INFO] [1797264529.255144394] [planner_server]: Created global planner plugin GridBased of type nav2_navfn_planner::NavfnPlanner
+[planner_server-6] [INFO] [1797264529.255192299] [planner_server]: Configuring plugin GridBased of type NavfnPlanner
+[planner_server-6] [INFO] [1797264529.255913359] [planner_server]: Planner Server has GridBased  planners available.
+[lifecycle_manager-14] [INFO] [1797264529.433679492] [lifecycle_manager_navigation]: [34m[1mConfiguring route_server[0m[0m
+[route_server-7] [INFO] [1797264529.434120604] [route_server]: Configuring
+[route_server-7] [INFO] [1797264529.504005766] [route_server]: Created GraphFileLoader GeoJsonGraphFileLoader of type nav2_route::GeoJsonGraphFileLoader
+[route_server-7] [INFO] [1797264529.504065142] [route_server]: Configuring geojson graph file loader
+[route_server-7] [INFO] [1797264529.504072881] [route_server]: No graph file provided to load yet.
+[route_server-7] [INFO] [1797264529.506214368] [route_server]: Created edge cost function plugin DistanceScorer of type nav2_route::DistanceScorer
+[route_server-7] [INFO] [1797264529.506275117] [route_server]: Configuring distance scorer.
+[route_server-7] [INFO] [1797264529.506586967] [route_server]: Created edge cost function plugin DynamicEdgesScorer of type nav2_route::DynamicEdgesScorer
+[route_server-7] [INFO] [1797264529.506606327] [route_server]: Configuring adjust edges scorer.
+[route_server-7] [INFO] [1797264529.512620305] [route_server]: Created route operation AdjustSpeedLimit of type nav2_route::AdjustSpeedLimit
+[route_server-7] [INFO] [1797264529.512669288] [route_server]: Configuring Adjust speed limit operation.
+[route_server-7] [INFO] [1797264529.514699196] [route_server]: Created route operation ReroutingService of type nav2_route::ReroutingService
+[route_server-7] [INFO] [1797264529.514747888] [route_server]: Configuring Rerouting service operation.
+[lifecycle_manager-14] [INFO] [1797264529.527857181] [lifecycle_manager_navigation]: [34m[1mConfiguring behavior_server[0m[0m
+[behavior_server-8] [INFO] [1797264529.528090473] [behavior_server]: Configuring
+[behavior_server-8] [INFO] [1797264529.540665028] [behavior_server]: Creating behavior plugin spin of type nav2_behaviors::Spin
+[behavior_server-8] [INFO] [1797264529.542539415] [behavior_server]: Creating behavior plugin backup of type nav2_behaviors::BackUp
+[behavior_server-8] [INFO] [1797264529.544145045] [behavior_server]: Creating behavior plugin drive_on_heading of type nav2_behaviors::DriveOnHeading
+[behavior_server-8] [INFO] [1797264529.545730495] [behavior_server]: Creating behavior plugin assisted_teleop of type nav2_behaviors::AssistedTeleop
+[behavior_server-8] [INFO] [1797264529.547994115] [behavior_server]: Creating behavior plugin wait of type nav2_behaviors::Wait
+[behavior_server-8] [INFO] [1797264529.557477981] [behavior_server]: Configuring spin
+[behavior_server-8] [INFO] [1797264529.579718118] [behavior_server]: Configuring backup
+[behavior_server-8] [INFO] [1797264529.608316227] [behavior_server]: Configuring drive_on_heading
+[behavior_server-8] [INFO] [1797264529.635187394] [behavior_server]: Configuring assisted_teleop
+[behavior_server-8] [INFO] [1797264529.664934012] [behavior_server]: Configuring wait
+[lifecycle_manager-14] [INFO] [1797264529.702098175] [lifecycle_manager_navigation]: [34m[1mConfiguring velocity_smoother[0m[0m
+[velocity_smoother-11] [INFO] [1797264529.702468879] [velocity_smoother]: Configuring velocity smoother
+[lifecycle_manager-14] [INFO] [1797264529.714056927] [lifecycle_manager_navigation]: [34m[1mConfiguring collision_monitor[0m[0m
+[collision_monitor-12] [INFO] [1797264529.714441421] [collision_monitor]: Configuring
+[collision_monitor-12] [INFO] [1797264529.725411298] [collision_monitor]: [scan]: Creating Scan
+[collision_monitor-12] [INFO] [1797264529.733483148] [collision_monitor]: [FootprintApproach]: Creating Polygon
+[collision_monitor-12] [INFO] [1797264529.733690567] [collision_monitor]: [FootprintApproach]: Polygon points are not defined. Using dynamic subscription instead.
+[collision_monitor-12] [INFO] [1797264529.739145808] [collision_monitor]: [FootprintApproach]: Making footprint subscriber on local_costmap/published_footprint topic
+[lifecycle_manager-14] [INFO] [1797264529.783034293] [lifecycle_manager_navigation]: [34m[1mConfiguring bt_navigator[0m[0m
+[bt_navigator-9] [INFO] [1797264529.783279211] [bt_navigator]: Configuring
+[bt_navigator-9] [INFO] [1797264529.792272595] [bt_navigator]: Creating navigator id navigate_to_pose of type nav2_bt_navigator::NavigateToPoseNavigator
+[bt_navigator-9] [INFO] [1797264529.969621479] [bt_navigator]: Creating navigator id navigate_through_poses of type nav2_bt_navigator::NavigateThroughPosesNavigator
+[rviz2-18] [INFO] [1797264530.060564192] [mission_rviz]: Message Filter dropping message: frame 'rplidar_link' at time 1797264528.446 for reason 'discarding message because the queue is full'
+[origin_anchor-1] [INFO] [1797264530.109521675] [origin_anchor]: Start anchored: hardware odom pose (-10.150, 0.936, -1.316); do not relocate robot
+[lifecycle_manager-14] [INFO] [1797264530.296093974] [lifecycle_manager_navigation]: [34m[1mConfiguring waypoint_follower[0m[0m
+[waypoint_follower-10] [INFO] [1797264530.296360691] [waypoint_follower]: Configuring
+[waypoint_follower-10] [INFO] [1797264530.395726896] [waypoint_follower]: Created waypoint_task_executor : wait_at_waypoint of type nav2_waypoint_follower::WaitAtWaypoint
+[lifecycle_manager-14] [INFO] [1797264530.396787142] [lifecycle_manager_navigation]: [34m[1mConfiguring docking_server[0m[0m
+[opennav_docking-13] [INFO] [1797264530.397134388] [docking_server]: Configuring docking_server
+[opennav_docking-13] [INFO] [1797264530.397230802] [docking_server]: Controller frequency set to 50.0000Hz
+[opennav_docking-13] [INFO] [1797264530.453407234] [docking_server]: Created charging dock plugin simple_charging_dock of type opennav_docking::SimpleChargingDock
+[opennav_docking-13] [WARN] [1797264530.474338554] [docking_server]: Dock database filepath nor dock parameters set. Docking actions can only be executed specifying the dock pose via the action request. Or update the dock database via the reload_database service.
+[opennav_docking-13] [INFO] [1797264530.474399406] [docking_server]: Docking Server has 1 dock types and 0 dock instances available.
+[lifecycle_manager-14] [INFO] [1797264530.479752115] [lifecycle_manager_navigation]: [34m[1mActivating controller_server[0m[0m
+[controller_server-4] [INFO] [1797264530.480006177] [controller_server]: Activating
+[controller_server-4] [INFO] [1797264530.480101413] [local_costmap.local_costmap]: Activating
+[controller_server-4] [INFO] [1797264530.480121333] [local_costmap.local_costmap]: Checking transform
+[controller_server-4] [INFO] [1797264530.480167801] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Could not find a connection between 'odom' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+[async_slam_toolbox_node-2] [INFO] [1797264530.491590688] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1797264530.368 for reason 'discarding message because the queue is full'
+[marker_detector-15] [WARN] [1797264530.771046142] [marker_detector]: Retaining camera observations for capture-time TF: Could not find a connection between 'odom' and 'oakd_rgb_camera_optical_frame' because they are not part of the same tree.Tf has two or more unconnected trees.
+[controller_server-4] [INFO] [1797264530.980324880] [local_costmap.local_costmap]: start
+[controller_server-4] [INFO] [1797264531.182657640] [controller_server]: Activating controller: FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[controller_server-4] [WARN] [1797264531.182763555] [controller_server]: Parameter controller_server.verbose not found
+[controller_server-4] [INFO] [1797264531.187229471] [controller_server]: Optimizer reset
+[controller_server-4] [INFO] [1797264531.187767180] [MPPIController]: Activated MPPI Controller: FollowPath
+[controller_server-4] [INFO] [1797264531.187815250] [controller_server]: Creating bond (controller_server) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797264531.295234078] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[lifecycle_manager-14] [INFO] [1797264531.295314674] [lifecycle_manager_navigation]: [34m[1mActivating smoother_server[0m[0m
+[smoother_server-5] [INFO] [1797264531.295827669] [smoother_server]: Activating
+[smoother_server-5] [INFO] [1797264531.295902338] [smoother_server]: Creating bond (smoother_server) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797264531.403316903] [lifecycle_manager_navigation]: Server smoother_server connected with bond.
+[lifecycle_manager-14] [INFO] [1797264531.403402106] [lifecycle_manager_navigation]: [34m[1mActivating planner_server[0m[0m
+[planner_server-6] [INFO] [1797264531.403932592] [planner_server]: Activating
+[planner_server-6] [INFO] [1797264531.404019398] [global_costmap.global_costmap]: Activating
+[planner_server-6] [INFO] [1797264531.404046239] [global_costmap.global_costmap]: Checking transform
+[planner_server-6] [INFO] [1797264531.404110103] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist
+[planner_server-6] [INFO] [1797264531.904179385] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist
+[async_slam_toolbox_node-2] Registering sensor: [Custom Described Lidar]
+[controller_server-4] [INFO] [1797264532.383544939] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 293 X 406 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264532.383602863] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 293 X 406 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264532.404222370] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Lookup would require extrapolation into the past.  Requested time 1797264532.344856 but the earliest data is at time 1797264532.529299, when looking up transform from frame [base_link] to frame [map]
+[explorer-16] [INFO] [1797264532.437880209] [explorer]: Mission readiness: nav2_lifecycle_not_active
+[rviz2-18] [INFO] [1797264532.465486414] [rviz2]: Trying to create a map of size 293 x 406 using 1 swatches
+[rviz2-18] [INFO] [1797264532.561278560] [mission_rviz]: Message Filter dropping message: frame 'rplidar_link' at time 1797264531.251 for reason 'discarding message because the queue is full'
+[rviz2-18] [ERROR] [1797264532.564825381] [rviz2]: rviz/glsl120/indexed_8bit_image.vert
+[rviz2-18] rviz/glsl120/indexed_8bit_image.frag
+[rviz2-18]  GLSL link result : 
+[rviz2-18] active samplers with a different type refer to the same texture image unit
+[rviz2-18] [ERROR] [1797264532.766692939] [rviz2]: Lookup would require extrapolation into the future.  Requested time 1797264532.793368 but the latest data is at time 1797264532.695008, when looking up transform from frame [rplidar_link] to frame [map]
+[planner_server-6] [INFO] [1797264532.904275085] [global_costmap.global_costmap]: start
+[planner_server-6] [INFO] [1797264533.906776154] [planner_server]: Activating plugin GridBased of type NavfnPlanner
+[planner_server-6] [INFO] [1797264533.910275328] [planner_server]: Creating bond (planner_server) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797264534.017976580] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+[lifecycle_manager-14] [INFO] [1797264534.018084706] [lifecycle_manager_navigation]: [34m[1mActivating route_server[0m[0m
+[route_server-7] [INFO] [1797264534.018706122] [route_server]: Activating
+[route_server-7] [INFO] [1797264534.018976058] [route_server]: Creating bond (route_server) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797264534.127369993] [lifecycle_manager_navigation]: Server route_server connected with bond.
+[lifecycle_manager-14] [INFO] [1797264534.127454398] [lifecycle_manager_navigation]: [34m[1mActivating behavior_server[0m[0m
+[behavior_server-8] [INFO] [1797264534.128034275] [behavior_server]: Activating
+[behavior_server-8] [INFO] [1797264534.128096936] [behavior_server]: Activating spin
+[behavior_server-8] [INFO] [1797264534.128142177] [behavior_server]: Activating backup
+[behavior_server-8] [INFO] [1797264534.128163998] [behavior_server]: Activating drive_on_heading
+[behavior_server-8] [INFO] [1797264534.128181310] [behavior_server]: Activating assisted_teleop
+[behavior_server-8] [INFO] [1797264534.128210017] [behavior_server]: Activating wait
+[behavior_server-8] [INFO] [1797264534.128236645] [behavior_server]: Creating bond (behavior_server) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797264534.237843832] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[lifecycle_manager-14] [INFO] [1797264534.237924069] [lifecycle_manager_navigation]: [34m[1mActivating velocity_smoother[0m[0m
+[velocity_smoother-11] [INFO] [1797264534.238559225] [velocity_smoother]: Activating
+[velocity_smoother-11] [INFO] [1797264534.238667989] [velocity_smoother]: Creating bond (velocity_smoother) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797264534.349183420] [lifecycle_manager_navigation]: Server velocity_smoother connected with bond.
+[lifecycle_manager-14] [INFO] [1797264534.349378580] [lifecycle_manager_navigation]: [34m[1mActivating collision_monitor[0m[0m
+[collision_monitor-12] [INFO] [1797264534.350319037] [collision_monitor]: Activating
+[collision_monitor-12] [INFO] [1797264534.350415676] [collision_monitor]: Creating bond (collision_monitor) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797264534.460812297] [lifecycle_manager_navigation]: Server collision_monitor connected with bond.
+[lifecycle_manager-14] [INFO] [1797264534.460907271] [lifecycle_manager_navigation]: [34m[1mActivating bt_navigator[0m[0m
+[bt_navigator-9] [INFO] [1797264534.461459070] [bt_navigator]: Activating
+[bt_navigator-9] [INFO] [1797264534.688728514] [bt_navigator]: Creating bond (bt_navigator) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797264534.801343908] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[lifecycle_manager-14] [INFO] [1797264534.801421891] [lifecycle_manager_navigation]: [34m[1mActivating waypoint_follower[0m[0m
+[waypoint_follower-10] [INFO] [1797264534.802073688] [waypoint_follower]: Activating
+[waypoint_follower-10] [INFO] [1797264534.802162912] [waypoint_follower]: Creating bond (waypoint_follower) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797264534.910276625] [lifecycle_manager_navigation]: Server waypoint_follower connected with bond.
+[lifecycle_manager-14] [INFO] [1797264534.910400998] [lifecycle_manager_navigation]: [34m[1mActivating docking_server[0m[0m
+[opennav_docking-13] [INFO] [1797264534.910918553] [docking_server]: Activating docking_server
+[opennav_docking-13] [INFO] [1797264534.929309453] [docking_server]: Creating bond (docking_server) to lifecycle manager.
+[async_slam_toolbox_node-2] [INFO] [1797264534.963439320] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1797264534.836 for reason 'discarding message because the queue is full'
+[lifecycle_manager-14] [INFO] [1797264535.036325412] [lifecycle_manager_navigation]: Server docking_server connected with bond.
+[lifecycle_manager-14] [INFO] [1797264535.036380437] [lifecycle_manager_navigation]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-14] [INFO] [1797264535.036389710] [lifecycle_manager_navigation]: [34m[1mCreating bond timer...[0m[0m
+[explorer-16] [INFO] [1797264535.438726205] [explorer]: Mission readiness: ready
+[explorer-16] [INFO] [1797264535.463842296] [explorer]: Mission started; driving straight to a wall.
+[explorer-16] [INFO] [1797264535.840579086] [explorer]: Right-angle corner observed at (1.44, -5.72) in map (lidar).
+[explorer-16] [INFO] [1797264535.840857726] [explorer]: Right-angle corner observed at (1.98, -5.87) in map (lidar).
+[explorer-16] [INFO] [1797264535.841068839] [explorer]: Right-angle corner observed at (-0.32, 1.04) in map (lidar).
+[explorer-16] [INFO] [1797264536.246821752] [explorer]: Right-angle corner observed at (3.92, 1.07) in map (lidar).
+[rviz2-18] [INFO] [1797264537.466501138] [rviz2]: Trying to create a map of size 300 x 414 using 1 swatches
+[controller_server-4] [INFO] [1797264537.580548116] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 300 X 414 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264537.904583543] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 300 X 414 at 0.050000 m/pix
+[explorer-16] [INFO] [1797264538.050706274] [explorer]: Right-angle corner observed at (3.32, 1.24) in map (lidar).
+[rviz2-18] [INFO] [1797264538.466818104] [rviz2]: Trying to create a map of size 316 x 414 using 1 swatches
+[controller_server-4] [INFO] [1797264538.580542411] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 414 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264538.904582547] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 414 at 0.050000 m/pix
+[rviz2-18] [INFO] [1797264539.467755597] [rviz2]: Trying to create a map of size 316 x 422 using 1 swatches
+[controller_server-4] [INFO] [1797264539.580529466] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 422 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264539.904581782] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 422 at 0.050000 m/pix
+[explorer-16] [INFO] [1797264540.842607372] [explorer]: Right-angle corner observed at (-0.70, 1.17) in map (lidar).
+[explorer-16] [INFO] [1797264547.243918688] [explorer]: Right-wall scan control: straight -> aligning.
+[explorer-16] [INFO] [1797264551.041203170] [explorer]: Right-angle corner observed at (0.25, 5.18) in map (lidar).
+[explorer-16] [INFO] [1797264551.448355828] [explorer]: Right-wall scan control: aligning -> following.
+[explorer-16] [INFO] [1797264551.449165064] [explorer]: Right-wall lap reference: odom (-9.484382629394531, -1.5860971212387085), yaw -0.113.
+[explorer-16] [INFO] [1797264552.854804952] [explorer]: Right-wall scan control: following -> passing_straight.
+[explorer-16] [INFO] [1797264556.241340471] [explorer]: Right-angle corner observed at (-1.50, 3.24) in map (lidar).
+[explorer-16] [INFO] [1797264560.444873491] [explorer]: Right-angle corner observed at (-0.17, 1.49) in map (lidar).
+[explorer-16] [INFO] [1797264561.444212331] [explorer]: Right-wall scan control: passing_straight -> to_tip.
+[explorer-16] [INFO] [1797264561.445307901] [explorer]: Protrusion exit in odom: C [-7.56 -2.01], stop P [-7.11 -1.54].
+[explorer-16] [INFO] [1797264561.653442459] [explorer]: Right-angle corner observed at (3.51, 1.89) in map (lidar).
+[explorer-16] [INFO] [1797264562.241811810] [explorer]: Right-angle corner observed at (4.10, 1.67) in map (lidar).
+[explorer-16] [INFO] [1797264562.857667914] [explorer]: Right-wall scan control: to_tip -> settle_at_tip.
+[explorer-16] [INFO] [1797264563.453719815] [explorer]: Right-wall scan control: settle_at_tip -> aim_at_tip.
+[explorer-16] [INFO] [1797264564.249303371] [explorer]: Right-angle corner observed at (-0.21, 1.61) in map (lidar).
+[explorer-16] [INFO] [1797264564.640819475] [explorer]: Right-angle corner observed at (4.01, 1.58) in map (lidar).
+[explorer-16] [INFO] [1797264564.841593334] [explorer]: Right-angle corner observed at (3.40, 1.79) in map (lidar).
+[explorer-16] [INFO] [1797264565.049270435] [explorer]: Right-angle corner observed at (-0.25, 1.82) in map (lidar).
+[explorer-16] [INFO] [1797264566.643762875] [explorer]: Right-angle corner observed at (-0.27, 1.96) in map (lidar).
+[explorer-16] [INFO] [1797264570.052331599] [explorer]: Right-angle corner observed at (-0.12, 1.35) in map (lidar).
+[explorer-16] [INFO] [1797264570.841479284] [explorer]: Right-wall scan control: aim_at_tip -> observe_tip.
+[explorer-16] [INFO] [1797264571.652834805] [explorer]: Right-wall scan control: observe_tip -> restore_wall_heading.
+[explorer-16] [INFO] [1797264571.653622098] [explorer]: Protrusion tip confirmed in camera view: 3 frames.
+[explorer-16] [INFO] [1797264572.851667617] [explorer]: Right-angle corner observed at (-0.08, 1.23) in map (lidar).
+[explorer-16] [INFO] [1797264573.042866118] [explorer]: Right-angle corner observed at (-0.02, 1.11) in map (lidar).
+[explorer-16] [INFO] [1797264576.044690000] [explorer]: Right-angle corner observed at (-0.43, 4.28) in map (lidar).
+[explorer-16] [INFO] [1797264577.843853212] [explorer]: Right-wall scan control: restore_wall_heading -> following.
+[explorer-16] [INFO] [1797264580.460864689] [explorer]: Right-angle corner observed at (4.19, 1.78) in map (lidar).
+[rviz2-18] [INFO] [1797264581.466999200] [rviz2]: Trying to create a map of size 316 x 461 using 1 swatches
+[controller_server-4] [INFO] [1797264581.580540604] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 461 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264581.904586013] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 461 at 0.050000 m/pix
+[explorer-16] [INFO] [1797264593.245461386] [explorer]: Right-wall scan control: following -> aligning_corner.
+[explorer-16] [INFO] [1797264593.245954183] [explorer]: Turning along linked obstacles at 0.49 m; 21 nearby links.
+[explorer-16] [INFO] [1797264593.857401140] [explorer]: Right-angle corner observed at (4.29, 1.70) in map (lidar).
+[explorer-16] [INFO] [1797264594.444845516] [explorer]: Right-wall scan control: aligning_corner -> following.
+[explorer-16] [INFO] [1797264595.861624494] [explorer]: Right-angle corner observed at (3.86, 1.69) in map (lidar).
+[explorer-16] [INFO] [1797264596.673531979] [explorer]: Right-angle corner observed at (-1.43, 3.85) in map (lidar).
+[explorer-16] [INFO] [1797264601.244173168] [explorer]: Right-wall scan control: following -> searching_clear_route.
+[explorer-16] [INFO] [1797264601.244679929] [explorer]: Rechecking nearby routes after row_edge_not_clearing.
+[explorer-16] [INFO] [1797264602.244178896] [explorer]: Right-angle corner observed at (-1.37, 3.48) in map (lidar).
+[explorer-16] [INFO] [1797264602.654131439] [explorer]: Right-angle corner observed at (-1.39, 3.68) in map (lidar).
+[explorer-16] [INFO] [1797264603.049238667] [explorer]: Right-angle corner observed at (0.04, 1.29) in map (lidar).
+[explorer-16] [INFO] [1797264607.249217661] [explorer]: Right-angle corner observed at (-0.33, 1.71) in map (lidar).
+[explorer-16] [INFO] [1797264608.266246818] [explorer]: Right-wall scan control: searching_clear_route -> following.
+[explorer-16] [INFO] [1797264609.868041556] [explorer]: Right-angle corner observed at (4.59, 5.38) in map (map).
+[explorer-16] [INFO] [1797264610.067322629] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264610.646389519] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264611.851543878] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264612.470332606] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264612.645927988] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264613.250579223] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264613.646339400] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264614.254960475] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[rviz2-18] [INFO] [1797264616.471252165] [rviz2]: Trying to create a map of size 316 x 462 using 1 swatches
+[controller_server-4] [INFO] [1797264616.580540509] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 462 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264616.904585046] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 462 at 0.050000 m/pix
+[explorer-16] [INFO] [1797264622.673943201] [explorer]: Right-angle corner observed at (3.64, 1.82) in map (lidar).
+[explorer-16] [INFO] [1797264629.858461672] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264631.859867317] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264633.442746697] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264635.065368876] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264641.654987771] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264642.875710917] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264643.856181367] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264644.653919179] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264646.270978658] [explorer]: Right-angle corner observed at (5.34, 7.63) in map (map).
+[explorer-16] [INFO] [1797264647.490431692] [explorer]: Right-angle corner observed at (4.14, 8.63) in map (map).
+[explorer-16] [INFO] [1797264647.490731074] [explorer]: Right-angle corner observed at (5.09, 7.88) in map (map).
+[explorer-16] [INFO] [1797264647.851576720] [explorer]: Right-wall scan control: following -> aligning_corner.
+[explorer-16] [INFO] [1797264647.852062879] [explorer]: Turning along linked obstacles at 0.94 m; 71 nearby links.
+[explorer-16] [INFO] [1797264649.669006511] [explorer]: Right-angle corner observed at (5.39, 6.18) in map (map).
+[explorer-16] [INFO] [1797264649.684877826] [explorer]: Right-angle corner observed at (3.91, 4.24) in map (lidar).
+[explorer-16] [INFO] [1797264652.254997340] [explorer]: Right-wall scan control: aligning_corner -> following.
+[explorer-16] [INFO] [1797264652.843058969] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264653.453921697] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264662.054752301] [explorer]: Right-angle corner observed at (-1.54, 3.80) in map (lidar).
+[explorer-16] [INFO] [1797264667.271023280] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264667.499130918] [explorer]: Right-angle corner observed at (1.29, 9.88) in map (map).
+[explorer-16] [INFO] [1797264667.880549376] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[rviz2-18] [INFO] [1797264672.469049245] [rviz2]: Trying to create a map of size 316 x 469 using 1 swatches
+[controller_server-4] [INFO] [1797264672.580553544] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 469 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264672.904599622] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 469 at 0.050000 m/pix
+[explorer-16] [INFO] [1797264675.250369185] [explorer]: Right-angle corner observed at (0.29, 10.33) in map (map).
+[explorer-16] [INFO] [1797264676.246816367] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264676.489379036] [explorer]: Right-angle corner observed at (-4.39, 11.15) in map (lidar).
+[explorer-16] [INFO] [1797264676.889524226] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264679.864554874] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264680.480568244] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264685.473534652] [explorer]: Right-angle corner observed at (-2.66, 10.73) in map (map).
+[explorer-16] [INFO] [1797264685.646634291] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264686.257691566] [explorer]: Right-angle corner observed at (-0.54, 1.61) in map (lidar).
+[explorer-16] [INFO] [1797264686.258285902] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264686.660116160] [explorer]: Right-angle corner observed at (-0.44, 1.54) in map (lidar).
+[explorer-16] [INFO] [1797264687.054703012] [explorer]: Right-angle corner observed at (-1.73, 3.81) in map (lidar).
+[explorer-16] [INFO] [1797264687.863470046] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264688.483663280] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[rviz2-18] [INFO] [1797264691.468070073] [rviz2]: Trying to create a map of size 316 x 477 using 1 swatches
+[controller_server-4] [INFO] [1797264691.580551276] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 477 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264691.904582285] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 477 at 0.050000 m/pix
+[rviz2-18] [INFO] [1797264693.469584693] [rviz2]: Trying to create a map of size 316 x 482 using 1 swatches
+[controller_server-4] [INFO] [1797264693.580544615] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 482 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264693.904586243] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 482 at 0.050000 m/pix
+[rviz2-18] [INFO] [1797264694.467743775] [rviz2]: Trying to create a map of size 316 x 483 using 1 swatches
+[controller_server-4] [INFO] [1797264694.580567490] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 483 at 0.050000 m/pix
+[explorer-16] [INFO] [1797264694.657452743] [explorer]: Right-angle corner observed at (5.65, 6.77) in map (lidar).
+[planner_server-6] [INFO] [1797264694.904588862] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 483 at 0.050000 m/pix
+[rviz2-18] [INFO] [1797264696.468886797] [rviz2]: Trying to create a map of size 316 x 492 using 1 swatches
+[controller_server-4] [INFO] [1797264696.580561114] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 492 at 0.050000 m/pix
+[explorer-16] [INFO] [1797264696.868777136] [explorer]: Right-angle corner observed at (-1.85, 3.79) in map (lidar).
+[planner_server-6] [INFO] [1797264696.904582211] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 492 at 0.050000 m/pix
+[explorer-16] [INFO] [1797264697.105201038] [explorer]: Right-angle corner observed at (-1.58, 3.94) in map (lidar).
+[explorer-16] [INFO] [1797264697.106037150] [explorer]: Right-wall scan control: following -> aligning_corner.
+[explorer-16] [INFO] [1797264697.269212268] [explorer]: Right-angle corner observed at (-1.45, 3.99) in map (lidar).
+[explorer-16] [INFO] [1797264702.071340958] [explorer]: Right-wall scan control: aligning_corner -> following.
+[rviz2-18] [INFO] [1797264720.468467778] [rviz2]: Trying to create a map of size 316 x 495 using 1 swatches
+[controller_server-4] [INFO] [1797264720.580538482] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 495 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264720.904602877] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 495 at 0.050000 m/pix
+[explorer-16] [INFO] [1797264725.046163632] [explorer]: Right-wall scan control: following -> seeking_setback_wall.
+[explorer-16] [INFO] [1797264725.047002363] [explorer]: Right-wall corner A [-7.99  8.08] in odom; looking for a recessed parallel wall.
+[explorer-16] [INFO] [1797264725.244844644] [explorer]: Right-wall scan control: seeking_setback_wall -> setback_join_long_wall.
+[explorer-16] [INFO] [1797264725.246417759] [explorer]: Recessed wall confirmed in odom from [-8.85  8.71] to [-10.79   8.68]; joining from [-6.85  7.14].
+[explorer-16] [INFO] [1797264729.449893782] [explorer]: Right-angle corner observed at (-6.71, 4.08) in map (map).
+[explorer-16] [INFO] [1797264734.876425021] [explorer]: Right-angle corner observed at (-7.22, 4.30) in map (lidar).
+[explorer-16] [INFO] [1797264737.242833874] [explorer]: Right-angle corner observed at (-5.72, 6.12) in map (lidar).
+[explorer-16] [INFO] [1797264738.844911604] [explorer]: Right-angle corner observed at (-1.90, 3.52) in map (lidar).
+[explorer-16] [INFO] [1797264739.843161127] [explorer]: Right-angle corner observed at (-6.36, -3.66) in map (lidar).
+[explorer-16] [INFO] [1797264742.856566533] [explorer]: Right-angle corner observed at (-9.12, -2.55) in map (lidar).
+[explorer-16] [INFO] [1797264746.861655140] [explorer]: Right-angle corner observed at (-7.14, 4.40) in map (lidar).
+[explorer-16] [INFO] [1797264748.654466073] [explorer]: Right-angle corner observed at (-6.48, -3.58) in map (lidar).
+[explorer-16] [INFO] [1797264753.269868445] [explorer]: Right-angle corner observed at (-9.14, -2.43) in map (lidar).
+[explorer-16] [INFO] [1797264755.488831233] [explorer]: Right-angle corner observed at (-0.65, 1.37) in map (lidar).
+[explorer-16] [INFO] [1797264760.443626841] [explorer]: Right-wall scan control: setback_join_long_wall -> following.
+[explorer-16] [INFO] [1797264760.444467054] [explorer]: Recessed wall handoff: setback_wall_support_lost, measured right gap 1.13 m.
+[explorer-16] [INFO] [1797264762.642862734] [explorer]: Right-angle corner observed at (-0.68, 1.49) in map (lidar).
+[explorer-16] [INFO] [1797264763.067154136] [explorer]: Right-angle corner observed at (-0.74, 1.73) in map (lidar).
+[explorer-16] [INFO] [1797264765.266916205] [explorer]: Right-angle corner observed at (-8.58, -2.57) in map (lidar).
+[explorer-16] [INFO] [1797264768.450662275] [explorer]: Right-wall scan control: following -> passing_straight.
+[explorer-16] [INFO] [1797264770.046311494] [explorer]: Right-angle corner observed at (-5.71, -6.08) in map (lidar).
+[explorer-16] [INFO] [1797264770.843307944] [explorer]: Right-angle corner observed at (-1.78, 3.55) in map (lidar).
+[explorer-16] [INFO] [1797264772.242622130] [explorer]: Right-angle corner observed at (-6.77, -3.72) in map (lidar).
+[explorer-16] [INFO] [1797264775.855828114] [explorer]: Right-angle corner observed at (-9.16, -4.77) in map (map).
+[explorer-16] [INFO] [1797264777.046109237] [explorer]: Right-angle corner observed at (-9.28, -5.15) in map (lidar).
+[explorer-16] [INFO] [1797264780.246373681] [explorer]: Right-wall scan control: passing_straight -> aligning_corner.
+[explorer-16] [INFO] [1797264780.247334741] [explorer]: Turning along linked obstacles at 0.95 m; 11 nearby links.
+[explorer-16] [INFO] [1797264781.675990238] [explorer]: Right-angle corner observed at (-8.86, -5.22) in map (map).
+[explorer-16] [INFO] [1797264784.856435512] [explorer]: Right-wall scan control: aligning_corner -> following.
+[marker_detector-15] [INFO] [1797264785.120066887] [marker_detector]: Camera ArUco IDs: [1]; image 1280x960; ID detection alone is not a confirmed map position
+[marker_detector-15] [INFO] [1797264785.333363805] [marker_detector]: Marker ID 1 confirmed and published on the map
+[explorer-16] [INFO] [1797264787.675277557] [explorer]: Right-angle corner observed at (-8.90, -5.20) in map (lidar).
+[marker_detector-15] [INFO] [1797264787.788511427] [marker_detector]: Camera ArUco IDs: []; image 1280x960; ID detection alone is not a confirmed map position
+[marker_detector-15] [INFO] [1797264787.825514930] [marker_detector]: Camera ArUco IDs: [1]; image 1280x960; ID detection alone is not a confirmed map position
+[rviz2-18] [INFO] [1797264788.471956271] [rviz2]: Trying to create a map of size 321 x 495 using 1 swatches
+[explorer-16] [INFO] [1797264788.491756582] [explorer]: Right-angle corner observed at (-8.65, -2.87) in map (map).
+[controller_server-4] [INFO] [1797264788.580562003] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 321 X 495 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264788.904629780] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 321 X 495 at 0.050000 m/pix
+[marker_detector-15] [INFO] [1797264789.152046261] [marker_detector]: Camera ArUco IDs: []; image 1280x960; ID detection alone is not a confirmed map position
+[explorer-16] [INFO] [1797264791.071613841] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[controller_server-4] [INFO] [1797264791.580557104] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 321 X 495 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264791.904600808] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 321 X 495 at 0.050000 m/pix
+[explorer-16] [INFO] [1797264792.275771041] [explorer]: Right-angle corner observed at (-9.36, -5.01) in map (lidar).
+[explorer-16] [INFO] [1797264792.672420742] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264793.875528004] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264794.077266427] [explorer]: Right-angle corner observed at (-9.25, -5.30) in map (lidar).
+[rviz2-18] [INFO] [1797264794.469414778] [rviz2]: Trying to create a map of size 321 x 496 using 1 swatches
+[controller_server-4] [INFO] [1797264794.580547634] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 321 X 496 at 0.050000 m/pix
+[explorer-16] [INFO] [1797264794.872311523] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[planner_server-6] [INFO] [1797264794.904594504] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 321 X 496 at 0.050000 m/pix
+[explorer-16] [INFO] [1797264795.271417463] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264795.891581085] [explorer]: Right-angle corner observed at (-6.60, -4.15) in map (lidar).
+[explorer-16] [INFO] [1797264796.673125490] [explorer]: Right-angle corner observed at (-9.38, -4.89) in map (lidar).
+[explorer-16] [INFO] [1797264796.673896813] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264797.879799366] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264798.674598277] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264799.081066637] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264799.671282399] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264799.874384537] [explorer]: Right-angle corner observed at (1.07, -8.62) in map (lidar).
+[explorer-16] [INFO] [1797264799.875106441] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264801.073205599] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264802.290384297] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264802.874965702] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264803.077067219] [explorer]: Right-angle corner observed at (-6.16, -4.02) in map (map).
+[explorer-16] [INFO] [1797264803.087377843] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264803.878189164] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264805.044846110] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264805.650690718] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264808.715169913] [explorer]: Right-angle corner observed at (-6.41, -6.27) in map (map).
+[async_slam_toolbox_node-2] WARNING: Logging before InitGoogleLogging() is written to STDERR
+[async_slam_toolbox_node-2] W20261215 01:13:30.423445 31061 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 14.  Bounding to maximum number available.
+[controller_server-4] [INFO] [1797264810.580553653] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 321 X 496 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264810.905528662] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 321 X 496 at 0.050000 m/pix
+[explorer-16] [INFO] [1797264815.470413421] [explorer]: Right-angle corner observed at (-9.25, -5.45) in map (lidar).
+[explorer-16] [INFO] [1797264816.052065017] [explorer]: Right-wall scan control: following -> seeking_setback_wall.
+[explorer-16] [INFO] [1797264816.052825824] [explorer]: Right-wall corner A [-17.58   3.98] in odom; looking for a recessed parallel wall.
+[explorer-16] [INFO] [1797264817.680215121] [explorer]: Right-angle corner observed at (-5.01, -6.42) in map (map).
+[explorer-16] [INFO] [1797264821.477913804] [explorer]: Right-wall scan control: seeking_setback_wall -> following.
+[explorer-16] [INFO] [1797264821.479167761] [explorer]: Setback probe ended after 5.4s, 0.67 m: virtual side or incoming heading mismatch.
+[explorer-16] [INFO] [1797264822.078021550] [explorer]: Right-angle corner observed at (-5.11, -6.17) in map (map).
+[explorer-16] [INFO] [1797264823.266170267] [explorer]: Right-angle corner observed at (-6.17, -3.87) in map (lidar).
+[explorer-16] [INFO] [1797264823.267423939] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264823.893289087] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264825.070681874] [explorer]: Right-wall scan control: following -> rounding_corner.
+[explorer-16] [INFO] [1797264827.691470585] [explorer]: Right-wall scan control: rounding_corner -> searching_right_wall.
+[explorer-16] [INFO] [1797264831.084549668] [explorer]: Right-angle corner observed at (1.04, -6.30) in map (lidar).
+[explorer-16] [INFO] [1797264834.672027838] [explorer]: Right-wall scan control: searching_right_wall -> searching_clear_route.
+[explorer-16] [INFO] [1797264834.672751583] [explorer]: Rechecking nearby routes after search_exhausted.
+[explorer-16] [INFO] [1797264835.472396102] [explorer]: Right-angle corner observed at (1.10, -6.15) in map (lidar).
+[explorer-16] [INFO] [1797264835.858569708] [explorer]: Right-angle corner observed at (1.66, -6.73) in map (lidar).
+[explorer-16] [INFO] [1797264844.276457956] [explorer]: Right-angle corner observed at (-6.31, -4.12) in map (lidar).
+[explorer-16] [INFO] [1797264844.860201476] [explorer]: Right-angle corner observed at (1.64, -6.41) in map (lidar).
+[explorer-16] [INFO] [1797264848.477174400] [explorer]: Right-wall scan control: searching_clear_route -> following.
+[explorer-16] [INFO] [1797264848.864905261] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264849.463308610] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264851.689507747] [explorer]: Right-angle corner observed at (-1.98, -3.49) in map (lidar).
+[explorer-16] [INFO] [1797264856.468991114] [explorer]: Right-angle corner observed at (-6.34, -4.26) in map (lidar).
+[explorer-16] [INFO] [1797264856.880492235] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797264857.477778317] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797264865.502913194] [explorer]: Right-angle corner observed at (1.67, -6.54) in map (lidar).
+[explorer-16] [INFO] [1797264867.875403871] [explorer]: Right-angle corner observed at (-6.11, -3.59) in map (lidar).
+[explorer-16] [INFO] [1797264869.274493633] [explorer]: Right-wall scan control: following -> aligning_corner.
+[explorer-16] [INFO] [1797264871.273484603] [explorer]: Right-angle corner observed at (1.52, -6.34) in map (lidar).
+[explorer-16] [INFO] [1797264871.482931409] [explorer]: Right-angle corner observed at (-6.49, -4.36) in map (lidar).
+[explorer-16] [INFO] [1797264873.670650133] [explorer]: Right-wall scan control: aligning_corner -> following.
+[explorer-16] [INFO] [1797264876.274642480] [explorer]: Right-wall scan control: following -> passing_straight.
+[explorer-16] [INFO] [1797264877.051166202] [explorer]: Straight pass: tracking 3.3 cm left of the original lane.
+[explorer-16] [INFO] [1797264877.874865516] [explorer]: Straight pass: tracking 6.7 cm left of the original lane.
+[explorer-16] [INFO] [1797264878.496440000] [explorer]: Straight pass: tracking 10.0 cm left of the original lane.
+[explorer-16] [INFO] [1797264881.066984834] [explorer]: Right-angle corner observed at (-0.34, 1.20) in map (lidar).
+[explorer-16] [INFO] [1797264881.686246086] [explorer]: Right-angle corner observed at (1.24, -5.62) in map (map).
+[explorer-16] [INFO] [1797264885.645845163] [explorer]: Right-wall scan control: passing_straight -> to_tip.
+[explorer-16] [INFO] [1797264885.646842103] [explorer]: Protrusion exit in odom: C [-15.45  -1.89], stop P [-15.09  -1.55].
+[explorer-16] [INFO] [1797264886.244330263] [explorer]: Right-angle corner observed at (1.84, -5.81) in map (lidar).
+[explorer-16] [INFO] [1797264886.446177718] [explorer]: Right-wall scan control: to_tip -> settle_at_tip.
+[explorer-16] [INFO] [1797264887.059042630] [explorer]: Right-wall scan control: settle_at_tip -> aim_at_tip.
+[explorer-16] [INFO] [1797264888.261799555] [explorer]: Right-angle corner observed at (1.76, -5.93) in map (lidar).
+[explorer-16] [INFO] [1797264888.262448630] [explorer]: Right-angle corner observed at (-1.97, -4.29) in map (lidar).
+[explorer-16] [INFO] [1797264889.045112168] [explorer]: Right-angle corner observed at (0.16, 1.24) in map (lidar).
+[explorer-16] [INFO] [1797264889.842682267] [explorer]: Right-angle corner observed at (-6.10, -3.07) in map (lidar).
+[explorer-16] [INFO] [1797264890.641867909] [explorer]: Right-angle corner observed at (-0.64, 3.64) in map (lidar).
+[marker_detector-15] [INFO] [1797264892.215538309] [marker_detector]: Camera ArUco IDs: [817]; image 1280x960; ID detection alone is not a confirmed map position
+[marker_detector-15] [INFO] [1797264892.253173032] [marker_detector]: Camera ArUco IDs: []; image 1280x960; ID detection alone is not a confirmed map position
+[marker_detector-15] [INFO] [1797264892.353668293] [marker_detector]: Camera ArUco IDs: [817]; image 1280x960; ID detection alone is not a confirmed map position
+[marker_detector-15] [INFO] [1797264892.497175818] [marker_detector]: Marker ID 817 confirmed and published on the map
+[marker_detector-15] [INFO] [1797264892.656236955] [marker_detector]: Camera ArUco IDs: []; image 1280x960; ID detection alone is not a confirmed map position
+[marker_detector-15] [INFO] [1797264892.684873088] [marker_detector]: Camera ArUco IDs: [817]; image 1280x960; ID detection alone is not a confirmed map position
+[marker_detector-15] [INFO] [1797264892.818226463] [marker_detector]: Camera ArUco IDs: []; image 1280x960; ID detection alone is not a confirmed map position
+[marker_detector-15] [INFO] [1797264892.888811959] [marker_detector]: Camera ArUco IDs: [817]; image 1280x960; ID detection alone is not a confirmed map position
+[marker_detector-15] [INFO] [1797264893.149479648] [marker_detector]: Camera ArUco IDs: []; image 1280x960; ID detection alone is not a confirmed map position
+[marker_detector-15] [INFO] [1797264893.288416803] [marker_detector]: Camera ArUco IDs: [817]; image 1280x960; ID detection alone is not a confirmed map position
+[explorer-16] [INFO] [1797264893.444144179] [explorer]: Right-angle corner observed at (-2.04, -4.57) in map (lidar).
+[explorer-16] [INFO] [1797264893.642377912] [explorer]: Right-wall scan control: aim_at_tip -> observe_tip.
+[explorer-16] [INFO] [1797264894.444736050] [explorer]: Right-wall scan control: observe_tip -> restore_wall_heading.
+[explorer-16] [INFO] [1797264894.445926805] [explorer]: Protrusion tip confirmed in camera view: 3 frames.
+[marker_detector-15] [INFO] [1797264895.583325932] [marker_detector]: Camera ArUco IDs: []; image 1280x960; ID detection alone is not a confirmed map position
+[explorer-16] [INFO] [1797264900.043839827] [explorer]: Right-angle corner observed at (-1.85, 3.32) in map (lidar).
+[explorer-16] [INFO] [1797264901.843012396] [explorer]: Right-wall scan control: restore_wall_heading -> following.
+[rviz2-18] [INFO] [1797264905.569777272] [rviz2]: Trying to create a map of size 321 x 498 using 1 swatches
+[controller_server-4] [INFO] [1797264905.580538176] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 321 X 498 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264905.904599457] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 321 X 498 at 0.050000 m/pix
+[rviz2-18] [INFO] [1797264906.469076430] [rviz2]: Trying to create a map of size 323 x 498 using 1 swatches
+[controller_server-4] [INFO] [1797264906.580619205] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 323 X 498 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264906.904600441] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 323 X 498 at 0.050000 m/pix
+[rviz2-18] [INFO] [1797264907.469940537] [rviz2]: Trying to create a map of size 324 x 498 using 1 swatches
+[controller_server-4] [INFO] [1797264907.580540193] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 324 X 498 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264907.904581095] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 324 X 498 at 0.050000 m/pix
+[async_slam_toolbox_node-2] W20261215 01:15:11.773541 31061 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 14.  Bounding to maximum number available.
+[async_slam_toolbox_node-2] W20261215 01:15:12.321239 31061 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 14.  Bounding to maximum number available.
+[explorer-16] [INFO] [1797264912.446260068] [explorer]: Right-angle corner observed at (-0.19, 1.15) in map (lidar).
+[controller_server-4] [INFO] [1797264912.580663086] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 324 X 498 at 0.050000 m/pix
+[async_slam_toolbox_node-2] W20261215 01:15:12.833146 31061 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 14.  Bounding to maximum number available.
+[planner_server-6] [INFO] [1797264912.904599862] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 324 X 498 at 0.050000 m/pix
+[async_slam_toolbox_node-2] W20261215 01:15:13.337373 31061 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 14.  Bounding to maximum number available.
+[async_slam_toolbox_node-2] W20261215 01:15:13.875149 31061 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 14.  Bounding to maximum number available.
+[async_slam_toolbox_node-2] W20261215 01:15:14.386451 31061 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 14.  Bounding to maximum number available.
+[async_slam_toolbox_node-2] W20261215 01:15:14.878988 31061 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 14.  Bounding to maximum number available.
+[rviz2-18] [INFO] [1797264915.569058644] [rviz2]: Trying to create a map of size 320 x 496 using 1 swatches
+[controller_server-4] [INFO] [1797264915.580529321] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 320 X 496 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264915.904594130] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 320 X 496 at 0.050000 m/pix
+[explorer-16] [INFO] [1797264922.247299854] [explorer]: Right-angle corner observed at (3.95, 0.95) in map (lidar).
+[rviz2-18] [INFO] [1797264924.568805329] [rviz2]: Trying to create a map of size 321 x 496 using 1 swatches
+[controller_server-4] [INFO] [1797264924.580544842] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 321 X 496 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264924.904600537] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 321 X 496 at 0.050000 m/pix
+[explorer-16] [INFO] [1797264926.688308643] [explorer]: Right-wall lap complete. Queued 3 boxes.
+[explorer-16] [INFO] [1797264927.847443109] [explorer]: After lap: box 1, 2 planned stops.
+[explorer-16] [INFO] [1797264927.847891959] [explorer]: Box route: {"event": "selected_view", "action_token": 0, "box": [-0.4657839093843492, 1.1608349419419852], "faces": [1, 2], "section": null, "missing_full_views": [4]}
+[controller_server-4] [INFO] [1797264927.868605525] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-4] [WARN] [1797264927.868696219] [controller_server]: No goal checker was specified in parameter 'current_goal_checker'. Server will use only plugin loaded general_goal_checker . This warning will appear once.
+[controller_server-4] [WARN] [1797264927.868726488] [controller_server]: No progress checker was specified in parameter 'current_progress_checker'. Server will use only plugin loaded progress_checker . This warning will appear once.
+[controller_server-4] [WARN] [1797264927.929948836] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.3564 Hz.
+[controller_server-4] [WARN] [1797264927.990847189] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4414 Hz.
+[controller_server-4] [WARN] [1797264928.041930992] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5984 Hz.
+[controller_server-4] [WARN] [1797264928.143236238] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8791 Hz.
+[controller_server-4] [WARN] [1797264928.334486825] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9744 Hz.
+[controller_server-4] [WARN] [1797264928.385194072] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7432 Hz.
+[controller_server-4] [WARN] [1797264928.436370611] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5670 Hz.
+[controller_server-4] [WARN] [1797264928.487138990] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7214 Hz.
+[controller_server-4] [WARN] [1797264928.588469908] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8755 Hz.
+[controller_server-4] [WARN] [1797264928.689325331] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7191 Hz.
+[controller_server-4] [WARN] [1797264928.840148149] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7261 Hz.
+[controller_server-4] [WARN] [1797264928.941406007] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8810 Hz.
+[controller_server-4] [WARN] [1797264929.242336747] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6836 Hz.
+[controller_server-4] [WARN] [1797264929.343573265] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8847 Hz.
+[controller_server-4] [WARN] [1797264929.436299019] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.7924 Hz.
+[controller_server-4] [WARN] [1797264929.487558359] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5426 Hz.
+[controller_server-4] [WARN] [1797264929.558537586] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 14.1034 Hz.
+[controller_server-4] [WARN] [1797264929.639562913] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3512 Hz.
+[controller_server-4] [WARN] [1797264929.731694445] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.8617 Hz.
+[controller_server-4] [WARN] [1797264929.782513292] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7012 Hz.
+[controller_server-4] [WARN] [1797264929.843811674] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.3325 Hz.
+[controller_server-4] [WARN] [1797264929.934981066] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9740 Hz.
+[controller_server-4] [WARN] [1797264929.985751969] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7246 Hz.
+[controller_server-4] [WARN] [1797264930.036940425] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5512 Hz.
+[controller_server-4] [WARN] [1797264930.087875335] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6589 Hz.
+[controller_server-4] [WARN] [1797264930.198914285] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4293 Hz.
+[controller_server-4] [WARN] [1797264930.340156866] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9779 Hz.
+[controller_server-4] [WARN] [1797264930.390937169] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7325 Hz.
+[controller_server-4] [WARN] [1797264930.492676356] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8347 Hz.
+[controller_server-4] [WARN] [1797264930.543359144] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7549 Hz.
+[controller_server-4] [WARN] [1797264930.604169539] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4562 Hz.
+[controller_server-4] [WARN] [1797264930.676200745] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 13.8987 Hz.
+[controller_server-4] [WARN] [1797264930.737075999] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4428 Hz.
+[controller_server-4] [WARN] [1797264930.848046307] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4368 Hz.
+[controller_server-4] [WARN] [1797264930.939221948] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9752 Hz.
+[controller_server-4] [WARN] [1797264931.040589589] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8746 Hz.
+[controller_server-4] [WARN] [1797264931.191348869] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7587 Hz.
+[controller_server-4] [WARN] [1797264931.293156081] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8285 Hz.
+[controller_server-4] [WARN] [1797264931.384347151] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9723 Hz.
+[controller_server-4] [WARN] [1797264931.445157886] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4609 Hz.
+[controller_server-4] [WARN] [1797264931.536683646] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9348 Hz.
+[controller_server-4] [WARN] [1797264931.597566786] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4440 Hz.
+[controller_server-4] [WARN] [1797264931.689536146] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.8806 Hz.
+[controller_server-4] [WARN] [1797264931.791198584] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8442 Hz.
+[controller_server-4] [WARN] [1797264931.892061490] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7162 Hz.
+[controller_server-4] [WARN] [1797264931.942805759] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7305 Hz.
+[controller_server-4] [WARN] [1797264931.993594335] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7141 Hz.
+[controller_server-4] [WARN] [1797264932.085271907] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9154 Hz.
+[controller_server-4] [WARN] [1797264932.136086231] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7068 Hz.
+[controller_server-4] [WARN] [1797264932.186912107] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7073 Hz.
+[controller_server-4] [WARN] [1797264932.337798144] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7065 Hz.
+[controller_server-4] [WARN] [1797264932.438677872] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7099 Hz.
+[controller_server-4] [WARN] [1797264932.499559982] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4421 Hz.
+[controller_server-4] [WARN] [1797264932.580618738] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3472 Hz.
+[controller_server-4] [WARN] [1797264932.632439998] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.3251 Hz.
+[controller_server-4] [WARN] [1797264932.683194413] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7277 Hz.
+[controller_server-4] [WARN] [1797264932.733928474] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7366 Hz.
+[controller_server-4] [WARN] [1797264932.784731853] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7065 Hz.
+[controller_server-4] [WARN] [1797264932.835855110] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5869 Hz.
+[controller_server-4] [WARN] [1797264932.887146424] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5216 Hz.
+[controller_server-4] [WARN] [1797264932.988540805] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8686 Hz.
+[controller_server-4] [WARN] [1797264933.050216416] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.2302 Hz.
+[controller_server-4] [WARN] [1797264933.131292519] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3453 Hz.
+[controller_server-4] [WARN] [1797264933.182774854] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.4485 Hz.
+[controller_server-4] [WARN] [1797264933.244034822] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.3384 Hz.
+[controller_server-4] [WARN] [1797264933.345357804] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8767 Hz.
+[controller_server-4] [WARN] [1797264933.426602405] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3184 Hz.
+[controller_server-4] [WARN] [1797264933.478609420] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.2599 Hz.
+[controller_server-4] [WARN] [1797264933.539453517] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4571 Hz.
+[controller_server-4] [WARN] [1797264933.590236891] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7163 Hz.
+[controller_server-4] [WARN] [1797264933.641952517] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.3530 Hz.
+[controller_server-4] [WARN] [1797264933.783359747] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9539 Hz.
+[controller_server-4] [WARN] [1797264933.834468719] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6007 Hz.
+[controller_server-4] [WARN] [1797264933.886980831] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.0721 Hz.
+[controller_server-4] [WARN] [1797264933.987919671] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6882 Hz.
+[controller_server-4] [WARN] [1797264934.039203154] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5291 Hz.
+[controller_server-4] [WARN] [1797264934.090121879] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6635 Hz.
+[controller_server-4] [WARN] [1797264934.341048585] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6956 Hz.
+[controller_server-4] [WARN] [1797264934.492045116] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6647 Hz.
+[controller_server-4] [WARN] [1797264934.583272083] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9734 Hz.
+[controller_server-4] [WARN] [1797264934.634955868] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.3722 Hz.
+[controller_server-4] [WARN] [1797264934.687419180] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.0887 Hz.
+[controller_server-4] [WARN] [1797264934.738221032] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7091 Hz.
+[controller_server-4] [WARN] [1797264934.789023147] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7108 Hz.
+[controller_server-4] [WARN] [1797264934.840162682] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5798 Hz.
+[controller_server-4] [WARN] [1797264934.891009494] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6919 Hz.
+[controller_server-4] [WARN] [1797264935.091894832] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7113 Hz.
+[controller_server-4] [WARN] [1797264935.292697347] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7383 Hz.
+[controller_server-4] [WARN] [1797264935.393881234] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8886 Hz.
+[controller_server-4] [WARN] [1797264935.535164343] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9745 Hz.
+[controller_server-4] [WARN] [1797264935.586246469] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6334 Hz.
+[controller_server-4] [WARN] [1797264935.637851661] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.4077 Hz.
+[controller_server-4] [WARN] [1797264935.689301861] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.4615 Hz.
+[controller_server-4] [WARN] [1797264935.800358549] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4171 Hz.
+[controller_server-4] [WARN] [1797264935.931650387] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3251 Hz.
+[controller_server-4] [WARN] [1797264935.982565676] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6671 Hz.
+[controller_server-4] [WARN] [1797264936.033691870] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5828 Hz.
+[controller_server-4] [WARN] [1797264936.094599492] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4368 Hz.
+[explorer-16] [INFO] [1797264936.254426974] [explorer]: Initial path heading aligned; checking translation progress.
+[controller_server-4] [WARN] [1797264936.335894770] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9681 Hz.
+[controller_server-4] [WARN] [1797264936.386801752] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6766 Hz.
+[controller_server-4] [WARN] [1797264936.437998513] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5609 Hz.
+[controller_server-4] [WARN] [1797264936.488826937] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7032 Hz.
+[controller_server-4] [WARN] [1797264936.580188264] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9557 Hz.
+[controller_server-4] [WARN] [1797264936.631072018] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6811 Hz.
+[controller_server-4] [WARN] [1797264936.682825724] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.3471 Hz.
+[controller_server-4] [WARN] [1797264936.733624659] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7121 Hz.
+[controller_server-4] [WARN] [1797264936.786161800] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.0588 Hz.
+[controller_server-4] [WARN] [1797264936.837373487] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5537 Hz.
+[controller_server-4] [WARN] [1797264936.888204501] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7002 Hz.
+[controller_server-4] [WARN] [1797264936.938971937] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7270 Hz.
+[controller_server-4] [WARN] [1797264937.037799427] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.1262 Hz.
+[rviz2-18] [INFO] [1797264950.571471548] [rviz2]: Trying to create a map of size 322 x 496 using 1 swatches
+[controller_server-4] [INFO] [1797264950.580534775] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 322 X 496 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797264950.904595131] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 322 X 496 at 0.050000 m/pix
+[explorer-16] [WARN] [1797264960.656291369] [explorer]: No odom translation progress; cancelling the goal and replanning.
+[controller_server-4] [INFO] [1797264960.687972324] [controller_server]: Cancellation was successful. Stopping the robot.
+[controller_server-4] [INFO] [1797264960.688080561] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[explorer-16] [WARN] [1797264960.689421093] [explorer]: navigate failed: status=5, error_code=0, error_msg=
+[controller_server-4] [INFO] [1797264960.693259834] [controller_server]: Optimizer reset
+[explorer-16] [INFO] [1797264961.083813342] [explorer]: Box route: {"event": "selected_view", "action_token": 1, "box": [-0.4657839093843492, 1.1608349419419852], "faces": [1, 2], "section": null, "missing_full_views": [4]}
+[controller_server-4] [INFO] [1797264961.099713695] [controller_server]: Received a goal, begin computing control effort.
+[explorer-16] [INFO] [1797264961.241204700] [explorer]: Box route: {"event": "handoff_to_camera_alignment", "action_token": 2, "base_xy": [-0.1639988764335139, 0.13413016215822543]}
+[controller_server-4] [INFO] [1797264961.249898960] [controller_server]: Cancellation was successful. Stopping the robot.
+[controller_server-4] [INFO] [1797264961.250010259] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[controller_server-4] [INFO] [1797264961.254533722] [controller_server]: Optimizer reset
+[explorer-16] [INFO] [1797264971.651407057] [explorer]: Box route: {"event": "selected_view", "action_token": 2, "box": [-0.4657839093843492, 1.1608349419419852], "faces": [2, 3], "section": null, "missing_full_views": [4]}
+[controller_server-4] [INFO] [1797264971.671077663] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-4] [WARN] [1797264971.732097592] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4236 Hz.
+[controller_server-4] [WARN] [1797264971.782898577] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7114 Hz.
+[controller_server-4] [WARN] [1797264971.834039268] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5807 Hz.
+[controller_server-4] [WARN] [1797264971.886469264] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.0965 Hz.
+[controller_server-4] [WARN] [1797264971.937247134] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7229 Hz.
+[controller_server-4] [WARN] [1797264971.988302848] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6114 Hz.
+[controller_server-4] [WARN] [1797264972.039451007] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5731 Hz.
+[controller_server-4] [WARN] [1797264972.092806169] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 18.7654 Hz.
+[controller_server-4] [WARN] [1797264972.184148520] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9552 Hz.
+[controller_server-4] [WARN] [1797264972.235453751] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5202 Hz.
+[controller_server-4] [WARN] [1797264972.296427267] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4188 Hz.
+[controller_server-4] [WARN] [1797264972.438582867] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.8717 Hz.
+[controller_server-4] [WARN] [1797264972.499877562] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.3325 Hz.
+[controller_server-4] [WARN] [1797264972.580881834] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3548 Hz.
+[controller_server-4] [WARN] [1797264972.632832236] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.2747 Hz.
+[controller_server-4] [WARN] [1797264972.683887278] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6244 Hz.
+[controller_server-4] [WARN] [1797264972.745063833] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.3769 Hz.
+[controller_server-4] [WARN] [1797264972.838968404] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.6615 Hz.
+[controller_server-4] [WARN] [1797264972.890309248] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5068 Hz.
+[controller_server-4] [WARN] [1797264972.941061542] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7324 Hz.
+[controller_server-4] [WARN] [1797264973.042362611] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8779 Hz.
+[controller_server-4] [WARN] [1797264973.193192771] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7251 Hz.
+[controller_server-4] [WARN] [1797264973.294039000] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7239 Hz.
+[controller_server-4] [WARN] [1797264973.385220220] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9753 Hz.
+[controller_server-4] [WARN] [1797264973.446565163] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.3241 Hz.
+[controller_server-4] [WARN] [1797264973.537660300] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9853 Hz.
+[controller_server-4] [WARN] [1797264973.588357702] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7444 Hz.
+[controller_server-4] [WARN] [1797264973.689301952] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6737 Hz.
+[controller_server-4] [WARN] [1797264973.740032989] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7378 Hz.
+[controller_server-4] [WARN] [1797264973.831300551] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9646 Hz.
+[explorer-16] [INFO] [1797264973.851336518] [explorer]: Initial path heading aligned; checking translation progress.
+[controller_server-4] [WARN] [1797264973.882438082] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5990 Hz.
+[controller_server-4] [WARN] [1797264973.933378456] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6560 Hz.
+[controller_server-4] [WARN] [1797264973.994252058] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4447 Hz.
+[controller_server-4] [WARN] [1797264974.086142746] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.8887 Hz.
+[controller_server-4] [WARN] [1797264974.187430694] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8794 Hz.
+[controller_server-4] [WARN] [1797264974.238601017] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5686 Hz.
+[controller_server-4] [WARN] [1797264974.289576672] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6512 Hz.
+[controller_server-4] [WARN] [1797264974.390444097] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7151 Hz.
+[controller_server-4] [WARN] [1797264974.447986950] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 17.3939 Hz.
+[explorer-16] [INFO] [1797264982.464919375] [explorer]: Box route: {"event": "handoff_to_camera_alignment", "action_token": 3, "base_xy": [0.49881380990578794, 1.605191765959383]}
+[controller_server-4] [INFO] [1797264982.498161817] [controller_server]: Cancellation was successful. Stopping the robot.
+[controller_server-4] [INFO] [1797264982.498257231] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[controller_server-4] [INFO] [1797264982.502753007] [controller_server]: Optimizer reset
+[explorer-16] [INFO] [1797264989.469533432] [explorer]: Box route: {"event": "selected_view", "action_token": 3, "box": [-0.4657839093843492, 1.1608349419419852], "faces": [4], "section": 2, "missing_full_views": [4]}
+[controller_server-4] [INFO] [1797264989.488929984] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-4] [WARN] [1797264989.539808564] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7057 Hz.
+[controller_server-4] [WARN] [1797264989.690727460] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6990 Hz.
+[controller_server-4] [WARN] [1797264989.751624341] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4437 Hz.
+[controller_server-4] [WARN] [1797264989.842785984] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9785 Hz.
+[controller_server-4] [WARN] [1797264989.893900382] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5909 Hz.
+[controller_server-4] [WARN] [1797264990.095106369] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5897 Hz.
+[controller_server-4] [WARN] [1797264990.186299931] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9739 Hz.
+[controller_server-4] [WARN] [1797264990.237363007] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6082 Hz.
+[controller_server-4] [WARN] [1797264990.338211187] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7212 Hz.
+[controller_server-4] [WARN] [1797264990.389012590] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7044 Hz.
+[controller_server-4] [WARN] [1797264990.440320088] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5165 Hz.
+[controller_server-4] [WARN] [1797264990.491188064] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6879 Hz.
+[controller_server-4] [WARN] [1797264990.592602362] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8677 Hz.
+[controller_server-4] [WARN] [1797264990.743463439] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7162 Hz.
+[controller_server-4] [WARN] [1797264990.794267238] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7024 Hz.
+[controller_server-4] [WARN] [1797264990.985478252] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9804 Hz.
+[controller_server-4] [WARN] [1797264991.036525769] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6172 Hz.
+[controller_server-4] [WARN] [1797264991.097494620] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4484 Hz.
+[controller_server-4] [WARN] [1797264991.188967027] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9401 Hz.
+[controller_server-4] [WARN] [1797264991.240189381] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5512 Hz.
+[controller_server-4] [WARN] [1797264991.290988409] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7124 Hz.
+[controller_server-4] [WARN] [1797264991.382348423] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9636 Hz.
+[controller_server-4] [WARN] [1797264991.444184391] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.1905 Hz.
+[controller_server-4] [WARN] [1797264991.796833623] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.7561 Hz.
+[controller_server-4] [WARN] [1797264991.938548615] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9224 Hz.
+[controller_server-4] [WARN] [1797264991.990253109] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.3735 Hz.
+[controller_server-4] [WARN] [1797264992.041316456] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6028 Hz.
+[controller_server-4] [WARN] [1797264992.182942073] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9360 Hz.
+[controller_server-4] [WARN] [1797264992.234070988] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5791 Hz.
+[controller_server-4] [WARN] [1797264992.284831664] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7255 Hz.
+[controller_server-4] [WARN] [1797264992.335837991] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6316 Hz.
+[controller_server-4] [WARN] [1797264992.386559640] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7427 Hz.
+[controller_server-4] [WARN] [1797264992.437686462] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5784 Hz.
+[controller_server-4] [WARN] [1797264992.589192924] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8661 Hz.
+[controller_server-4] [WARN] [1797264992.681230008] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.8757 Hz.
+[controller_server-4] [WARN] [1797264992.732100864] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6840 Hz.
+[controller_server-4] [WARN] [1797264992.782945336] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7013 Hz.
+[controller_server-4] [WARN] [1797264992.844096822] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.3693 Hz.
+[controller_server-4] [WARN] [1797264992.985379122] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9696 Hz.
+[controller_server-4] [WARN] [1797264993.036464989] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5978 Hz.
+[controller_server-4] [WARN] [1797264993.137230852] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7492 Hz.
+[controller_server-4] [WARN] [1797264993.188058339] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6911 Hz.
+[controller_server-4] [WARN] [1797264993.389505024] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8718 Hz.
+[controller_server-4] [WARN] [1797264993.490363169] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7161 Hz.
+[explorer-16] [INFO] [1797264993.651078989] [explorer]: Initial path heading aligned; checking translation progress.
+[controller_server-4] [WARN] [1797264993.691284332] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6913 Hz.
+[controller_server-4] [WARN] [1797264993.792598707] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8772 Hz.
+[controller_server-4] [WARN] [1797264994.183932254] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9701 Hz.
+[controller_server-4] [WARN] [1797264994.240997085] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 17.5426 Hz.
+[explorer-16] [INFO] [1797265004.062377857] [explorer]: Box route: {"event": "handoff_to_camera_alignment", "action_token": 4, "base_xy": [-0.6826199681285733, 2.530947981470799]}
+[controller_server-4] [INFO] [1797265004.091173011] [controller_server]: Cancellation was successful. Stopping the robot.
+[controller_server-4] [INFO] [1797265004.091279883] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[controller_server-4] [INFO] [1797265004.093973634] [controller_server]: Optimizer reset
+[explorer-16] [INFO] [1797265010.268436695] [explorer]: Observing box faces [4] at current pose.
+[explorer-16] [INFO] [1797265012.463398373] [explorer]: After lap: box 2, 2 planned stops.
+[explorer-16] [INFO] [1797265012.464061057] [explorer]: Box route: {"event": "selected_view", "action_token": 4, "box": [-1.5907839261481556, 3.5608342147653076], "faces": [1, 2], "section": null, "missing_full_views": []}
+[controller_server-4] [INFO] [1797265012.483006348] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-4] [WARN] [1797265012.533884511] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6998 Hz.
+[controller_server-4] [WARN] [1797265012.597576207] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.7174 Hz.
+[controller_server-4] [WARN] [1797265012.649394444] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.3243 Hz.
+[controller_server-4] [WARN] [1797265012.740592866] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9732 Hz.
+[controller_server-4] [WARN] [1797265012.791416390] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7041 Hz.
+[controller_server-4] [WARN] [1797265012.982764414] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9647 Hz.
+[controller_server-4] [WARN] [1797265013.044417460] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.2378 Hz.
+[controller_server-4] [WARN] [1797265013.395885877] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8752 Hz.
+[controller_server-4] [WARN] [1797265013.488158846] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.8449 Hz.
+[controller_server-4] [WARN] [1797265013.639030648] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7160 Hz.
+[controller_server-4] [WARN] [1797265013.689791676] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7246 Hz.
+[controller_server-4] [WARN] [1797265013.790975456] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8891 Hz.
+[controller_server-4] [WARN] [1797265014.182345343] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9627 Hz.
+[controller_server-4] [WARN] [1797265014.233376403] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6211 Hz.
+[controller_server-4] [WARN] [1797265014.284167549] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7171 Hz.
+[controller_server-4] [WARN] [1797265014.334970051] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7105 Hz.
+[controller_server-4] [WARN] [1797265014.385779447] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7283 Hz.
+[controller_server-4] [WARN] [1797265014.546840287] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4229 Hz.
+[controller_server-4] [WARN] [1797265014.638034660] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9749 Hz.
+[controller_server-4] [WARN] [1797265014.838931311] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6998 Hz.
+[controller_server-4] [WARN] [1797265014.889742944] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7048 Hz.
+[controller_server-4] [WARN] [1797265014.991072772] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8772 Hz.
+[controller_server-4] [WARN] [1797265015.382412641] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9640 Hz.
+[controller_server-4] [WARN] [1797265015.443730907] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.3275 Hz.
+[controller_server-4] [ERROR] [1797265015.795065400] [transformPoseInTargetFrame]: Extrapolation Error looking up target frame: Lookup would require extrapolation into the future.  Requested time 1797265015.693992 but the latest data is at time 1797265015.686372, when looking up transform from frame [map] to frame [base_link]
+[controller_server-4] 
+[controller_server-4] [WARN] [1797265015.802456699] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.2133 Hz.
+[explorer-16] [INFO] [1797265017.481863240] [explorer]: Initial path heading aligned; checking translation progress.
+[explorer-16] [INFO] [1797265018.662998516] [explorer]: Box route: {"event": "handoff_to_camera_alignment", "action_token": 5, "base_xy": [-0.4990752320709678, 2.6638287353293113]}
+[controller_server-4] [INFO] [1797265018.702585188] [controller_server]: Cancellation was successful. Stopping the robot.
+[controller_server-4] [INFO] [1797265018.702645118] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[controller_server-4] [INFO] [1797265018.704934113] [controller_server]: Optimizer reset
+[explorer-16] [INFO] [1797265028.447194535] [explorer]: Box route: {"event": "selected_view", "action_token": 5, "box": [-1.5907839261481556, 3.5608342147653076], "faces": [1], "section": null, "missing_full_views": []}
+[controller_server-4] [INFO] [1797265028.460191875] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-4] [WARN] [1797265028.541296163] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3503 Hz.
+[controller_server-4] [WARN] [1797265028.642687152] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8693 Hz.
+[controller_server-4] [WARN] [1797265028.694090483] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.4768 Hz.
+[controller_server-4] [WARN] [1797265028.985502388] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9570 Hz.
+[controller_server-4] [WARN] [1797265029.036647589] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5757 Hz.
+[controller_server-4] [WARN] [1797265029.087546771] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6717 Hz.
+[controller_server-4] [WARN] [1797265029.138348979] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7146 Hz.
+[controller_server-4] [WARN] [1797265029.389777173] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8746 Hz.
+[controller_server-4] [WARN] [1797265029.791445323] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8523 Hz.
+[controller_server-4] [WARN] [1797265029.882990193] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9332 Hz.
+[controller_server-4] [WARN] [1797265029.933679188] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7489 Hz.
+[controller_server-4] [WARN] [1797265029.994565693] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4369 Hz.
+[controller_server-4] [WARN] [1797265030.186854114] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.8527 Hz.
+[controller_server-4] [WARN] [1797265030.237982885] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5839 Hz.
+[explorer-16] [INFO] [1797265030.459296857] [explorer]: Initial path heading aligned; checking translation progress.
+[controller_server-4] [WARN] [1797265030.488858976] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7104 Hz.
+[controller_server-4] [WARN] [1797265030.590169356] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8771 Hz.
+[controller_server-4] [WARN] [1797265030.691902005] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8358 Hz.
+[controller_server-4] [WARN] [1797265030.792750518] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7228 Hz.
+[controller_server-4] [WARN] [1797265030.893577693] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7305 Hz.
+[controller_server-4] [WARN] [1797265030.986653449] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.7505 Hz.
+[controller_server-4] [WARN] [1797265031.043576632] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 17.5896 Hz.
+[rviz2-18] [INFO] [1797265036.568655013] [rviz2]: Trying to create a map of size 325 x 496 using 1 swatches
+[controller_server-4] [INFO] [1797265036.580559265] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 325 X 496 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797265036.904591108] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 325 X 496 at 0.050000 m/pix
+[async_slam_toolbox_node-2] W20261215 01:17:17.593812 31061 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 14.  Bounding to maximum number available.
+[controller_server-4] [INFO] [1797265038.580552533] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 325 X 496 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797265038.904592395] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 325 X 496 at 0.050000 m/pix
+[async_slam_toolbox_node-2] W20261215 01:17:19.144326 31061 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 14.  Bounding to maximum number available.
+[async_slam_toolbox_node-2] W20261215 01:17:19.640267 31061 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 14.  Bounding to maximum number available.
+[explorer-16] [INFO] [1797265040.065468311] [explorer]: Box route: {"event": "handoff_to_camera_alignment", "action_token": 6, "base_xy": [-2.009414850197284, 2.724609844355592]}
+[controller_server-4] [INFO] [1797265040.093716615] [controller_server]: Cancellation was successful. Stopping the robot.
+[controller_server-4] [INFO] [1797265040.093810740] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[controller_server-4] [INFO] [1797265040.097156350] [controller_server]: Optimizer reset
+[explorer-16] [INFO] [1797265050.047410365] [explorer]: Box route: {"event": "selected_view", "action_token": 6, "box": [-1.5907839261481556, 3.5608342147653076], "faces": [1], "section": null, "missing_full_views": []}
+[controller_server-4] [INFO] [1797265050.066376173] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-4] [WARN] [1797265050.137497216] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 14.0860 Hz.
+[controller_server-4] [WARN] [1797265050.198416194] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4329 Hz.
+[controller_server-4] [WARN] [1797265050.300223375] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8288 Hz.
+[controller_server-4] [WARN] [1797265050.381393820] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3303 Hz.
+[controller_server-4] [WARN] [1797265050.432663621] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5316 Hz.
+[controller_server-4] [WARN] [1797265050.484453804] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.3340 Hz.
+[controller_server-4] [WARN] [1797265050.555355160] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 14.1155 Hz.
+[controller_server-4] [WARN] [1797265050.636359365] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3543 Hz.
+[controller_server-4] [WARN] [1797265050.689035230] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.0065 Hz.
+[controller_server-4] [WARN] [1797265050.889975097] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6911 Hz.
+[controller_server-4] [WARN] [1797265050.940739923] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7295 Hz.
+[controller_server-4] [WARN] [1797265051.031848921] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9837 Hz.
+[controller_server-4] [WARN] [1797265051.083137915] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5144 Hz.
+[controller_server-4] [WARN] [1797265051.133879152] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7374 Hz.
+[controller_server-4] [WARN] [1797265051.184741393] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6841 Hz.
+[controller_server-4] [WARN] [1797265051.236083074] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5078 Hz.
+[controller_server-4] [WARN] [1797265051.286855526] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7275 Hz.
+[controller_server-4] [WARN] [1797265051.337558050] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7470 Hz.
+[controller_server-4] [WARN] [1797265051.388934945] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.4887 Hz.
+[controller_server-4] [WARN] [1797265051.480403042] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9404 Hz.
+[controller_server-4] [WARN] [1797265051.531157070] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7241 Hz.
+[controller_server-4] [WARN] [1797265051.592055283] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4415 Hz.
+[controller_server-4] [WARN] [1797265051.692856910] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7343 Hz.
+[controller_server-4] [WARN] [1797265051.784048039] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9738 Hz.
+[controller_server-4] [WARN] [1797265051.886485599] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.7682 Hz.
+[controller_server-4] [WARN] [1797265051.987565336] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6316 Hz.
+[controller_server-4] [WARN] [1797265052.088463223] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7020 Hz.
+[controller_server-4] [WARN] [1797265052.139273301] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7084 Hz.
+[controller_server-4] [WARN] [1797265052.190251923] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6414 Hz.
+[controller_server-4] [WARN] [1797265052.282359891] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.8644 Hz.
+[controller_server-4] [WARN] [1797265052.343294778] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4333 Hz.
+[controller_server-4] [WARN] [1797265052.584664658] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9629 Hz.
+[controller_server-4] [ERROR] [1797265052.687058970] [transformPoseInTargetFrame]: Extrapolation Error looking up target frame: Lookup would require extrapolation into the future.  Requested time 1797265052.585749 but the latest data is at time 1797265052.583466, when looking up transform from frame [map] to frame [base_link]
+[controller_server-4] 
+[controller_server-4] [WARN] [1797265052.694053736] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.1495 Hz.
+[explorer-16] [INFO] [1797265054.456720875] [explorer]: Box route: {"event": "braking_stop", "action_token": 7, "source": "occupied_map+lidar_return", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.938, 2.793], "braking_horizon_m": 0.6, "base_xy": [-1.938, 2.793]}
+[controller_server-4] [INFO] [1797265054.494218405] [controller_server]: Cancellation was successful. Stopping the robot.
+[controller_server-4] [INFO] [1797265054.494349671] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[explorer-16] [WARN] [1797265054.496032110] [explorer]: navigate failed: status=5, error_code=0, error_msg=
+[controller_server-4] [INFO] [1797265054.498156667] [controller_server]: Optimizer reset
+[explorer-16] [INFO] [1797265054.844746399] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": null}
+[explorer-16] [INFO] [1797265055.246056954] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": null}
+[explorer-16] [INFO] [1797265055.650668220] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265056.072532954] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265056.448253506] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265056.843648542] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265057.246396473] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265058.047503526] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265058.443173522] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265058.847775893] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [WARN] [1797265059.054141819] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[explorer-16] [INFO] [1797265059.441046075] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[explorer-16] [INFO] [1797265061.645630622] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265062.044441433] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265062.446178686] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265062.848308542] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [WARN] [1797265063.044445395] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[explorer-16] [INFO] [1797265063.442588108] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[explorer-16] [INFO] [1797265065.843672384] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265066.246112641] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265066.668536653] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265067.047154522] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [WARN] [1797265067.249786708] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[explorer-16] [INFO] [1797265067.647810631] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[explorer-16] [INFO] [1797265069.849682377] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265070.245594312] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265070.644535575] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265071.084944915] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [WARN] [1797265071.247006754] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[explorer-16] [INFO] [1797265071.639950618] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[explorer-16] [INFO] [1797265073.846001553] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265074.243742226] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265074.646196452] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265075.047188894] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [WARN] [1797265075.264613220] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[explorer-16] [INFO] [1797265075.642102226] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[explorer-16] [INFO] [1797265078.043320052] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265078.446349391] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265078.843620479] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265079.243879840] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [WARN] [1797265079.471384177] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[explorer-16] [INFO] [1797265079.841654851] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[explorer-16] [INFO] [1797265082.244598726] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265082.669531532] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265083.043342314] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265083.446622958] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [WARN] [1797265083.650203285] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[explorer-16] [INFO] [1797265084.040119867] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[explorer-16] [INFO] [1797265086.245416768] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265086.647012610] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265087.047042417] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265087.447316119] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [WARN] [1797265087.646411614] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[explorer-16] [INFO] [1797265088.040922436] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[explorer-16] [INFO] [1797265090.474543284] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265090.847223228] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265091.249886327] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265091.643850914] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [WARN] [1797265091.843438875] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[explorer-16] [INFO] [1797265092.250823726] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[explorer-16] [INFO] [1797265094.649302115] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265095.046171964] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265095.448491755] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265095.843885405] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [WARN] [1797265096.045250348] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[explorer-16] [INFO] [1797265096.441349294] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[explorer-16] [INFO] [1797265098.874732661] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265099.243760258] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265099.643773195] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265100.051206348] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [WARN] [1797265100.245236925] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[explorer-16] [INFO] [1797265100.641398653] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[explorer-16] [INFO] [1797265102.847569331] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265103.290348860] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265103.649268531] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265104.043805188] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [WARN] [1797265104.247274113] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[explorer-16] [INFO] [1797265104.642321720] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[explorer-16] [INFO] [1797265106.845698530] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265107.271806404] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265107.648297765] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265108.047889213] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [WARN] [1797265108.256155321] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[explorer-16] [INFO] [1797265108.641301294] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[explorer-16] [INFO] [1797265111.049449296] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265111.463087708] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265111.847265394] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265112.244284696] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [WARN] [1797265112.444411658] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[explorer-16] [INFO] [1797265112.841440023] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[explorer-16] [INFO] [1797265115.044851796] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265115.445156012] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265115.884669444] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265116.244461367] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [WARN] [1797265116.447349584] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[explorer-16] [INFO] [1797265116.840036345] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[explorer-16] [INFO] [1797265119.044876478] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map+lidar_return", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265119.474757159] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265119.841926235] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265120.242439823] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [WARN] [1797265120.445679477] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[explorer-16] [INFO] [1797265120.841023657] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[explorer-16] [INFO] [1797265123.244263326] [explorer]: Box route: {"event": "no_view_plan", "action_token": 7, "box": [-1.5907839261481556, 3.5608342147653076], "reason": "start_clearance", "block": {"source": "occupied_map", "ahead_m": 0.0, "obstacle_xy": [-1.94, 3.149], "route_xy": [-1.948, 2.807]}}
+[explorer-16] [INFO] [1797265123.646962085] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265124.046444985] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[explorer-16] [INFO] [1797265124.447716779] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 7, "source": "no_connected_route", "ahead_m": null}
+[planner_server-6] [INFO] [1797265124.486009194] [global_costmap.global_costmap]: Message Filter dropping message: frame 'rplidar_link' at time 1797265124.181 for reason 'the timestamp on the message is earlier than all the data in the transform cache'
+[explorer-16] [WARN] [1797265124.644828077] [explorer]: Confirmed box marker, but could not reach the 2 m approach radius.
+[explorer-16] [INFO] [1797265125.041398318] [explorer]: Wall lap complete. Retrying 2 pending boxes after replanning interval.
+[explorer-16] [INFO] [1797265127.325577621] [explorer]: Mission finished: operator_stop; output /home/os_hw/tb4-runs/20261215-010837-901986
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[planner_server-6] [INFO] [1797265127.416550022] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[planner_server-6] [INFO] [1797265127.416656747] [planner_server]: Running Nav2 LifecycleNode rcl preshutdown (planner_server)
+[planner_server-6] [INFO] [1797265127.416765092] [planner_server]: Deactivating
+[planner_server-6] [INFO] [1797265127.416794019] [global_costmap.global_costmap]: Deactivating
+[velocity_smoother-11] [INFO] [1797265127.416538627] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[velocity_smoother-11] [INFO] [1797265127.416670250] [velocity_smoother]: Running Nav2 LifecycleNode rcl preshutdown (velocity_smoother)
+[velocity_smoother-11] [INFO] [1797265127.416780518] [velocity_smoother]: Deactivating
+[velocity_smoother-11] [INFO] [1797265127.416822410] [velocity_smoother]: Destroying bond (velocity_smoother) to lifecycle manager.
+[smoother_server-5] [INFO] [1797265127.416562602] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[smoother_server-5] [INFO] [1797265127.416657345] [smoother_server]: Running Nav2 LifecycleNode rcl preshutdown (smoother_server)
+[smoother_server-5] [INFO] [1797265127.416767667] [smoother_server]: Deactivating
+[smoother_server-5] [INFO] [1797265127.416805597] [smoother_server]: Destroying bond (smoother_server) to lifecycle manager.
+[controller_server-4] [INFO] [1797265127.416584530] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[controller_server-4] [INFO] [1797265127.416654698] [controller_server]: Running Nav2 LifecycleNode rcl preshutdown (controller_server)
+[controller_server-4] [INFO] [1797265127.416767505] [controller_server]: Deactivating
+[controller_server-4] [INFO] [1797265127.416808441] [controller_server]: Deactivating controller: FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[controller_server-4] [INFO] [1797265127.416846763] [MPPIController]: Deactivated MPPI Controller: FollowPath
+[controller_server-4] [INFO] [1797265127.416875524] [local_costmap.local_costmap]: Deactivating
+[collision_monitor-12] [INFO] [1797265127.416680713] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[collision_monitor-12] [INFO] [1797265127.416913270] [collision_monitor]: Running Nav2 LifecycleNode rcl preshutdown (collision_monitor)
+[collision_monitor-12] [INFO] [1797265127.417275629] [collision_monitor]: Deactivating
+[collision_monitor-12] [INFO] [1797265127.417344216] [collision_monitor]: Destroying bond (collision_monitor) to lifecycle manager.
+[collision_monitor-12] [WARN] [1797265127.510147288] [LifecyclePublisher]: Trying to publish message on the topic '/cmd_vel', but the publisher is not activated
+[collision_monitor-12] [INFO] [1797265127.517683220] [collision_monitor]: Cleaning up
+[collision_monitor-12] [INFO] [1797265127.517726715] [collision_monitor]: [FootprintApproach]: Destroying Polygon
+[collision_monitor-12] [INFO] [1797265127.517738091] [collision_monitor]: [scan]: Destroying Scan
+[collision_monitor-12] [INFO] [1797265127.520482496] [collision_monitor]: Destroying bond (collision_monitor) to lifecycle manager.
+[collision_monitor-12] [INFO] [1797265127.649004185] [collision_monitor]: Destroying
+[bt_navigator-9] [INFO] [1797265127.416704556] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[bt_navigator-9] [INFO] [1797265127.416911233] [bt_navigator]: Running Nav2 LifecycleNode rcl preshutdown (bt_navigator)
+[bt_navigator-9] [INFO] [1797265127.417193156] [bt_navigator]: Deactivating
+[bt_navigator-9] [INFO] [1797265127.417324319] [bt_navigator]: Destroying bond (bt_navigator) to lifecycle manager.
+[bt_navigator-9] [INFO] [1797265127.428259292] [bt_navigator]: Cleaning up
+[rqt_image_view-17] [INFO] [1797265127.416747651] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[rqt_image_view-17] Warning: class_loader.ClassLoader: SEVERE WARNING!!! Attempting to unload library while objects created by this loader exist in the heap! You should delete your objects before attempting to unload the library or destroying the ClassLoader. The library will NOT be unloaded.
+[rqt_image_view-17]          at line 127 in ./src/class_loader.cpp
+[route_server-7] [INFO] [1797265127.417642357] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[route_server-7] [INFO] [1797265127.417797924] [route_server]: Running Nav2 LifecycleNode rcl preshutdown (route_server)
+[route_server-7] [INFO] [1797265127.417966154] [route_server]: Deactivating
+[route_server-7] [INFO] [1797265127.418038738] [route_server]: Destroying bond (route_server) to lifecycle manager.
+[route_server-7] [INFO] [1797265127.432973800] [route_server]: Cleaning up
+[route_server-7] [INFO] [1797265127.657710178] [route_server]: Destroying bond (route_server) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797265127.417798534] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[lifecycle_manager-14] [INFO] [1797265127.417931454] [lifecycle_manager_navigation]: Running Nav2 LifecycleManager rcl preshutdown (lifecycle_manager_navigation)
+[lifecycle_manager-14] [INFO] [1797265127.418033630] [lifecycle_manager_navigation]: [34m[1mTerminating bond timer...[0m[0m
+[behavior_server-8] [INFO] [1797265127.418469366] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[behavior_server-8] [INFO] [1797265127.418711289] [behavior_server]: Running Nav2 LifecycleNode rcl preshutdown (behavior_server)
+[behavior_server-8] [INFO] [1797265127.418876445] [behavior_server]: Deactivating
+[behavior_server-8] [INFO] [1797265127.418963788] [behavior_server]: Destroying bond (behavior_server) to lifecycle manager.
+[behavior_server-8] [INFO] [1797265127.430553215] [behavior_server]: Cleaning up
+[async_slam_toolbox_node-2] [INFO] [1797265127.418483050] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[async_slam_toolbox_node-2] terminate called after throwing an instance of 'std::runtime_error'
+[async_slam_toolbox_node-2]   what():  context cannot be slept with because it's invalid
+[opennav_docking-13] [INFO] [1797265127.419231463] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[opennav_docking-13] [INFO] [1797265127.419368765] [docking_server]: Running Nav2 LifecycleNode rcl preshutdown (docking_server)
+[opennav_docking-13] [INFO] [1797265127.419518613] [docking_server]: Deactivating docking_server
+[opennav_docking-13] [INFO] [1797265127.471762046] [docking_server]: Destroying bond (docking_server) to lifecycle manager.
+[opennav_docking-13] [INFO] [1797265127.492125806] [docking_server]: Cleaning up docking_server
+[rviz2-18] [INFO] [1797265127.419835518] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[waypoint_follower-10] [INFO] [1797265127.420042654] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[waypoint_follower-10] [INFO] [1797265127.420211089] [waypoint_follower]: Running Nav2 LifecycleNode rcl preshutdown (waypoint_follower)
+[waypoint_follower-10] [INFO] [1797265127.420366854] [waypoint_follower]: Deactivating
+[waypoint_follower-10] [INFO] [1797265127.420426640] [waypoint_follower]: Destroying bond (waypoint_follower) to lifecycle manager.
+[waypoint_follower-10] [INFO] [1797265127.430802330] [waypoint_follower]: Cleaning up
+[smoother_server-5] [INFO] [1797265127.427322943] [smoother_server]: Cleaning up
+[smoother_server-5] [INFO] [1797265127.518433740] [smoother_server]: Destroying bond (smoother_server) to lifecycle manager.
+[smoother_server-5] [INFO] [1797265127.593030627] [smoother_server]: Destroying
+[velocity_smoother-11] [INFO] [1797265127.427582402] [velocity_smoother]: Cleaning up
+[velocity_smoother-11] [INFO] [1797265127.427884135] [velocity_smoother]: Destroying bond (velocity_smoother) to lifecycle manager.
+[velocity_smoother-11] [INFO] [1797265127.470326390] [velocity_smoother]: Destroying
+[explorer-16] [WARN] [1797265127.437298583] [explorer]: Interrupted. Requesting Nav2 cancellation before exit.
+[controller_server-4] [INFO] [1797265127.580669303] [controller_server]: Destroying bond (controller_server) to lifecycle manager.
+[controller_server-4] [INFO] [1797265127.591028784] [controller_server]: Cleaning up
+[controller_server-4] [INFO] [1797265127.591094410] [controller_server]: Cleaning up controller: FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[controller_server-4] [INFO] [1797265127.591200426] [MPPIController]: Cleaned up MPPI Controller: FollowPath
+[controller_server-4] [INFO] [1797265127.591445223] [local_costmap.local_costmap]: Cleaning up
+[waypoint_follower-10] [INFO] [1797265127.700552175] [waypoint_follower]: Destroying bond (waypoint_follower) to lifecycle manager.
+[opennav_docking-13] [INFO] [1797265127.713342298] [docking_server]: Destroying bond (docking_server) to lifecycle manager.
+[behavior_server-8] [INFO] [1797265127.722181365] [behavior_server]: Destroying bond (behavior_server) to lifecycle manager.
+[INFO] [origin_anchor-1]: process has finished cleanly [pid 30797]
+[waypoint_follower-10] [INFO] [1797265127.734345207] [waypoint_follower]: Destroying
+[INFO] [velocity_logger-3]: process has finished cleanly [pid 30799]
+[INFO] [velocity_smoother-11]: process has finished cleanly [pid 30811]
+[route_server-7] [INFO] [1797265127.760250452] [route_server]: Destroying
+[opennav_docking-13] [INFO] [1797265127.824928299] [docking_server]: Destroying
+[INFO] [rqt_image_view-17]: process has finished cleanly [pid 30817]
+[planner_server-6] [INFO] [1797265127.904702255] [planner_server]: Deactivating plugin GridBased of type NavfnPlanner
+[planner_server-6] [INFO] [1797265127.904780410] [planner_server]: Destroying bond (planner_server) to lifecycle manager.
+[INFO] [collision_monitor-12]: process has finished cleanly [pid 30812]
+[INFO] [smoother_server-5]: process has finished cleanly [pid 30801]
+[behavior_server-8] [INFO] [1797265127.959360865] [behavior_server]: Destroying
+[INFO] [route_server-7]: process has finished cleanly [pid 30803]
+[INFO] [waypoint_follower-10]: process has finished cleanly [pid 30810]
+[planner_server-6] [INFO] [1797265128.010333298] [planner_server]: Cleaning up
+[lifecycle_manager-14] [INFO] [1797265128.022787197] [lifecycle_manager_navigation]: Destroying lifecycle_manager_navigation
+[INFO] [opennav_docking-13]: process has finished cleanly [pid 30813]
+[INFO] [marker_detector-15]: process has finished cleanly [pid 30815]
+[INFO] [behavior_server-8]: process has finished cleanly [pid 30804]
+[INFO] [explorer-16]: process has finished cleanly [pid 30816]
+[planner_server-6] [INFO] [1797265128.131158273] [global_costmap.global_costmap]: Cleaning up
+[INFO] [lifecycle_manager-14]: process has finished cleanly [pid 30814]
+[planner_server-6] [INFO] [1797265128.253562749] [planner_server]: Cleaning up plugin GridBased of type NavfnPlanner
+[planner_server-6] [INFO] [1797265128.253797904] [planner_server]: Destroying plugin GridBased of type NavfnPlanner
+[controller_server-4] [INFO] [1797265128.320793313] [controller_server]: Destroying bond (controller_server) to lifecycle manager.
+[controller_server-4] [INFO] [1797265128.333242691] [local_costmap.local_costmap]: Destroying
+[INFO] [rviz2-18]: process has finished cleanly [pid 30836]
+[controller_server-4] [INFO] [1797265128.361311659] [controller_server]: Destroying
+[planner_server-6] [INFO] [1797265128.412751166] [planner_server]: Destroying bond (planner_server) to lifecycle manager.
+[planner_server-6] [INFO] [1797265128.427304798] [global_costmap.global_costmap]: Destroying
+[planner_server-6] [INFO] [1797265128.452746866] [planner_server]: Destroying
+[INFO] [controller_server-4]: process has finished cleanly [pid 30800]
+[INFO] [planner_server-6]: process has finished cleanly [pid 30802]
+[ERROR] [async_slam_toolbox_node-2]: process has died [pid 30798, exit code -6, cmd '/opt/ros/jazzy/lib/slam_toolbox/async_slam_toolbox_node --ros-args -r __node:=slam_toolbox -r __ns:=/ --params-file /tmp/tmplwaz7yfq --params-file /tmp/launch_params_2poq0feo -r /scan:=/scan -r /tf:=/tf -r /tf_static:=/tf_static'].
+[bt_navigator-9] [INFO] [1797265128.669694064] [bt_navigator]: Completed Cleaning up
+[bt_navigator-9] [INFO] [1797265128.669794440] [bt_navigator]: Destroying bond (bt_navigator) to lifecycle manager.
+[bt_navigator-9] [INFO] [1797265128.671727163] [bt_navigator]: Destroying
+[INFO] [bt_navigator-9]: process has finished cleanly [pid 30805]

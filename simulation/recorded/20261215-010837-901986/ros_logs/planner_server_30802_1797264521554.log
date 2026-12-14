@@ -1,0 +1,69 @@
+[INFO] [1797264521.769855445] [planner_server]: 
+	planner_server lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1797264521.771245482] [planner_server]: Creating
+[INFO] [1797264522.694266157] [global_costmap.global_costmap]: 
+	global_costmap lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1797264522.694798738] [global_costmap.global_costmap]: Creating Costmap
+[INFO] [1797264528.985920526] [planner_server]: Configuring
+[INFO] [1797264528.985979203] [global_costmap.global_costmap]: Configuring
+[INFO] [1797264529.001211300] [global_costmap.global_costmap]: Using plugin "static_layer"
+[INFO] [1797264529.005100703] [global_costmap.global_costmap]: Subscribing to the map topic (/map) with transient local durability
+[INFO] [1797264529.006948437] [global_costmap.global_costmap]: Initialized plugin "static_layer"
+[INFO] [1797264529.007020247] [global_costmap.global_costmap]: Using plugin "obstacle_layer"
+[INFO] [1797264529.008278996] [global_costmap.global_costmap]: Subscribed to Topics: scan
+[INFO] [1797264529.016591734] [global_costmap.global_costmap]: Initialized plugin "obstacle_layer"
+[INFO] [1797264529.016743281] [global_costmap.global_costmap]: Using plugin "inflation_layer"
+[INFO] [1797264529.019377287] [global_costmap.global_costmap]: Initialized plugin "inflation_layer"
+[INFO] [1797264529.255144394] [planner_server]: Created global planner plugin GridBased of type nav2_navfn_planner::NavfnPlanner
+[INFO] [1797264529.255192299] [planner_server]: Configuring plugin GridBased of type NavfnPlanner
+[INFO] [1797264529.255913359] [planner_server]: Planner Server has GridBased  planners available.
+[INFO] [1797264531.403932592] [planner_server]: Activating
+[INFO] [1797264531.404019398] [global_costmap.global_costmap]: Activating
+[INFO] [1797264531.404046239] [global_costmap.global_costmap]: Checking transform
+[INFO] [1797264531.404110103] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist
+[INFO] [1797264531.904179385] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist
+[INFO] [1797264532.383602863] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 293 X 406 at 0.050000 m/pix
+[INFO] [1797264532.404222370] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Lookup would require extrapolation into the past.  Requested time 1797264532.344856 but the earliest data is at time 1797264532.529299, when looking up transform from frame [base_link] to frame [map]
+[INFO] [1797264532.904275085] [global_costmap.global_costmap]: start
+[INFO] [1797264533.906776154] [planner_server]: Activating plugin GridBased of type NavfnPlanner
+[INFO] [1797264533.910275328] [planner_server]: Creating bond (planner_server) to lifecycle manager.
+[INFO] [1797264537.904583543] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 300 X 414 at 0.050000 m/pix
+[INFO] [1797264538.904582547] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 414 at 0.050000 m/pix
+[INFO] [1797264539.904581782] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 422 at 0.050000 m/pix
+[INFO] [1797264581.904586013] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 461 at 0.050000 m/pix
+[INFO] [1797264616.904585046] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 462 at 0.050000 m/pix
+[INFO] [1797264672.904599622] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 469 at 0.050000 m/pix
+[INFO] [1797264691.904582285] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 477 at 0.050000 m/pix
+[INFO] [1797264693.904586243] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 482 at 0.050000 m/pix
+[INFO] [1797264694.904588862] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 483 at 0.050000 m/pix
+[INFO] [1797264696.904582211] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 492 at 0.050000 m/pix
+[INFO] [1797264720.904602877] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 316 X 495 at 0.050000 m/pix
+[INFO] [1797264788.904629780] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 321 X 495 at 0.050000 m/pix
+[INFO] [1797264791.904600808] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 321 X 495 at 0.050000 m/pix
+[INFO] [1797264794.904594504] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 321 X 496 at 0.050000 m/pix
+[INFO] [1797264810.905528662] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 321 X 496 at 0.050000 m/pix
+[INFO] [1797264905.904599457] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 321 X 498 at 0.050000 m/pix
+[INFO] [1797264906.904600441] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 323 X 498 at 0.050000 m/pix
+[INFO] [1797264907.904581095] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 324 X 498 at 0.050000 m/pix
+[INFO] [1797264912.904599862] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 324 X 498 at 0.050000 m/pix
+[INFO] [1797264915.904594130] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 320 X 496 at 0.050000 m/pix
+[INFO] [1797264924.904600537] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 321 X 496 at 0.050000 m/pix
+[INFO] [1797264950.904595131] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 322 X 496 at 0.050000 m/pix
+[INFO] [1797265036.904591108] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 325 X 496 at 0.050000 m/pix
+[INFO] [1797265038.904592395] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 325 X 496 at 0.050000 m/pix
+[INFO] [1797265124.486009194] [global_costmap.global_costmap]: Message Filter dropping message: frame 'rplidar_link' at time 1797265124.181 for reason 'the timestamp on the message is earlier than all the data in the transform cache'
+[INFO] [1797265127.416550022] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [1797265127.416656747] [planner_server]: Running Nav2 LifecycleNode rcl preshutdown (planner_server)
+[INFO] [1797265127.416765092] [planner_server]: Deactivating
+[INFO] [1797265127.416794019] [global_costmap.global_costmap]: Deactivating
+[INFO] [1797265127.904702255] [planner_server]: Deactivating plugin GridBased of type NavfnPlanner
+[INFO] [1797265127.904780410] [planner_server]: Destroying bond (planner_server) to lifecycle manager.
+[INFO] [1797265128.010333298] [planner_server]: Cleaning up
+[INFO] [1797265128.131158273] [global_costmap.global_costmap]: Cleaning up
+[INFO] [1797265128.253562749] [planner_server]: Cleaning up plugin GridBased of type NavfnPlanner
+[INFO] [1797265128.253797904] [planner_server]: Destroying plugin GridBased of type NavfnPlanner
+[INFO] [1797265128.412751166] [planner_server]: Destroying bond (planner_server) to lifecycle manager.

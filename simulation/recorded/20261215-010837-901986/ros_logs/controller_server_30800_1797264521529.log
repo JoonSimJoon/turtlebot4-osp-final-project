@@ -1,0 +1,406 @@
+[INFO] [1797264521.688646173] [controller_server]: 
+	controller_server lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1797264521.692128681] [controller_server]: Creating controller server
+[INFO] [1797264522.366780196] [local_costmap.local_costmap]: 
+	local_costmap lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1797264522.367583214] [local_costmap.local_costmap]: Creating Costmap
+[INFO] [1797264524.918736490] [controller_server]: Configuring controller interface
+[INFO] [1797264524.918770099] [controller_server]: getting progress checker plugins..
+[INFO] [1797264524.937276838] [controller_server]: getting goal checker plugins..
+[INFO] [1797264524.937554721] [controller_server]: Controller frequency set to 20.0000Hz
+[INFO] [1797264524.937630645] [local_costmap.local_costmap]: Configuring
+[INFO] [1797264525.581825689] [local_costmap.local_costmap]: Using plugin "static_layer"
+[INFO] [1797264525.620439415] [local_costmap.local_costmap]: Subscribing to the map topic (/map) with transient local durability
+[INFO] [1797264525.648181440] [local_costmap.local_costmap]: Initialized plugin "static_layer"
+[INFO] [1797264525.648222780] [local_costmap.local_costmap]: Using plugin "voxel_layer"
+[INFO] [1797264525.696953875] [local_costmap.local_costmap]: Subscribed to Topics: scan
+[INFO] [1797264527.337338269] [local_costmap.local_costmap]: Initialized plugin "voxel_layer"
+[INFO] [1797264527.337379224] [local_costmap.local_costmap]: Using plugin "inflation_layer"
+[INFO] [1797264527.507139320] [local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[INFO] [1797264528.809631004] [controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+[INFO] [1797264528.810315592] [controller_server]: Controller Server has progress_checker  progress checkers available.
+[INFO] [1797264528.811103700] [controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[INFO] [1797264528.811877025] [controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[INFO] [1797264528.813828355] [controller_server]: Created controller : FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[INFO] [1797264528.819569674] [controller_server]: Created internal controller for rotation shimming: FollowPath of type nav2_mppi_controller::MPPIController
+[INFO] [1797264528.825915049] [controller_server]: Controller period is equal to model dt. Control sequence shifting is ON
+[INFO] [1797264528.829180057] [controller_server]: ConstraintCritic instantiated with 1 power and 4.000000 weight.
+[INFO] [1797264528.829236771] [controller_server]: Critic loaded : mppi::critics::ConstraintCritic
+[INFO] [1797264528.834625404] [controller_server]: InflationCostCritic instantiated with 1 power and 300.000000 / 0.015000 weights. Critic will collision check based on footprint cost.
+[INFO] [1797264528.834749020] [controller_server]: Critic loaded : mppi::critics::CostCritic
+[INFO] [1797264528.837900155] [controller_server]: GoalCritic instantiated with 1 power and 5.000000 weight.
+[INFO] [1797264528.837949908] [controller_server]: Critic loaded : mppi::critics::GoalCritic
+[INFO] [1797264528.838601720] [controller_server]: GoalAngleCritic instantiated with 1 power, 3.000000 weight, 0.500000 angular threshold and symmetric_yaw_tolerance disabled
+[INFO] [1797264528.838639754] [controller_server]: Critic loaded : mppi::critics::GoalAngleCritic
+[INFO] [1797264528.844079489] [controller_server]: ReferenceTrajectoryCritic instantiated with 1 power and 14.000000 weight
+[INFO] [1797264528.844140021] [controller_server]: Critic loaded : mppi::critics::PathAlignCritic
+[INFO] [1797264528.844811363] [controller_server]: Critic loaded : mppi::critics::PathFollowCritic
+[INFO] [1797264528.845965887] [controller_server]: PathAngleCritic instantiated with 1 power and 2.000000 weight. Mode set to: Forward Preference
+[INFO] [1797264528.846100433] [controller_server]: Critic loaded : mppi::critics::PathAngleCritic
+[INFO] [1797264528.850530517] [controller_server]: PreferForwardCritic instantiated with 1 power and 5.000000 weight.
+[INFO] [1797264528.850564462] [controller_server]: Critic loaded : mppi::critics::PreferForwardCritic
+[INFO] [1797264528.856906336] [controller_server]: Optimizer reset
+[INFO] [1797264528.883148799] [MPPIController]: Configured MPPI Controller: FollowPath
+[INFO] [1797264528.883205668] [controller_server]: Controller Server has FollowPath  controllers available.
+[INFO] [1797264530.480006177] [controller_server]: Activating
+[INFO] [1797264530.480101413] [local_costmap.local_costmap]: Activating
+[INFO] [1797264530.480121333] [local_costmap.local_costmap]: Checking transform
+[INFO] [1797264530.480167801] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Could not find a connection between 'odom' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+[INFO] [1797264530.980324880] [local_costmap.local_costmap]: start
+[INFO] [1797264531.182657640] [controller_server]: Activating controller: FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[WARN] [1797264531.182763555] [controller_server]: Parameter controller_server.verbose not found
+[INFO] [1797264531.187229471] [controller_server]: Optimizer reset
+[INFO] [1797264531.187767180] [MPPIController]: Activated MPPI Controller: FollowPath
+[INFO] [1797264531.187815250] [controller_server]: Creating bond (controller_server) to lifecycle manager.
+[INFO] [1797264532.383544939] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 293 X 406 at 0.050000 m/pix
+[INFO] [1797264537.580548116] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 300 X 414 at 0.050000 m/pix
+[INFO] [1797264538.580542411] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 414 at 0.050000 m/pix
+[INFO] [1797264539.580529466] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 422 at 0.050000 m/pix
+[INFO] [1797264581.580540604] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 461 at 0.050000 m/pix
+[INFO] [1797264616.580540509] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 462 at 0.050000 m/pix
+[INFO] [1797264672.580553544] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 469 at 0.050000 m/pix
+[INFO] [1797264691.580551276] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 477 at 0.050000 m/pix
+[INFO] [1797264693.580544615] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 482 at 0.050000 m/pix
+[INFO] [1797264694.580567490] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 483 at 0.050000 m/pix
+[INFO] [1797264696.580561114] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 492 at 0.050000 m/pix
+[INFO] [1797264720.580538482] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 316 X 495 at 0.050000 m/pix
+[INFO] [1797264788.580562003] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 321 X 495 at 0.050000 m/pix
+[INFO] [1797264791.580557104] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 321 X 495 at 0.050000 m/pix
+[INFO] [1797264794.580547634] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 321 X 496 at 0.050000 m/pix
+[INFO] [1797264810.580553653] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 321 X 496 at 0.050000 m/pix
+[INFO] [1797264905.580538176] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 321 X 498 at 0.050000 m/pix
+[INFO] [1797264906.580619205] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 323 X 498 at 0.050000 m/pix
+[INFO] [1797264907.580540193] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 324 X 498 at 0.050000 m/pix
+[INFO] [1797264912.580663086] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 324 X 498 at 0.050000 m/pix
+[INFO] [1797264915.580529321] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 320 X 496 at 0.050000 m/pix
+[INFO] [1797264924.580544842] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 321 X 496 at 0.050000 m/pix
+[INFO] [1797264927.868605525] [controller_server]: Received a goal, begin computing control effort.
+[WARN] [1797264927.868696219] [controller_server]: No goal checker was specified in parameter 'current_goal_checker'. Server will use only plugin loaded general_goal_checker . This warning will appear once.
+[WARN] [1797264927.868726488] [controller_server]: No progress checker was specified in parameter 'current_progress_checker'. Server will use only plugin loaded progress_checker . This warning will appear once.
+[WARN] [1797264927.929948836] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.3564 Hz.
+[WARN] [1797264927.990847189] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4414 Hz.
+[WARN] [1797264928.041930992] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5984 Hz.
+[WARN] [1797264928.143236238] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8791 Hz.
+[WARN] [1797264928.334486825] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9744 Hz.
+[WARN] [1797264928.385194072] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7432 Hz.
+[WARN] [1797264928.436370611] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5670 Hz.
+[WARN] [1797264928.487138990] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7214 Hz.
+[WARN] [1797264928.588469908] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8755 Hz.
+[WARN] [1797264928.689325331] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7191 Hz.
+[WARN] [1797264928.840148149] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7261 Hz.
+[WARN] [1797264928.941406007] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8810 Hz.
+[WARN] [1797264929.242336747] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6836 Hz.
+[WARN] [1797264929.343573265] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8847 Hz.
+[WARN] [1797264929.436299019] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.7924 Hz.
+[WARN] [1797264929.487558359] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5426 Hz.
+[WARN] [1797264929.558537586] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 14.1034 Hz.
+[WARN] [1797264929.639562913] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3512 Hz.
+[WARN] [1797264929.731694445] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.8617 Hz.
+[WARN] [1797264929.782513292] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7012 Hz.
+[WARN] [1797264929.843811674] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.3325 Hz.
+[WARN] [1797264929.934981066] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9740 Hz.
+[WARN] [1797264929.985751969] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7246 Hz.
+[WARN] [1797264930.036940425] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5512 Hz.
+[WARN] [1797264930.087875335] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6589 Hz.
+[WARN] [1797264930.198914285] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4293 Hz.
+[WARN] [1797264930.340156866] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9779 Hz.
+[WARN] [1797264930.390937169] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7325 Hz.
+[WARN] [1797264930.492676356] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8347 Hz.
+[WARN] [1797264930.543359144] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7549 Hz.
+[WARN] [1797264930.604169539] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4562 Hz.
+[WARN] [1797264930.676200745] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 13.8987 Hz.
+[WARN] [1797264930.737075999] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4428 Hz.
+[WARN] [1797264930.848046307] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4368 Hz.
+[WARN] [1797264930.939221948] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9752 Hz.
+[WARN] [1797264931.040589589] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8746 Hz.
+[WARN] [1797264931.191348869] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7587 Hz.
+[WARN] [1797264931.293156081] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8285 Hz.
+[WARN] [1797264931.384347151] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9723 Hz.
+[WARN] [1797264931.445157886] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4609 Hz.
+[WARN] [1797264931.536683646] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9348 Hz.
+[WARN] [1797264931.597566786] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4440 Hz.
+[WARN] [1797264931.689536146] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.8806 Hz.
+[WARN] [1797264931.791198584] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8442 Hz.
+[WARN] [1797264931.892061490] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7162 Hz.
+[WARN] [1797264931.942805759] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7305 Hz.
+[WARN] [1797264931.993594335] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7141 Hz.
+[WARN] [1797264932.085271907] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9154 Hz.
+[WARN] [1797264932.136086231] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7068 Hz.
+[WARN] [1797264932.186912107] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7073 Hz.
+[WARN] [1797264932.337798144] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7065 Hz.
+[WARN] [1797264932.438677872] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7099 Hz.
+[WARN] [1797264932.499559982] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4421 Hz.
+[WARN] [1797264932.580618738] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3472 Hz.
+[WARN] [1797264932.632439998] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.3251 Hz.
+[WARN] [1797264932.683194413] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7277 Hz.
+[WARN] [1797264932.733928474] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7366 Hz.
+[WARN] [1797264932.784731853] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7065 Hz.
+[WARN] [1797264932.835855110] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5869 Hz.
+[WARN] [1797264932.887146424] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5216 Hz.
+[WARN] [1797264932.988540805] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8686 Hz.
+[WARN] [1797264933.050216416] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.2302 Hz.
+[WARN] [1797264933.131292519] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3453 Hz.
+[WARN] [1797264933.182774854] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.4485 Hz.
+[WARN] [1797264933.244034822] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.3384 Hz.
+[WARN] [1797264933.345357804] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8767 Hz.
+[WARN] [1797264933.426602405] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3184 Hz.
+[WARN] [1797264933.478609420] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.2599 Hz.
+[WARN] [1797264933.539453517] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4571 Hz.
+[WARN] [1797264933.590236891] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7163 Hz.
+[WARN] [1797264933.641952517] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.3530 Hz.
+[WARN] [1797264933.783359747] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9539 Hz.
+[WARN] [1797264933.834468719] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6007 Hz.
+[WARN] [1797264933.886980831] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.0721 Hz.
+[WARN] [1797264933.987919671] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6882 Hz.
+[WARN] [1797264934.039203154] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5291 Hz.
+[WARN] [1797264934.090121879] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6635 Hz.
+[WARN] [1797264934.341048585] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6956 Hz.
+[WARN] [1797264934.492045116] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6647 Hz.
+[WARN] [1797264934.583272083] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9734 Hz.
+[WARN] [1797264934.634955868] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.3722 Hz.
+[WARN] [1797264934.687419180] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.0887 Hz.
+[WARN] [1797264934.738221032] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7091 Hz.
+[WARN] [1797264934.789023147] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7108 Hz.
+[WARN] [1797264934.840162682] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5798 Hz.
+[WARN] [1797264934.891009494] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6919 Hz.
+[WARN] [1797264935.091894832] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7113 Hz.
+[WARN] [1797264935.292697347] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7383 Hz.
+[WARN] [1797264935.393881234] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8886 Hz.
+[WARN] [1797264935.535164343] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9745 Hz.
+[WARN] [1797264935.586246469] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6334 Hz.
+[WARN] [1797264935.637851661] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.4077 Hz.
+[WARN] [1797264935.689301861] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.4615 Hz.
+[WARN] [1797264935.800358549] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4171 Hz.
+[WARN] [1797264935.931650387] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3251 Hz.
+[WARN] [1797264935.982565676] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6671 Hz.
+[WARN] [1797264936.033691870] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5828 Hz.
+[WARN] [1797264936.094599492] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4368 Hz.
+[WARN] [1797264936.335894770] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9681 Hz.
+[WARN] [1797264936.386801752] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6766 Hz.
+[WARN] [1797264936.437998513] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5609 Hz.
+[WARN] [1797264936.488826937] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7032 Hz.
+[WARN] [1797264936.580188264] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9557 Hz.
+[WARN] [1797264936.631072018] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6811 Hz.
+[WARN] [1797264936.682825724] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.3471 Hz.
+[WARN] [1797264936.733624659] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7121 Hz.
+[WARN] [1797264936.786161800] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.0588 Hz.
+[WARN] [1797264936.837373487] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5537 Hz.
+[WARN] [1797264936.888204501] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7002 Hz.
+[WARN] [1797264936.938971937] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7270 Hz.
+[WARN] [1797264937.037799427] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.1262 Hz.
+[INFO] [1797264950.580534775] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 322 X 496 at 0.050000 m/pix
+[INFO] [1797264960.687972324] [controller_server]: Cancellation was successful. Stopping the robot.
+[INFO] [1797264960.688080561] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[INFO] [1797264960.693259834] [controller_server]: Optimizer reset
+[INFO] [1797264961.099713695] [controller_server]: Received a goal, begin computing control effort.
+[INFO] [1797264961.249898960] [controller_server]: Cancellation was successful. Stopping the robot.
+[INFO] [1797264961.250010259] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[INFO] [1797264961.254533722] [controller_server]: Optimizer reset
+[INFO] [1797264971.671077663] [controller_server]: Received a goal, begin computing control effort.
+[WARN] [1797264971.732097592] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4236 Hz.
+[WARN] [1797264971.782898577] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7114 Hz.
+[WARN] [1797264971.834039268] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5807 Hz.
+[WARN] [1797264971.886469264] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.0965 Hz.
+[WARN] [1797264971.937247134] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7229 Hz.
+[WARN] [1797264971.988302848] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6114 Hz.
+[WARN] [1797264972.039451007] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5731 Hz.
+[WARN] [1797264972.092806169] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 18.7654 Hz.
+[WARN] [1797264972.184148520] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9552 Hz.
+[WARN] [1797264972.235453751] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5202 Hz.
+[WARN] [1797264972.296427267] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4188 Hz.
+[WARN] [1797264972.438582867] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.8717 Hz.
+[WARN] [1797264972.499877562] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.3325 Hz.
+[WARN] [1797264972.580881834] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3548 Hz.
+[WARN] [1797264972.632832236] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.2747 Hz.
+[WARN] [1797264972.683887278] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6244 Hz.
+[WARN] [1797264972.745063833] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.3769 Hz.
+[WARN] [1797264972.838968404] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.6615 Hz.
+[WARN] [1797264972.890309248] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5068 Hz.
+[WARN] [1797264972.941061542] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7324 Hz.
+[WARN] [1797264973.042362611] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8779 Hz.
+[WARN] [1797264973.193192771] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7251 Hz.
+[WARN] [1797264973.294039000] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7239 Hz.
+[WARN] [1797264973.385220220] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9753 Hz.
+[WARN] [1797264973.446565163] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.3241 Hz.
+[WARN] [1797264973.537660300] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9853 Hz.
+[WARN] [1797264973.588357702] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7444 Hz.
+[WARN] [1797264973.689301952] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6737 Hz.
+[WARN] [1797264973.740032989] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7378 Hz.
+[WARN] [1797264973.831300551] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9646 Hz.
+[WARN] [1797264973.882438082] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5990 Hz.
+[WARN] [1797264973.933378456] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6560 Hz.
+[WARN] [1797264973.994252058] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4447 Hz.
+[WARN] [1797264974.086142746] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.8887 Hz.
+[WARN] [1797264974.187430694] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8794 Hz.
+[WARN] [1797264974.238601017] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5686 Hz.
+[WARN] [1797264974.289576672] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6512 Hz.
+[WARN] [1797264974.390444097] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7151 Hz.
+[WARN] [1797264974.447986950] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 17.3939 Hz.
+[INFO] [1797264982.498161817] [controller_server]: Cancellation was successful. Stopping the robot.
+[INFO] [1797264982.498257231] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[INFO] [1797264982.502753007] [controller_server]: Optimizer reset
+[INFO] [1797264989.488929984] [controller_server]: Received a goal, begin computing control effort.
+[WARN] [1797264989.539808564] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7057 Hz.
+[WARN] [1797264989.690727460] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6990 Hz.
+[WARN] [1797264989.751624341] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4437 Hz.
+[WARN] [1797264989.842785984] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9785 Hz.
+[WARN] [1797264989.893900382] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5909 Hz.
+[WARN] [1797264990.095106369] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5897 Hz.
+[WARN] [1797264990.186299931] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9739 Hz.
+[WARN] [1797264990.237363007] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6082 Hz.
+[WARN] [1797264990.338211187] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7212 Hz.
+[WARN] [1797264990.389012590] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7044 Hz.
+[WARN] [1797264990.440320088] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5165 Hz.
+[WARN] [1797264990.491188064] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6879 Hz.
+[WARN] [1797264990.592602362] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8677 Hz.
+[WARN] [1797264990.743463439] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7162 Hz.
+[WARN] [1797264990.794267238] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7024 Hz.
+[WARN] [1797264990.985478252] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9804 Hz.
+[WARN] [1797264991.036525769] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6172 Hz.
+[WARN] [1797264991.097494620] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4484 Hz.
+[WARN] [1797264991.188967027] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9401 Hz.
+[WARN] [1797264991.240189381] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5512 Hz.
+[WARN] [1797264991.290988409] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7124 Hz.
+[WARN] [1797264991.382348423] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9636 Hz.
+[WARN] [1797264991.444184391] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.1905 Hz.
+[WARN] [1797264991.796833623] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.7561 Hz.
+[WARN] [1797264991.938548615] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9224 Hz.
+[WARN] [1797264991.990253109] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.3735 Hz.
+[WARN] [1797264992.041316456] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6028 Hz.
+[WARN] [1797264992.182942073] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9360 Hz.
+[WARN] [1797264992.234070988] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5791 Hz.
+[WARN] [1797264992.284831664] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7255 Hz.
+[WARN] [1797264992.335837991] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6316 Hz.
+[WARN] [1797264992.386559640] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7427 Hz.
+[WARN] [1797264992.437686462] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5784 Hz.
+[WARN] [1797264992.589192924] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8661 Hz.
+[WARN] [1797264992.681230008] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.8757 Hz.
+[WARN] [1797264992.732100864] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6840 Hz.
+[WARN] [1797264992.782945336] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7013 Hz.
+[WARN] [1797264992.844096822] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.3693 Hz.
+[WARN] [1797264992.985379122] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9696 Hz.
+[WARN] [1797264993.036464989] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5978 Hz.
+[WARN] [1797264993.137230852] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7492 Hz.
+[WARN] [1797264993.188058339] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6911 Hz.
+[WARN] [1797264993.389505024] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8718 Hz.
+[WARN] [1797264993.490363169] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7161 Hz.
+[WARN] [1797264993.691284332] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6913 Hz.
+[WARN] [1797264993.792598707] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8772 Hz.
+[WARN] [1797264994.183932254] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9701 Hz.
+[WARN] [1797264994.240997085] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 17.5426 Hz.
+[INFO] [1797265004.091173011] [controller_server]: Cancellation was successful. Stopping the robot.
+[INFO] [1797265004.091279883] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[INFO] [1797265004.093973634] [controller_server]: Optimizer reset
+[INFO] [1797265012.483006348] [controller_server]: Received a goal, begin computing control effort.
+[WARN] [1797265012.533884511] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6998 Hz.
+[WARN] [1797265012.597576207] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.7174 Hz.
+[WARN] [1797265012.649394444] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.3243 Hz.
+[WARN] [1797265012.740592866] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9732 Hz.
+[WARN] [1797265012.791416390] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7041 Hz.
+[WARN] [1797265012.982764414] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9647 Hz.
+[WARN] [1797265013.044417460] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.2378 Hz.
+[WARN] [1797265013.395885877] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8752 Hz.
+[WARN] [1797265013.488158846] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.8449 Hz.
+[WARN] [1797265013.639030648] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7160 Hz.
+[WARN] [1797265013.689791676] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7246 Hz.
+[WARN] [1797265013.790975456] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8891 Hz.
+[WARN] [1797265014.182345343] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9627 Hz.
+[WARN] [1797265014.233376403] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6211 Hz.
+[WARN] [1797265014.284167549] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7171 Hz.
+[WARN] [1797265014.334970051] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7105 Hz.
+[WARN] [1797265014.385779447] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7283 Hz.
+[WARN] [1797265014.546840287] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4229 Hz.
+[WARN] [1797265014.638034660] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9749 Hz.
+[WARN] [1797265014.838931311] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6998 Hz.
+[WARN] [1797265014.889742944] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7048 Hz.
+[WARN] [1797265014.991072772] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8772 Hz.
+[WARN] [1797265015.382412641] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9640 Hz.
+[WARN] [1797265015.443730907] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.3275 Hz.
+[ERROR] [1797265015.795065400] [transformPoseInTargetFrame]: Extrapolation Error looking up target frame: Lookup would require extrapolation into the future.  Requested time 1797265015.693992 but the latest data is at time 1797265015.686372, when looking up transform from frame [map] to frame [base_link]
+
+[WARN] [1797265015.802456699] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.2133 Hz.
+[INFO] [1797265018.702585188] [controller_server]: Cancellation was successful. Stopping the robot.
+[INFO] [1797265018.702645118] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[INFO] [1797265018.704934113] [controller_server]: Optimizer reset
+[INFO] [1797265028.460191875] [controller_server]: Received a goal, begin computing control effort.
+[WARN] [1797265028.541296163] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3503 Hz.
+[WARN] [1797265028.642687152] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8693 Hz.
+[WARN] [1797265028.694090483] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.4768 Hz.
+[WARN] [1797265028.985502388] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9570 Hz.
+[WARN] [1797265029.036647589] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5757 Hz.
+[WARN] [1797265029.087546771] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6717 Hz.
+[WARN] [1797265029.138348979] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7146 Hz.
+[WARN] [1797265029.389777173] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8746 Hz.
+[WARN] [1797265029.791445323] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8523 Hz.
+[WARN] [1797265029.882990193] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9332 Hz.
+[WARN] [1797265029.933679188] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7489 Hz.
+[WARN] [1797265029.994565693] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4369 Hz.
+[WARN] [1797265030.186854114] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.8527 Hz.
+[WARN] [1797265030.237982885] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5839 Hz.
+[WARN] [1797265030.488858976] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7104 Hz.
+[WARN] [1797265030.590169356] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8771 Hz.
+[WARN] [1797265030.691902005] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8358 Hz.
+[WARN] [1797265030.792750518] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7228 Hz.
+[WARN] [1797265030.893577693] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7305 Hz.
+[WARN] [1797265030.986653449] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.7505 Hz.
+[WARN] [1797265031.043576632] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 17.5896 Hz.
+[INFO] [1797265036.580559265] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 325 X 496 at 0.050000 m/pix
+[INFO] [1797265038.580552533] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 325 X 496 at 0.050000 m/pix
+[INFO] [1797265040.093716615] [controller_server]: Cancellation was successful. Stopping the robot.
+[INFO] [1797265040.093810740] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[INFO] [1797265040.097156350] [controller_server]: Optimizer reset
+[INFO] [1797265050.066376173] [controller_server]: Received a goal, begin computing control effort.
+[WARN] [1797265050.137497216] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 14.0860 Hz.
+[WARN] [1797265050.198416194] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4329 Hz.
+[WARN] [1797265050.300223375] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8288 Hz.
+[WARN] [1797265050.381393820] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3303 Hz.
+[WARN] [1797265050.432663621] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5316 Hz.
+[WARN] [1797265050.484453804] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.3340 Hz.
+[WARN] [1797265050.555355160] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 14.1155 Hz.
+[WARN] [1797265050.636359365] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3543 Hz.
+[WARN] [1797265050.689035230] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.0065 Hz.
+[WARN] [1797265050.889975097] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6911 Hz.
+[WARN] [1797265050.940739923] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7295 Hz.
+[WARN] [1797265051.031848921] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9837 Hz.
+[WARN] [1797265051.083137915] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5144 Hz.
+[WARN] [1797265051.133879152] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7374 Hz.
+[WARN] [1797265051.184741393] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6841 Hz.
+[WARN] [1797265051.236083074] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.5078 Hz.
+[WARN] [1797265051.286855526] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7275 Hz.
+[WARN] [1797265051.337558050] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7470 Hz.
+[WARN] [1797265051.388934945] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.4887 Hz.
+[WARN] [1797265051.480403042] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9404 Hz.
+[WARN] [1797265051.531157070] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7241 Hz.
+[WARN] [1797265051.592055283] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4415 Hz.
+[WARN] [1797265051.692856910] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7343 Hz.
+[WARN] [1797265051.784048039] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9738 Hz.
+[WARN] [1797265051.886485599] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.7682 Hz.
+[WARN] [1797265051.987565336] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6316 Hz.
+[WARN] [1797265052.088463223] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7020 Hz.
+[WARN] [1797265052.139273301] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.7084 Hz.
+[WARN] [1797265052.190251923] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6414 Hz.
+[WARN] [1797265052.282359891] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.8644 Hz.
+[WARN] [1797265052.343294778] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.4333 Hz.
+[WARN] [1797265052.584664658] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9629 Hz.
+[ERROR] [1797265052.687058970] [transformPoseInTargetFrame]: Extrapolation Error looking up target frame: Lookup would require extrapolation into the future.  Requested time 1797265052.585749 but the latest data is at time 1797265052.583466, when looking up transform from frame [map] to frame [base_link]
+
+[WARN] [1797265052.694053736] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.1495 Hz.
+[INFO] [1797265054.494218405] [controller_server]: Cancellation was successful. Stopping the robot.
+[INFO] [1797265054.494349671] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[INFO] [1797265054.498156667] [controller_server]: Optimizer reset
+[INFO] [1797265127.416584530] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [1797265127.416654698] [controller_server]: Running Nav2 LifecycleNode rcl preshutdown (controller_server)
+[INFO] [1797265127.416767505] [controller_server]: Deactivating
+[INFO] [1797265127.416808441] [controller_server]: Deactivating controller: FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[INFO] [1797265127.416846763] [MPPIController]: Deactivated MPPI Controller: FollowPath
+[INFO] [1797265127.416875524] [local_costmap.local_costmap]: Deactivating
+[INFO] [1797265127.580669303] [controller_server]: Destroying bond (controller_server) to lifecycle manager.
+[INFO] [1797265127.591028784] [controller_server]: Cleaning up
+[INFO] [1797265127.591094410] [controller_server]: Cleaning up controller: FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[INFO] [1797265127.591200426] [MPPIController]: Cleaned up MPPI Controller: FollowPath
+[INFO] [1797265127.591445223] [local_costmap.local_costmap]: Cleaning up
+[INFO] [1797265128.320793313] [controller_server]: Destroying bond (controller_server) to lifecycle manager.
