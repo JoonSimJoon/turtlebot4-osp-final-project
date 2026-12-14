@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 
 from .corner_diagonal import CornerDiagonal
-from .leg_curve import chair_leg_curves, row_front
+from .leg_curve import LEG_PADDING_M, chair_leg_curves, row_front
 from .marker_geometry import rotate_vector
 from .protrusion_exit import ProtrusionExit
 from .protrusion_pass import ProtrusionPass
@@ -525,21 +525,41 @@ def _row_visible(group, hits):
     return seen.sum() >= 2 and np.ptp(group[seen, 0]) >= .25
 
 
-def mapped_side_rows(perimeter, pose, hits, max_gap):
+def _side_chains(feet, max_gap):
+    """Grow separate tracks for the aisle side and the feet behind it."""
+    tracks = []
+    for point in feet[np.lexsort((-feet[:, 1], feet[:, 0]))]:
+        best, cost = None, math.inf
+        for track in tracks:
+            dx, dy = point-track[-1]
+            if dx < .05 or dx*dx+dy*dy > max_gap**2 or abs(dy) > .24:
+                continue
+            # Prefer a continuation of this row to the next foot in x.
+            width, rise = track[-1]-track[0]
+            slope = rise/width if width >= .30 else 0.
+            residual = abs(dy-dx*slope)
+            if residual > .14+.16*dx:
+                continue
+            score = residual+.12*dx
+            if score < cost:
+                best, cost = track, score
+        if best is None:
+            tracks.append([point])
+        else:
+            best.append(point)
+    for track in tracks:
+        if len(track) >= 3:
+            yield np.asarray(track)
+
+
+def mapped_side_rows(perimeter, pose, hits, max_gap, detection_range_m=2.5):
     """Fit a finite aisle edge from SLAM feet corroborated by the current scan."""
     c, s = math.cos(pose[2]), math.sin(pose[2])
     local = (perimeter.feet-pose[:2]) @ np.array([[c, -s], [s, c]])
     x, y = local.T
-    feet = local[(abs(x) <= 2.5) & (y < -.20) & (y > -1.6)]
-    if len(feet) < 3:
-        return
-    # Split at traversable gaps and at a sharp change in depth. Never use
-    # endpoints on opposite sides of a doorway as one continuous wall.
-    feet = feet[np.argsort(feet[:, 0])]
-    steps = np.diff(feet, axis=0)
-    split = (np.linalg.norm(steps, axis=1) > max_gap) | (abs(steps[:, 1]) > .24)
-    for group in np.split(feet, np.flatnonzero(split)+1):
-        if len(group) < 3 or np.ptp(group[:, 0]) < .45:
+    feet = local[(abs(x) <= 2.5) & (y < -.20) & (y > -min(2.5, detection_range_m+LEG_PADDING_M))]
+    for group in _side_chains(feet, max_gap):
+        if np.ptp(group[:, 0]) < .45:
             continue
         if not _row_visible(group, hits):
             continue
@@ -726,7 +746,7 @@ def observe_walls(scan, translation, rotation, robot_radius, target_distance, le
     if follow_obstacle_rows and grid is not None and scan_map_pose is not None:
         if perimeter is None:
             perimeter = PerimeterBand(grid)
-        mapped_rows = tuple(mapped_side_rows(perimeter, scan_map_pose, points, leg_gap))
+        mapped_rows = tuple(mapped_side_rows(perimeter, scan_map_pose, points, leg_gap, detection_range_m))
         if guide_memory is not None:
             mapped_rows = guide_memory.supported_rows(mapped_rows, scan_map_pose, stamp_ns, perimeter, points)
         # A map estimate is only a lateral steering reference. Do not replace

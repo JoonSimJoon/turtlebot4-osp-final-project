@@ -127,3 +127,20 @@ def test_row_survives_a_map_merge_but_not_removal_or_stale_scans():
     cleared = PerimeterBand(mapped_wall(y=-1.45))
     assert not memory.supported_rows((), pose, 3_000_000_000, cleared, feet)
     assert not memory.supported_rows((), pose, 6_100_000_000, merged, feet)
+
+
+def test_two_offset_rows_beyond_a_recess_are_not_woven_together():
+    grid = mapped_wall(y=-2.60)
+    front = np.array([[x, -1.74+.12*x] for x in (-.60, -.30, 0., .30, .60)])
+    back = front+[.10, -.45]
+    add_feet(grid, np.vstack((front, back)))
+    band = PerimeterBand(grid)
+    pose = (0., 0., 0.)
+    both = list(mapped_side_rows(band, pose, np.vstack((front, back)), .55))
+    assert len(both) == 2
+    for edge, feet in both:
+        assert len(feet) == 5 and np.ptp(feet[:, 1]) < .21
+        assert abs(edge.line.heading-math.atan(.12)) < .09
+    visible = list(mapped_side_rows(band, pose, front, .55))
+    assert len(visible) == 1 and visible[0][0].line.distance < 1.7
+    assert not list(mapped_side_rows(band, pose, front, .55, 1.35))
