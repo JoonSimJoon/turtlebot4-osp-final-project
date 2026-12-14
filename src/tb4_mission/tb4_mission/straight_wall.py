@@ -122,6 +122,7 @@ class StraightWallFollower(RightWallFollower):
         self.island_trace = None
         self.outer_target = None
         self.row_matches = 0
+        self.row_edge_checks = 0
         self.bypass_replans = 0
 
     def leave_island(self, trace):
@@ -291,6 +292,23 @@ class StraightWallFollower(RightWallFollower):
         # Even at handoff, spacing is relative to the original wall.
         self.close_face = None
         return super()._follow_line(wall, front_distance, position, yaw)
+
+    def _align_to_front_wall(self, observation, yaw, now):
+        # A virtual link at the outer edge of the footprint may just be the
+        # first foot of a parallel row. Clear the edge in place and remeasure
+        # instead of latching the entire oblique link as a new wall heading.
+        if (self.state == 'following' and observation.virtual_front
+                and observation.rotation_clear and not observation.virtual_blocked):
+            for edge in observation.leg_boundary:
+                if edge.line is observation.front_wall and max(edge.start[1], edge.end[1]) < -.05:
+                    self.row_edge_checks += 1
+                    if self.blocked_since is None:
+                        self.blocked_since = now
+                    # This is a short recheck, not a fallback spin.
+                    if now-self.blocked_since >= 2.:
+                        return self.start_route_search('row_edge_not_clearing')
+                    return 0., min(.24, self.settings.max_turn_rad_s)
+        return super()._align_to_front_wall(observation, yaw, now)
 
     def _alignment_command(self, observation, heading_error):
         speed, turn = super()._alignment_command(observation, heading_error)

@@ -144,3 +144,40 @@ def test_two_offset_rows_beyond_a_recess_are_not_woven_together():
     visible = list(mapped_side_rows(band, pose, front, .55))
     assert len(visible) == 1 and visible[0][0].line.distance < 1.7
     assert not list(mapped_side_rows(band, pose, front, .55, 1.35))
+
+
+def _edge_observation(end_y):
+    edge = _segment(np.array([.18, -.89]), np.array([.72, end_y]), virtual=True)
+    return WallObservation(edge.front_distance(.28), edge.line, WallLine(.1, .96),
+                           virtual_front=True, leg_boundary=(edge,))
+
+
+def test_glancing_virtual_foot_does_not_latch_a_corner_heading():
+    follower = StraightWallFollower(WallSettings())
+    follower.state = 'following'
+    obs = _edge_observation(-.20)
+    v, w = follower.command(obs, 0., 1.)
+    assert v == 0. and w > 0. and follower.state == 'following'
+    # Once clear, the wall along our side still determines our travel.
+    v, w = follower.command(WallObservation(2., None, WallLine(0., .85)), .05, 1.2)
+    assert v > 0. and abs(w) < .01 and follower.state == 'following'
+
+
+def test_row_across_lane_is_still_a_corner_and_clearance_is_required():
+    follower = StraightWallFollower(WallSettings())
+    follower.state = 'following'
+    edge = _edge_observation(-.20)
+    for blocked in (replace(edge, virtual_blocked=True), replace(edge, rotation_clear=False)):
+        assert follower.command(blocked, 0., 0.) == (0., 0.)
+    follower.command(_edge_observation(.35), 0., 1.)
+    assert follower.state == 'aligning_corner'
+
+
+def test_stationary_edge_rechecks_stop_before_route_search():
+    follower = StraightWallFollower(WallSettings())
+    follower.state = 'following'
+    edge = _edge_observation(-.20)
+    for i in range(10):
+        assert follower.command(edge, 0., i*.2)[1] > 0.
+    assert follower.command(edge, 0., 2.) == (0., 0.)
+    assert follower.state == 'searching_clear_route'

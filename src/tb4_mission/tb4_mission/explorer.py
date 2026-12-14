@@ -3027,6 +3027,7 @@ class Explorer(Node):
                                 bypass_observations=self.wall_bypass_points,
                                 mapped_row_ticks=self.mapped_row_ticks,
                                 mapped_side_ticks=self.mapped_side_ticks,
+                                row_edge_checks=getattr(self.wall_follower, 'row_edge_checks', 0),
                                 row_matches=getattr(self.wall_follower, 'row_matches', 0),
                                 bypass_replans=getattr(self.wall_follower, 'bypass_replans', 0),
                                 detected_corners=self.wall_detected_corners,
