@@ -35,7 +35,7 @@ def _distance(mask):
     return ndimage.distance_transform_edt(np.pad(mask, 1))[1:-1, 1:-1]
 
 
-def _distances(reachable, start, resolution):
+def _travel_graph(reachable, resolution, penalty=None):
     """Exact 8-connected metric distances; diagonals cannot cut corners."""
     ids = np.full(reachable.shape, -1, dtype=np.int32)
     ids[reachable] = np.arange(np.count_nonzero(reachable), dtype=np.int32)
@@ -51,11 +51,19 @@ def _distances(reachable, start, resolution):
         a, b = ids[ya, xa][valid], ids[yb, xb][valid]
         sources.extend((a, b))
         targets.extend((b, a))
-        weights.extend((np.full(a.size, math.hypot(dx, dy) * resolution),) * 2)
+        step = np.full(a.size, math.hypot(dx, dy) * resolution)
+        if penalty is not None:
+            step *= 1 + np.maximum(penalty[ya, xa][valid], penalty[yb, xb][valid])
+        weights.extend((step, step))
     size = np.count_nonzero(reachable)
     graph = coo_matrix((np.concatenate(weights),
                         (np.concatenate(sources), np.concatenate(targets))),
                        shape=(size, size)).tocsr()
+    return ids, graph
+
+
+def _distances(reachable, start, resolution):
+    ids, graph = _travel_graph(reachable, resolution)
     costs = dijkstra(graph, directed=True, indices=int(ids[start]))
     result = np.full(reachable.shape, np.inf)
     result[reachable] = costs

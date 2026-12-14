@@ -94,6 +94,35 @@ class WallObservation:
     leg_links: tuple[WallSegment, ...] = ()  # Physical gaps closed between measured feet.
 
 
+def follows_survey_axis(heading, start_heading):
+    """Survey both directions parallel to the selected wall axis."""
+    return abs(math.cos(heading-start_heading)) >= math.cos(math.radians(25.))
+
+
+def side_sweep(observation, state):
+    """Choose rightward sweep and spacing from the current base-frame scan.
+
+    A close foreground post can hide a whole marker from one station. Use
+    overlapping views on both sides of it and include the receding wall.
+    """
+    if (state not in ('following', 'passing_straight') or not observation.rotation_clear
+            or observation.virtual_blocked or observation.front_distance < .65):
+        return None
+    points = observation.passing_points
+    if points is None or not len(points):
+        return None
+    x, y = points.T
+    side = -y[(abs(x) < .65) & (y < -.15) & (y > -2.)]
+    if len(side) < 3:
+        return None
+    gap = float(np.median(side))
+    clutter = state == 'passing_straight' or np.min(side) < gap-.20
+    # The camera sits 8 cm forward of the pivot. Shorten station spacing
+    # when close to a wall, where adjacent paper-sized targets span more pixels.
+    spacing = float(np.clip(1.25*(gap-.08), .70, 1.15))
+    return (math.radians(125 if clutter else 115), min(.75, spacing) if clutter else spacing)
+
+
 @dataclass
 class CornerCameraView:
     """Look right from a standstill and restore the odometry heading."""
@@ -107,6 +136,8 @@ class CornerCameraView:
     frames: int = 0
     phase_started: float = 0.
 
+    count_during_turn: bool = False
+    turn_gain: float = 1.5
     required_frames = 3
 
     @property
@@ -114,7 +145,8 @@ class CornerCameraView:
         return self.heading-self.angle
 
     def record_frame(self, stamp, yaw):
-        if (self.phase == 'observing' and stamp >= self.capture_stamp and stamp > self.last_frame
+        accepting = self.phase == 'observing' or (self.count_during_turn and self.phase == 'turning')
+        if (accepting and stamp >= self.capture_stamp and stamp > self.last_frame
                 and abs(wrap_angle(self.target_heading-yaw)) <= math.radians(8.)):
             self.last_frame = stamp
             self.frames += 1
@@ -122,6 +154,8 @@ class CornerCameraView:
     def command(self, yaw, now, ros_time, *, stopped, clearance):
         if self.phase == 'settling' and stopped and clearance:
             self.phase = 'turning'
+            if self.count_during_turn:
+                self.capture_stamp = ros_time
         if self.phase in ('settling', 'turning') and now-self.started >= self.angle/self.rate+3.:
             self.phase, self.phase_started = 'returning', now
         if self.phase == 'settling':
@@ -134,7 +168,8 @@ class CornerCameraView:
                     self.capture_stamp = ros_time
                 return 0.
         elif self.phase == 'observing':
-            if now-self.phase_started < 1.2 and (self.frames < self.required_frames or now-self.phase_started < .6):
+            dwell = 0. if self.count_during_turn else .6
+            if now-self.phase_started < 1.2 and (self.frames < self.required_frames or now-self.phase_started < dwell):
                 return 0.
             self.phase, self.phase_started = 'returning', now
             return 0.
@@ -150,7 +185,7 @@ class CornerCameraView:
                 return 0.
         else:
             return 0.
-        return max(-self.rate, min(self.rate, 1.5*error)) if clearance else 0.
+        return max(-self.rate, min(self.rate, self.turn_gain*error)) if clearance else 0.
 
 
 @dataclass

@@ -46,6 +46,8 @@ def arguments(argv):
     profiles.add_argument('--visual-coverage', action='store_true', help='Rank standard Nav2 goals by unseen surfaces')
     profiles.add_argument('--right-wall', action='store_true', help='Follow the right wall and scan for markers')
     profiles.add_argument('--right-wall-1m', action='store_true', help='Hold a 0.95 m lane past protrusions and inspect C')
+    profiles.add_argument('--wall-faces', action='store_true',
+                          help='Survey the long walls, inspect every box face and revisit missed walls')
     boxes = parser.add_mutually_exclusive_group()
     boxes.add_argument('--resume-boxes', type=Path, metavar='RUN_DIR',
                        help='Resume unfinished box inspection on a previous wall-lap map')
@@ -64,6 +66,10 @@ def arguments(argv):
         parser.error('An initial pose override requires --resume-boxes or --restart-boxes')
     if args.initial_pose and not all(map(math.isfinite, args.initial_pose)):
         parser.error('--initial-pose requires three finite coordinates')
+    if args.wall_faces:
+        if args.resume_boxes or args.target_count is not None:
+            parser.error('--wall-faces requires a fresh mission without --target-count')
+        args.right_wall_1m = True
     if args.resume_boxes:
         if args.surface_view or args.visual_coverage or args.right_wall:
             parser.error('Saved box inspection uses the --right-wall-1m profile')
@@ -125,6 +131,9 @@ def launch_command(args, output):
         command.append('right_wall:=true')
     if args.right_wall_1m:
         command.append('straight_wall:=true')
+    if args.wall_faces:
+        command.extend(['wall_faces:=true', 'slam_tour:=true', 'marker_cost:=true', 'diagonal_tour:=true',
+                        'box_evidence:=true', 'box_wall_fallback:=true'])
     if args.target_count is not None:
         command.append(f'target_count:={args.target_count}')
     if args.map:

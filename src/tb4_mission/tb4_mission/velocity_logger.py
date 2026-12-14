@@ -25,6 +25,10 @@ from .link_diagnostics import LinkRecorder
 class VelocityLogger(Node):
     def __init__(self):
         super().__init__('velocity_logger')
+        self.declare_parameter('simulation_clock', False)
+        virtual = self.get_parameter('simulation_clock').value
+        self._stamp = (lambda: self.get_clock().now().nanoseconds*1e-9) if virtual else time.time
+        self._now = self._stamp if virtual else time.monotonic
         self.declare_parameter('output_dir', str(Path.home() / 'tb4_results'))
         for name, value in [('map_frame', 'map'), ('odom_frame', 'odom'), ('base_frame', 'base_link'),
                             ('scan_topic', 'scan')]:
@@ -70,7 +74,7 @@ class VelocityLogger(Node):
                     kind, topic, lambda msg, topic=topic: self.record_robot_state(msg, topic),
                     qos_profile_sensor_data))
         except ImportError:
-            self.safety_writer.writerow([time.time(), 'unavailable', 'irobot_create_msgs',
+            self.safety_writer.writerow([self._stamp(), 'unavailable', 'irobot_create_msgs',
                 json.dumps({'reason': 'Install ros-jazzy-irobot-create-msgs for hazard and wheel telemetry'})])
             self.get_logger().warning('Create3 hazard/wheel telemetry unavailable: install ros-jazzy-irobot-create-msgs; ROS warnings will still be recorded')
         for topic in ('cmd_vel_nav', 'cmd_vel_smoothed', 'cmd_vel'):
@@ -88,7 +92,7 @@ class VelocityLogger(Node):
             'image': self.create_subscription(Header, 'mission/camera_header',
                 lambda header, info: self.record_header(header, 'image', info), qos_profile_sensor_data),
         }
-        self.last_health_tick = time.monotonic()
+        self.last_health_tick = self._now()
         self.link = None
         address = os.environ.get('ROBOT_IP')
         if address and not self.get_parameter('use_sim_time').value:
@@ -105,7 +109,7 @@ class VelocityLogger(Node):
     def record(self, message, topic, info=None):
         velocity = message.twist.twist if topic == 'odom' else message.twist
         stamp = message.header.stamp
-        self.writer.writerow([time.time(), time.monotonic(), stamp.sec + stamp.nanosec * 1e-9,
+        self.writer.writerow([self._stamp(), self._now(), stamp.sec + stamp.nanosec * 1e-9,
                               topic, velocity.linear.x, velocity.angular.z])
         if topic == 'odom':
             self.record_header(message.header, 'odom', info)
@@ -124,11 +128,11 @@ class VelocityLogger(Node):
         # Preserve base/transport warnings, including BACKUP_LIMIT, without
         # recording this logger's own warnings recursively.
         if message.level >= Log.WARN and message.name != self.get_name():
-            self.safety_writer.writerow([time.time(), 'rosout', message.name,
+            self.safety_writer.writerow([self._stamp(), 'rosout', message.name,
                 json.dumps({'level': message.level, 'message': message.msg})])
 
     def record_robot_state(self, message, topic):
-        now = time.monotonic()
+        now = self._now()
         signature = tuple((h.type, h.header.frame_id) for h in message.detections) if topic == 'hazard_detection' else None
         previous, stamp = self.last_robot_state.get(topic, (None, -math.inf))
         if signature == previous and now-stamp < 0.5:
@@ -138,17 +142,17 @@ class VelocityLogger(Node):
             payload = json.dumps(self.robot_message_dict(message), allow_nan=False)
         except (ValueError, TypeError) as exc:
             payload = json.dumps({'error': str(exc)})
-        self.safety_writer.writerow([time.time(), topic, topic, payload])
+        self.safety_writer.writerow([self._stamp(), topic, topic, payload])
 
     def sensor_header(self, message, key):
         self.record_header(message.header, key)
 
     def record_header(self, header, key, info=None):
-        received = time.monotonic()
+        received = self._now()
         stamp = header.stamp.sec + header.stamp.nanosec*1e-9
         ros_now = self.get_clock().now().nanoseconds*1e-9
         info = info or {}
-        self.arrival_writer.writerow([time.time(), received, key, stamp, ros_now-stamp if stamp else '',
+        self.arrival_writer.writerow([self._stamp(), received, key, stamp, ros_now-stamp if stamp else '',
                                       info.get('source_timestamp') or '', info.get('received_timestamp') or ''])
         previous = self.sensor_receive_times.get(key)
         if previous is not None and received-previous >= .5:
@@ -156,7 +160,7 @@ class VelocityLogger(Node):
             before = old_stamp.sec + old_stamp.nanosec*1e-9
             after = header.stamp.sec + header.stamp.nanosec*1e-9
             now = self.get_clock().now().nanoseconds*1e-9
-            self.safety_writer.writerow([time.time(), 'sensor_receive_gap', key, json.dumps({
+            self.safety_writer.writerow([self._stamp(), 'sensor_receive_gap', key, json.dumps({
                 'receive_gap_sec': round(received-previous, 3),
                 'stamp_gap_sec': round(after-before, 3) if before and after else None,
                 'age_on_return_sec': round(now-after, 3) if after else None,
@@ -177,11 +181,11 @@ class VelocityLogger(Node):
         for key in ('scan', 'image', 'odom'):
             header = self.sensor_latest.get(key)
             stamp = header.stamp.sec + header.stamp.nanosec*1e-9 if header else None
-            self.health_writer.writerow([time.time(), key, header.frame_id if header else '', '',
+            self.health_writer.writerow([self._stamp(), key, header.frame_id if header else '', '',
                 stamp, now-stamp if stamp is not None else '', '', '', '', '', '', '',
                 self.sensor_counts.get(key, 0), 'received' if header else 'missing'])
-        received = time.monotonic()
-        self.safety_writer.writerow([time.time(), 'receiver_health', self.get_name(), json.dumps({
+        received = self._now()
+        self.safety_writer.writerow([self._stamp(), 'receiver_health', self.get_name(), json.dumps({
             'monotonic_sec': received, 'logger_tick_gap_sec': round(received-self.last_health_tick, 3),
             'matched_publishers': {key: sub.get_publisher_count() for key, sub in self.sensor_subscriptions.items()},
         })])
@@ -195,10 +199,10 @@ class VelocityLogger(Node):
                 transform = self.tf.lookup_transform(target, source, Time())
                 stamp = transform.header.stamp.sec + transform.header.stamp.nanosec*1e-9
                 p, q = transform.transform.translation, transform.transform.rotation
-                self.health_writer.writerow([time.time(), 'tf', target, source, stamp,
+                self.health_writer.writerow([self._stamp(), 'tf', target, source, stamp,
                     now-stamp if stamp else 0., p.x, p.y, p.z, *self.angles(q), '', 'ok'])
             except TransformException as exc:
-                self.health_writer.writerow([time.time(), 'tf', target, source, '', '',
+                self.health_writer.writerow([self._stamp(), 'tf', target, source, '', '',
                     '', '', '', '', '', '', '', str(exc)])
 
     def record_path(self, message):
@@ -206,7 +210,7 @@ class VelocityLogger(Node):
         length = sum(math.hypot(b.x-a.x, b.y-a.y) for a, b in zip(positions, positions[1:]))
         ends = ([positions[0].x, positions[0].y, positions[-1].x, positions[-1].y]
                 if positions else ['', '', '', ''])
-        self.path_writer.writerow([time.time(), message.header.frame_id, len(positions), length, *ends])
+        self.path_writer.writerow([self._stamp(), message.header.frame_id, len(positions), length, *ends])
 
     def flush(self):
         self.arrivals.flush()

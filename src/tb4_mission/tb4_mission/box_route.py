@@ -12,8 +12,9 @@ from .surface_navigation import SurfacePath
 
 
 class BoxRouteGrid:
-    def __init__(self, grid, polygons, scan_points, radius, virtual_points=()):
+    def __init__(self, grid, polygons, scan_points, radius, virtual_points=(), *, departure_recovery=False):
         self.grid = grid
+        self.departure_recovery = departure_recovery
         self.required = radius + .09
         self.half_cell = grid.resolution / math.sqrt(2)
         cells = np.asarray(grid.data).reshape(grid.height, grid.width)
@@ -42,14 +43,38 @@ class BoxRouteGrid:
         self.boundary_sources = np.pad(sources, 1, constant_values=1)[rows, cols]
         self.obstacles = cKDTree(np.column_stack(grid.cell_to_world(cols-1, rows-1)))
 
-    def _clear(self, samples, spacing, extra=0.):
+    def _departure_prefix(self, samples, distances, limits):
+        """Certify a short exit from the tracking margin after braking.
+
+        Each chord must still clear the circular footprint plus 4 cm, cell
+        half-diagonal and sampling uncertainty. Only accept increasing clearance
+        until the normal margin is restored, within 20 cm of the measured pose.
+        """
+        if not self.departure_recovery or distances[0] > limits[0]:
+            return 0
+        clear = np.flatnonzero(distances > limits)
+        if not len(clear) or clear[0] == 0:
+            return 0
+        end = clear[0]
+        if (np.any(distances[:end+1] <= limits[:end+1]-.05)
+                or np.any(np.diff(distances[:end+1]) < -1e-7)
+                or np.linalg.norm(np.diff(samples[:end+1], axis=0), axis=1).sum() > .20):
+            return 0
+        return end
+
+    def _clear(self, samples, spacing, extra=0., *, departure=False):
         # Distances to cell centers minus their half-diagonal bound the distance
         # to the occupied squares. Half the sample gap covers the whole segment.
         xy = np.asarray(samples)
         x, y = self.grid.world_to_cell(*xy[0])
         if not self.grid.inside(x, y) or not self.free[y, x]:
             return False
-        return self.obstacles.query(xy)[0].min() > self.required + self.half_cell + spacing/2 + extra
+        distances = self.obstacles.query(xy)[0]
+        limit = self.required + self.half_cell + spacing/2 + extra
+        if departure:
+            begin = self._departure_prefix(xy, distances, np.full(len(xy), limit))
+            distances = distances[begin:]
+        return distances.min() > limit
 
     def first_block(self, pose, poses):
         """Return the first failed footprint, measured along the remaining centerline."""
@@ -58,7 +83,9 @@ class BoxRouteGrid:
         distance = float(np.linalg.norm(points[0]-start))
         if distance > .3:
             return dict(source='path_deviation', ahead_m=0., cross_track_m=round(distance, 3))
-        connector = np.linspace(start, points[0], max(1, math.ceil(distance/.025))+1)
+        # An identical start must occur once. A duplicate would get a zero
+        # chord allowance, hiding the actual first chord from _departure_prefix.
+        connector = np.linspace(start, points[0], math.ceil(distance/.025)+1)
         samples = np.vstack((connector[:-1], points))
         steps = np.linalg.norm(np.diff(samples, axis=0), axis=1)
         distances, indices = self.obstacles.query(samples)
@@ -69,7 +96,8 @@ class BoxRouteGrid:
         if outside or self.sources[cy, cx]:
             i, flags, obstacle = 0, 1 if outside else self.sources[cy, cx], start
         else:
-            blocked = np.flatnonzero(distances <= radius)
+            begin = self._departure_prefix(samples, distances, radius)
+            blocked = np.flatnonzero(distances[begin:] <= radius[begin:])+begin
             if not len(blocked):
                 return None
             i = blocked[0]
@@ -143,10 +171,10 @@ class BoxRouteGrid:
     def start_cell(self, xy):
         """Connect the measured pose to the inflated grid, including near a cell edge."""
         x, y = self.grid.world_to_cell(*xy)
-        if not self.grid.inside(x, y) or not self._clear([xy], 0.):
+        if not self.grid.inside(x, y) or not self.free[y, x]:
             return None
         threshold = self.required + self.grid.resolution/2
-        if self.gap[y, x] > threshold:
+        if self.gap[y, x] > threshold and self._clear([xy], 0.):
             return x, y
         neighbors = [(cx, cy) for cy in range(y-2, y+3) for cx in range(x-2, x+3)
                      if self.grid.inside(cx, cy) and self.gap[cy, cx] > threshold]
@@ -154,7 +182,7 @@ class BoxRouteGrid:
             center = self.grid.cell_to_world(*cell)
             length = math.dist(xy, center)
             count = max(1, math.ceil(length/.025))
-            if self._clear(np.linspace(xy, center, count+1), length/count):
+            if self._clear(np.linspace(xy, center, count+1), length/count, departure=True):
                 return cell
         return None
 
@@ -175,13 +203,14 @@ class BoxRouteGrid:
             i = 0
             while i < len(chain)-1:
                 # Prefer longer straight sections with an extra 6 cm when available.
-                for j in range(len(chain)-1, i, -1):
+                last = 1 if i == 0 and not self._clear([a], 0.) else len(chain)-1
+                for j in range(last, i, -1):
                     delta = chain[j]-chain[i]
                     length = np.linalg.norm(delta)
                     count = max(1, math.ceil(length/.025))
                     samples = np.linspace(chain[i], chain[j], count+1)
                     extra = .06 if j > i+1 else 0.
-                    if self._clear(samples, length/count, extra):
+                    if self._clear(samples, length/count, extra, departure=(i == 0 and j == 1)):
                         break
                 else:
                     return []

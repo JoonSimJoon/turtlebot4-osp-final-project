@@ -81,6 +81,12 @@ def exclude_leg_wall_boxes(grid, boxes, corners, wall_gap, leg_gap, observed=(),
                 if any(cv2.pointPolygonTest(polygon, tuple(p), True) >= -wall_gap for p in points):
                     reason = 'near_mapped_leg_wall'
                     break
+        if reason and box.multi_corner_support:
+            # The virtual guide can overlap an independently supported box.
+            # Only retain the target. Navigation still checks physical clearance.
+            for index in box.corner_indices:
+                corners[index]['leg_wall_overlap'] = reason
+            reason = None
         if reason:
             for index in box.corner_indices:
                 if 0 <= index < len(corners):
