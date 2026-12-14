@@ -18,12 +18,12 @@ from measure import SITES, load_geometry
 from score_exposure import Exposure, camera_calibration, BUNDLED, turn_log
 
 
-def assess(case, folder, source=None):
+def assess(case, folder, source=None, *, revisit=False):
     from axis_trials import CASES
     pose, label = CASES[case] if folder==HERE/'axis' else positions()[case]
     dense = folder != PRIOR
     trial, short_counts = measure(case, pose, label, source, output=folder,
-                                    expected_duration=1200 if dense else 680)
+                                    expected_duration=1800 if revisit else (1200 if dense else 680))
     row, trace, after, extra, _ = trial
     path = folder/row['name']
     params = json.loads((path/'simulation.json').read_text())['parameters']
@@ -37,6 +37,15 @@ def assess(case, folder, source=None):
     row['sweeps'] = len(turn_log(path)[1])
     row['walls_600_pct'] = row['walls_pct']
     row['tags_600'] = row['tags']
+    if revisit:
+        log = (path/'console.log').read_text().splitlines()
+        choices = [json.loads(line.split('Wall revisit: ',1)[1]) for line in log if 'Wall revisit: {' in line]
+        if row['completed'] and not choices:
+            raise ValueError(f'{case}: missing wall revisit start')
+        row.update(mode='wall-revisit', before_sec=choices[0]['elapsed'] if choices else row['end_sec'],
+                   attempts=sum(c['goal'] is not None for c in choices),
+                   sweeps_done=sum('Wall revisit: sweep complete.' in line for line in log),
+                   skipped=sum('Wall revisit: skipped' in line for line in log))
     counts, sites = [], []
     for index,(side,i,j,x,y,normal) in enumerate(SITES):
         checks = {}
@@ -55,6 +64,9 @@ def assess(case, folder, source=None):
             status = 'occluded'
         sites.append(dict(case=case,mode=row['mode'],side=side,i=i,j=j,x=x,y=y,
                           samples_600=int(short_counts[index]),samples=len(times),status=status))
+        if revisit:
+            sites[-1]['before_samples'] = int(np.count_nonzero(times<=row['before_sec']))
+            sites[-1]['third_sec'] = round(float(times[2]), 2) if len(times)>=3 else None
         counts.append(len(times))
     for side in ('west','east'):
         on_side = [v for v in sites if v['side']==side]
@@ -67,6 +79,8 @@ def assess(case, folder, source=None):
         key = str(tag['id'])
         times = cam.times(tag['x'],tag['y'],tag['normal_rad'],tag['size'],tag['height'])
         assert np.count_nonzero(times<=600)==row[key+'_samples']
+        if revisit:
+            row[key+'_before'] = int(np.count_nonzero(times<=row['before_sec']))
         row[key+'_600'] = row[key+'_samples']
         row[key+'_samples'] = len(times)
         row[key+'_third_sec'] = float(times[2]) if len(times)>=3 else None
