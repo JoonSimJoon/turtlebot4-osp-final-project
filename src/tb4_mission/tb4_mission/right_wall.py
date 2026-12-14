@@ -377,8 +377,12 @@ class LegGuideMemory:
         return tuple(supported)
 
     def side(self, fresh, pose, stamp, perimeter):
-        if pose is None or stamp is None or perimeter is None or (self.stamp is not None and stamp < self.stamp):
+        if stamp is None or perimeter is None or (self.stamp is not None and stamp < self.stamp):
             self.span = self.stamp = None
+            return fresh
+        if pose is None:
+            # A late transform cannot erase the last good span, extend its
+            # lifetime or make it usable without a pose for this scan.
             return fresh
         c, s = math.cos(pose[2]), math.sin(pose[2])
         axes = np.array([[c, -s], [s, c]])

@@ -125,6 +125,10 @@ class StraightWallFollower(RightWallFollower):
         self.row_edge_checks = 0
         self.aisle_trace = deque(maxlen=18)
         self.row_recoveries = 0
+        self.last_row_side = None
+        self.row_missing_since = None
+        self.row_gap_stamp = None
+        self.row_dropouts = self.row_resumes = self.row_creep_ticks = 0
         self.bypass_replans = 0
 
     def leave_island(self, trace):
@@ -652,6 +656,51 @@ class StraightWallFollower(RightWallFollower):
             return self.start_route_search(self.failure)
         return velocity
 
+    def _row_gap_command(self, obs, yaw, now, grid, map_pose, radius):
+        """Debounce a lost flank without overriding a turn or a clearance stop."""
+        if (self.state != 'following' or obs.scan_stamp is None or obs.outside_corner is not None
+                or obs.virtual_blocked or not obs.rotation_clear
+                or obs.front_distance <= self.settings.front_arc_start_distance_m):
+            self.last_row_side = self.row_missing_since = None
+            return None
+        if obs.right_wall is not None:
+            if self.row_missing_since is not None:
+                self.row_resumes += 1
+            self.row_missing_since = None
+            self.last_row_side = (now, obs.scan_stamp, yaw, obs.right_wall.distance,
+                                  obs.virtual_side or bool(obs.leg_links))
+            return None
+        if self.last_row_side is None:
+            return None
+        seen, stamp, direction, gap, row = self.last_row_side
+        if (not (row or obs.leg_links or obs.scan_map_pose is None)
+                or not 0. <= now-seen <= 1. or obs.scan_stamp < stamp
+                or abs(wrap_angle(yaw-direction)) > math.radians(12)):
+            self.last_row_side = self.row_missing_since = None
+            return None
+        if self.row_missing_since is None:
+            self.row_missing_since = now
+            self.row_gap_stamp = stamp
+            self.row_dropouts += 1
+        elapsed = now-self.row_missing_since
+        if elapsed >= .8:
+            self.last_row_side = self.row_missing_since = None
+            return None
+        # Use only live evidence for translation. An unregistered scan, an
+        # unsupported side or the second half of the grace period means stop.
+        fresh = obs.scan_stamp > self.row_gap_stamp
+        self.row_gap_stamp = max(self.row_gap_stamp, obs.scan_stamp)
+        if (elapsed < .4 and fresh and obs.scan_map_pose is not None
+                and grid is not None and map_pose is not None and obs.passing_points is not None):
+            x, y = obs.passing_points.T
+            alongside = x[(abs(x) <= .6) & (abs(y+gap) <= .25)]
+            if (len(alongside) >= 2 and np.ptp(alongside) >= .20
+                    and self._escape_clear(obs, grid, map_pose,
+                                           np.linspace([0., 0.], [.24, 0.], 13), radius)):
+                self.row_creep_ticks += 1
+                return min(.07, self.settings.follow_speed_m_s), 0.
+        return 0., 0.
+
     def _wall_command(self, observation, yaw, now, *, position=(0., 0.), grid=None, map_pose=None, robot_radius=.22,
                 stopped=False, ros_time=None, camera_mount=(0., 0., 0.)):
         if self.state != 'aligning_corner':
@@ -744,6 +793,9 @@ class StraightWallFollower(RightWallFollower):
             # The legacy map-based diagonal and protrusion planners are opt-in elsewhere.
             if self.state not in ('following', 'searching_right_wall', 'rounding_corner'):
                 self.wall_origin = self.wall_endpoint = None
+            gap_command = self._row_gap_command(observation, yaw, now, grid, map_pose, robot_radius)
+            if gap_command is not None:
+                return gap_command
             previous = self.state
             velocity = super().command(observation, yaw, now, position=position)
             # Intercept the ordinary controller's decision before its first

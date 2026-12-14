@@ -243,3 +243,42 @@ def test_rough_return_requires_dense_live_hits_and_perimeter_support():
     assert fit(points * [1., .25]) is None
     assert fit(points + np.column_stack((np.zeros(12), .5*x))) is None
     assert fit(points[:8]) is None
+
+
+def _row_gap_case():
+    f = StraightWallFollower(WallSettings())
+    f.state = 'following'
+    pose = (0., 0., 0.)
+    grid = mapped_wall(y=-1.35)
+    seen = WallObservation(3., None, WallLine(0., .9), virtual_side=True, scan_stamp=1,
+                           passing_points=np.array([[-.24, -.95], [.23, -.94]]), scan_map_pose=pose)
+    assert f.command(seen, 0., 0., grid=grid, map_pose=pose)[0] > 0.
+    return f, grid, pose, replace(seen, scan_stamp=2, right_wall=None, virtual_side=False)
+
+
+def test_brief_leg_gap_slows_without_search_and_recovers_on_the_next_scan():
+    f, grid, pose, gap = _row_gap_case()
+    assert f.command(gap, 0., .2, grid=grid, map_pose=pose) == (.07, 0.)
+    assert f.state == 'following'
+    assert f.command(gap, 0., .3, grid=grid, map_pose=pose) == (0., 0.)
+    side = replace(gap, scan_stamp=3, right_wall=WallLine(0., .90), virtual_side=True)
+    assert f.command(side, 0., .4, grid=grid, map_pose=pose)[0] > .07
+    assert f.row_resumes == f.row_dropouts == f.row_creep_ticks == 1
+
+
+def test_late_transform_or_occupied_path_cannot_cause_blind_translation():
+    f, grid, pose, gap = _row_gap_case()
+    for sample in (replace(gap, scan_map_pose=None), replace(gap, scan_stamp=3, passing_points=None),
+                   replace(gap, scan_stamp=4, passing_points=np.array([[.41, .17], [-.25, -.94], [.23, -.94]]))):
+        assert f.command(sample, 0., .2, grid=grid, map_pose=pose) == (0., 0.)
+    assert f.row_creep_ticks == 0
+    assert f.command(replace(gap, scan_stamp=5), 0., .65, grid=grid, map_pose=pose) == (0., 0.)
+    assert f.command(replace(gap, scan_stamp=6), 0., 1.05, grid=grid, map_pose=pose)[1] < 0.
+    assert f.state == 'searching_right_wall'
+
+
+def test_dropout_does_not_hide_a_real_front_corner():
+    f, grid, pose, gap = _row_gap_case()
+    corner = replace(gap, front_distance=.75, front_wall=WallLine(math.pi/2, .75))
+    f.command(corner, 0., .2, grid=grid, map_pose=pose)
+    assert f.state == 'aligning_corner' and f.row_dropouts == 0

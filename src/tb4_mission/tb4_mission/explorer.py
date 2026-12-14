@@ -271,6 +271,8 @@ class Explorer(Node):
         self.mapped_row_ticks = 0
         self.mapped_side_ticks = 0
         self.uneven_side_ticks = 0
+        self.row_tf_misses = 0
+        self.row_tf_bridges = 0
         self.wall_start_odom = None
         self.wall_start_travel = 0.
         self.wall_history = []
@@ -1575,12 +1577,17 @@ class Explorer(Node):
                 if not allow_nearby or self.wall_odom is None or self.grid is None:
                     return None
                 tf = self.tf.lookup_transform(self.p['map_frame'], self.p['base_frame'], Time())
-                dt = abs(stamp.nanoseconds-Time.from_msg(tf.header.stamp).nanoseconds)*1e-9
+                lag = (stamp.nanoseconds-Time.from_msg(tf.header.stamp).nanoseconds)*1e-9
+                dt = abs(lag)
                 odom_dt = abs(stamp.nanoseconds-Time.from_msg(self.wall_odom.header.stamp).nanoseconds)*1e-9
                 twist = self.wall_odom.twist.twist
                 motion = dt*(math.hypot(twist.linear.x, twist.linear.y)+2.5*abs(twist.angular.z))
-                if not (dt <= .06 and odom_dt <= .10 and motion <= self.grid.resolution/2):
+                # When TF trails the scan, allow up to one odometry freshness
+                # window. Never relax the half-cell displacement bound.
+                if not (-.06 <= lag <= .10 and odom_dt <= .10 and motion <= self.grid.resolution/2):
                     return None
+                if lag > .06:
+                    self.row_tf_bridges += 1
             t, q = tf.transform.translation, tf.transform.rotation
             dx, dy, _ = rotate_vector((1., 0., 0.), (q.x, q.y, q.z, q.w))
             return t.x, t.y, math.atan2(dy, dx)
@@ -1592,6 +1599,8 @@ class Explorer(Node):
         settings = self.wall_follower.settings
         stamp = Time.from_msg(scan.header.stamp)
         scan_map_pose = self._wall_scan_pose(stamp, follow_obstacle_rows)
+        if follow_obstacle_rows and scan_map_pose is None:
+            self.row_tf_misses += 1
         try:
             tf = self.tf.lookup_transform(self.p['base_frame'], scan.header.frame_id, Time()).transform
             t, q = tf.translation, tf.rotation
@@ -3031,6 +3040,10 @@ class Explorer(Node):
                                 mapped_row_ticks=self.mapped_row_ticks,
                                 mapped_side_ticks=self.mapped_side_ticks,
                                 uneven_side_ticks=self.uneven_side_ticks,
+                                row_tf_misses=self.row_tf_misses, row_tf_bridges=self.row_tf_bridges,
+                                row_dropouts=getattr(self.wall_follower, 'row_dropouts', 0),
+                                row_resumes=getattr(self.wall_follower, 'row_resumes', 0),
+                                row_creep_ticks=getattr(self.wall_follower, 'row_creep_ticks', 0),
                                 row_recoveries=getattr(self.wall_follower, 'row_recoveries', 0),
                                 row_edge_checks=getattr(self.wall_follower, 'row_edge_checks', 0),
                                 row_matches=getattr(self.wall_follower, 'row_matches', 0),

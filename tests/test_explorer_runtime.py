@@ -1789,6 +1789,7 @@ def test_box_tick_verifies_visible_faces_without_a_motion_goal(runtime, monkeypa
 @pytest.mark.parametrize(('tf_delay', 'odom_delay', 'turn', 'allow', 'accepted'), [
     (.02, .02, .15, True, True), (.02, .02, .15, False, False), (.12, .02, 0., True, False),
     (.02, .20, 0., True, False), (.04, .02, 1.2, True, False),
+    (.08, .08, 0., True, True), (.08, .08, .1, True, False), (-.08, .02, 0., True, False),
 ])
 def test_chair_scan_accepts_nearby_tf_only_with_subcell_motion(tf_delay, odom_delay, turn, allow, accepted):
     from types import SimpleNamespace
@@ -1809,10 +1810,11 @@ def test_chair_scan_accepts_nearby_tf_only_with_subcell_motion(tf_delay, odom_de
             raise TransformException('scan is newer than the latest transform')
         return latest
 
-    node = SimpleNamespace(p={'map_frame': 'map', 'base_frame': 'base_link'}, wall_odom=odom,
+    node = SimpleNamespace(p={'map_frame': 'map', 'base_frame': 'base_link'}, wall_odom=odom, row_tf_bridges=0,
                            tf=SimpleNamespace(lookup_transform=lookup), grid=SimpleNamespace(resolution=.05))
     pose = Explorer._wall_scan_pose(node, scan, allow)
     assert pose == ((1., 0., 0.) if accepted else None)
+    assert node.row_tf_bridges == int(accepted and tf_delay > .06)
 
 
 @pytest.mark.parametrize('outcome', ['arrived', 'unreached', 'blocked'])
