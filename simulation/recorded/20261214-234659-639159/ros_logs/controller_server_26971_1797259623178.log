@@ -1,0 +1,90 @@
+[INFO] [1797259623.370957176] [controller_server]: 
+	controller_server lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1797259623.374619468] [controller_server]: Creating controller server
+[INFO] [1797259623.848320827] [local_costmap.local_costmap]: 
+	local_costmap lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1797259623.848898213] [local_costmap.local_costmap]: Creating Costmap
+[INFO] [1797259627.840598508] [controller_server]: Configuring controller interface
+[INFO] [1797259627.840641212] [controller_server]: getting progress checker plugins..
+[INFO] [1797259627.840897784] [controller_server]: getting goal checker plugins..
+[INFO] [1797259627.841062151] [controller_server]: Controller frequency set to 20.0000Hz
+[INFO] [1797259627.841117851] [local_costmap.local_costmap]: Configuring
+[INFO] [1797259628.172982739] [local_costmap.local_costmap]: Using plugin "static_layer"
+[INFO] [1797259628.196063057] [local_costmap.local_costmap]: Subscribing to the map topic (/map) with transient local durability
+[INFO] [1797259628.263990935] [local_costmap.local_costmap]: Initialized plugin "static_layer"
+[INFO] [1797259628.264137130] [local_costmap.local_costmap]: Using plugin "voxel_layer"
+[INFO] [1797259628.288561358] [local_costmap.local_costmap]: Subscribed to Topics: scan
+[INFO] [1797259628.597793543] [local_costmap.local_costmap]: Initialized plugin "voxel_layer"
+[INFO] [1797259628.597840753] [local_costmap.local_costmap]: Using plugin "inflation_layer"
+[INFO] [1797259628.598187147] [local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[INFO] [1797259630.658467593] [controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+[INFO] [1797259630.659059087] [controller_server]: Controller Server has progress_checker  progress checkers available.
+[INFO] [1797259630.659705095] [controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[INFO] [1797259630.660396705] [controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[INFO] [1797259630.662671838] [controller_server]: Created controller : FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[INFO] [1797259630.671373592] [controller_server]: Created internal controller for rotation shimming: FollowPath of type nav2_mppi_controller::MPPIController
+[INFO] [1797259630.697393212] [controller_server]: Controller period is equal to model dt. Control sequence shifting is ON
+[INFO] [1797259630.699692278] [controller_server]: ConstraintCritic instantiated with 1 power and 4.000000 weight.
+[INFO] [1797259630.699752144] [controller_server]: Critic loaded : mppi::critics::ConstraintCritic
+[INFO] [1797259630.701253664] [controller_server]: InflationCostCritic instantiated with 1 power and 300.000000 / 0.015000 weights. Critic will collision check based on footprint cost.
+[INFO] [1797259630.701308844] [controller_server]: Critic loaded : mppi::critics::CostCritic
+[INFO] [1797259630.707315629] [controller_server]: GoalCritic instantiated with 1 power and 5.000000 weight.
+[INFO] [1797259630.707384518] [controller_server]: Critic loaded : mppi::critics::GoalCritic
+[INFO] [1797259630.708128406] [controller_server]: GoalAngleCritic instantiated with 1 power, 3.000000 weight, 0.500000 angular threshold and symmetric_yaw_tolerance disabled
+[INFO] [1797259630.708176166] [controller_server]: Critic loaded : mppi::critics::GoalAngleCritic
+[INFO] [1797259630.715027509] [controller_server]: ReferenceTrajectoryCritic instantiated with 1 power and 14.000000 weight
+[INFO] [1797259630.715099222] [controller_server]: Critic loaded : mppi::critics::PathAlignCritic
+[INFO] [1797259630.717638792] [controller_server]: Critic loaded : mppi::critics::PathFollowCritic
+[INFO] [1797259630.718742354] [controller_server]: PathAngleCritic instantiated with 1 power and 2.000000 weight. Mode set to: Forward Preference
+[INFO] [1797259630.718795580] [controller_server]: Critic loaded : mppi::critics::PathAngleCritic
+[INFO] [1797259630.719396676] [controller_server]: PreferForwardCritic instantiated with 1 power and 5.000000 weight.
+[INFO] [1797259630.719443450] [controller_server]: Critic loaded : mppi::critics::PreferForwardCritic
+[INFO] [1797259630.725401423] [controller_server]: Optimizer reset
+[INFO] [1797259630.806234192] [MPPIController]: Configured MPPI Controller: FollowPath
+[INFO] [1797259630.806277841] [controller_server]: Controller Server has FollowPath  controllers available.
+[INFO] [1797259632.024361423] [controller_server]: Activating
+[INFO] [1797259632.024445781] [local_costmap.local_costmap]: Activating
+[INFO] [1797259632.024468112] [local_costmap.local_costmap]: Checking transform
+[INFO] [1797259632.024533764] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[INFO] [1797259632.524591269] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[INFO] [1797259633.024591126] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[INFO] [1797259633.524733151] [local_costmap.local_costmap]: start
+[INFO] [1797259633.727084548] [controller_server]: Activating controller: FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[WARN] [1797259633.727187086] [controller_server]: Parameter controller_server.verbose not found
+[INFO] [1797259633.731651164] [controller_server]: Optimizer reset
+[INFO] [1797259633.732177719] [MPPIController]: Activated MPPI Controller: FollowPath
+[INFO] [1797259633.732227410] [controller_server]: Creating bond (controller_server) to lifecycle manager.
+[INFO] [1797259634.392123174] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 263 X 395 at 0.050000 m/pix
+[INFO] [1797259640.524962429] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 282 X 407 at 0.050000 m/pix
+[INFO] [1797259641.524977598] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 282 X 409 at 0.050000 m/pix
+[INFO] [1797259643.524981983] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 282 X 412 at 0.050000 m/pix
+[INFO] [1797259653.524960520] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 412 at 0.050000 m/pix
+[INFO] [1797259661.524986110] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 413 at 0.050000 m/pix
+[INFO] [1797259690.524982418] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 430 at 0.050000 m/pix
+[INFO] [1797259719.524953573] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 460 at 0.050000 m/pix
+[INFO] [1797259726.524976218] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 461 at 0.050000 m/pix
+[INFO] [1797259812.524974060] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 466 at 0.050000 m/pix
+[INFO] [1797259828.524976604] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 469 at 0.050000 m/pix
+[INFO] [1797259832.524969023] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 476 at 0.050000 m/pix
+[INFO] [1797259841.524965572] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 480 at 0.050000 m/pix
+[INFO] [1797259850.524968771] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 529 at 0.050000 m/pix
+[INFO] [1797259857.524956393] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 287 X 529 at 0.050000 m/pix
+[INFO] [1797259858.524964457] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 295 X 529 at 0.050000 m/pix
+[INFO] [1797259867.524997163] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 298 X 529 at 0.050000 m/pix
+[INFO] [1797259872.524962320] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 308 X 529 at 0.050000 m/pix
+[INFO] [1797260094.244094549] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [1797260094.244167496] [controller_server]: Running Nav2 LifecycleNode rcl preshutdown (controller_server)
+[INFO] [1797260094.244264991] [controller_server]: Deactivating
+[INFO] [1797260094.244304134] [controller_server]: Deactivating controller: FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[INFO] [1797260094.244338619] [MPPIController]: Deactivated MPPI Controller: FollowPath
+[INFO] [1797260094.244370609] [local_costmap.local_costmap]: Deactivating
+[INFO] [1797260094.325049494] [controller_server]: Destroying bond (controller_server) to lifecycle manager.
+[INFO] [1797260094.365343174] [controller_server]: Cleaning up
+[INFO] [1797260094.365373167] [controller_server]: Cleaning up controller: FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[INFO] [1797260094.365432539] [MPPIController]: Cleaned up MPPI Controller: FollowPath
+[INFO] [1797260094.365604483] [local_costmap.local_costmap]: Cleaning up
+[INFO] [1797260095.352242567] [controller_server]: Destroying bond (controller_server) to lifecycle manager.

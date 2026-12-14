@@ -1,0 +1,834 @@
+[INFO] [launch]: All log files can be found below /home/os_hw/tb4-runs/20261214-234659-639159/ros_logs/2026-12-14-23-47-02-858156-user-ThinkPad-T14s-Gen-4-26949
+[INFO] [launch]: Default logging verbosity is set to INFO
+[WARN] [1797259622.939926350] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1797259622.939934951] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[INFO] [origin_anchor-1]: process started with pid [26968]
+[INFO] [async_slam_toolbox_node-2]: process started with pid [26969]
+[INFO] [velocity_logger-3]: process started with pid [26970]
+[INFO] [controller_server-4]: process started with pid [26971]
+[INFO] [smoother_server-5]: process started with pid [26978]
+[INFO] [planner_server-6]: process started with pid [26980]
+[INFO] [route_server-7]: process started with pid [26983]
+[INFO] [behavior_server-8]: process started with pid [26986]
+[INFO] [bt_navigator-9]: process started with pid [26988]
+[INFO] [waypoint_follower-10]: process started with pid [26990]
+[INFO] [velocity_smoother-11]: process started with pid [26991]
+[INFO] [collision_monitor-12]: process started with pid [26992]
+[INFO] [opennav_docking-13]: process started with pid [26993]
+[INFO] [lifecycle_manager-14]: process started with pid [26995]
+[INFO] [marker_detector-15]: process started with pid [26999]
+[INFO] [explorer-16]: process started with pid [27003]
+[INFO] [rqt_image_view-17]: process started with pid [27005]
+[INFO] [rviz2-18]: process started with pid [27011]
+[async_slam_toolbox_node-2] [WARN] [1797259623.166406075] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[async_slam_toolbox_node-2] [WARN] [1797259623.166415612] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[controller_server-4] [WARN] [1797259623.178105216] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[controller_server-4] [WARN] [1797259623.178127860] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[velocity_smoother-11] [WARN] [1797259623.187818546] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[velocity_smoother-11] [WARN] [1797259623.187835368] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[planner_server-6] [WARN] [1797259623.196531820] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[planner_server-6] [WARN] [1797259623.196557840] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[route_server-7] [WARN] [1797259623.196548255] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[route_server-7] [WARN] [1797259623.196565039] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[waypoint_follower-10] [WARN] [1797259623.204634042] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[waypoint_follower-10] [WARN] [1797259623.204865246] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[collision_monitor-12] [WARN] [1797259623.207909348] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[collision_monitor-12] [WARN] [1797259623.207925448] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[lifecycle_manager-14] [WARN] [1797259623.210425564] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[lifecycle_manager-14] [WARN] [1797259623.210443900] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[smoother_server-5] [WARN] [1797259623.214429253] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[smoother_server-5] [WARN] [1797259623.214455743] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[behavior_server-8] [WARN] [1797259623.218999249] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[behavior_server-8] [WARN] [1797259623.220431280] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[async_slam_toolbox_node-2] [INFO] [1797259623.221555452] [slam_toolbox]: Node using stack size 40000000
+[velocity_smoother-11] [INFO] [1797259623.222611604] [velocity_smoother]: 
+[velocity_smoother-11] 	velocity_smoother lifecycle node launched. 
+[velocity_smoother-11] 	Waiting on external lifecycle transitions to activate
+[velocity_smoother-11] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[bt_navigator-9] [WARN] [1797259623.237497755] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[bt_navigator-9] [WARN] [1797259623.237892818] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[opennav_docking-13] [WARN] [1797259623.250477476] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[opennav_docking-13] [WARN] [1797259623.250522970] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[route_server-7] [INFO] [1797259623.305761242] [route_server]: 
+[route_server-7] 	route_server lifecycle node launched. 
+[route_server-7] 	Waiting on external lifecycle transitions to activate
+[route_server-7] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[lifecycle_manager-14] [INFO] [1797259623.326386091] [lifecycle_manager_navigation]: Creating
+[rviz2-18] [WARN] [1797259623.358051198] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[rviz2-18] [WARN] [1797259623.358073749] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[lifecycle_manager-14] [INFO] [1797259623.369378082] [lifecycle_manager_navigation]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[controller_server-4] [INFO] [1797259623.370957176] [controller_server]: 
+[controller_server-4] 	controller_server lifecycle node launched. 
+[controller_server-4] 	Waiting on external lifecycle transitions to activate
+[controller_server-4] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-4] [INFO] [1797259623.374619468] [controller_server]: Creating controller server
+[planner_server-6] [INFO] [1797259623.383197278] [planner_server]: 
+[planner_server-6] 	planner_server lifecycle node launched. 
+[planner_server-6] 	Waiting on external lifecycle transitions to activate
+[planner_server-6] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-6] [INFO] [1797259623.384428054] [planner_server]: Creating
+[waypoint_follower-10] [INFO] [1797259623.402891987] [waypoint_follower]: 
+[waypoint_follower-10] 	waypoint_follower lifecycle node launched. 
+[waypoint_follower-10] 	Waiting on external lifecycle transitions to activate
+[waypoint_follower-10] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[waypoint_follower-10] [INFO] [1797259623.403304397] [waypoint_follower]: Creating
+[bt_navigator-9] [INFO] [1797259623.421105083] [bt_navigator]: 
+[bt_navigator-9] 	bt_navigator lifecycle node launched. 
+[bt_navigator-9] 	Waiting on external lifecycle transitions to activate
+[bt_navigator-9] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[bt_navigator-9] [INFO] [1797259623.422300493] [bt_navigator]: Creating
+[collision_monitor-12] [INFO] [1797259623.421322404] [collision_monitor]: 
+[collision_monitor-12] 	collision_monitor lifecycle node launched. 
+[collision_monitor-12] 	Waiting on external lifecycle transitions to activate
+[collision_monitor-12] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[async_slam_toolbox_node-2] [INFO] [1797259623.438331957] [slam_toolbox]: Configuring
+[smoother_server-5] [INFO] [1797259623.496064480] [smoother_server]: 
+[smoother_server-5] 	smoother_server lifecycle node launched. 
+[smoother_server-5] 	Waiting on external lifecycle transitions to activate
+[smoother_server-5] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[smoother_server-5] [INFO] [1797259623.497318030] [smoother_server]: Creating smoother server
+[behavior_server-8] [INFO] [1797259623.520170316] [behavior_server]: 
+[behavior_server-8] 	behavior_server lifecycle node launched. 
+[behavior_server-8] 	Waiting on external lifecycle transitions to activate
+[behavior_server-8] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[async_slam_toolbox_node-2] [INFO] [1797259623.550487212] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[async_slam_toolbox_node-2] [INFO] [1797259623.552281786] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+[rviz2-18] [INFO] [1797259623.561854403] [rviz2]: Stereo is NOT SUPPORTED
+[rviz2-18] [INFO] [1797259623.561973581] [rviz2]: OpenGl version: 4.5 (GLSL 4.5)
+[rviz2-18] [INFO] [1797259623.599082057] [rviz2]: Stereo is NOT SUPPORTED
+[origin_anchor-1] [WARN] [1797259623.613964832] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[origin_anchor-1] [WARN] [1797259623.613983442] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[rqt_image_view-17] [36mQSocketNotifier: Can only be used with threads started with QThread[0m
+[opennav_docking-13] [INFO] [1797259623.684961824] [docking_server]: 
+[opennav_docking-13] 	docking_server lifecycle node launched. 
+[opennav_docking-13] 	Waiting on external lifecycle transitions to activate
+[opennav_docking-13] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[opennav_docking-13] [INFO] [1797259623.685121765] [docking_server]: Creating docking_server
+[rqt_image_view-17] [WARN] [1797259623.799309618] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[rqt_image_view-17] [WARN] [1797259623.799327301] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[velocity_logger-3] [WARN] [1797259623.806169484] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[velocity_logger-3] [WARN] [1797259623.806187179] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[controller_server-4] [INFO] [1797259623.848320827] [local_costmap.local_costmap]: 
+[controller_server-4] 	local_costmap lifecycle node launched. 
+[controller_server-4] 	Waiting on external lifecycle transitions to activate
+[controller_server-4] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-4] [INFO] [1797259623.848898213] [local_costmap.local_costmap]: Creating Costmap
+[marker_detector-15] [WARN] [1797259623.965463980] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[marker_detector-15] [WARN] [1797259623.965474968] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[velocity_logger-3] [WARN] [1797259624.166139213] [velocity_logger]: Create3 hazard/wheel telemetry unavailable: install ros-jazzy-irobot-create-msgs; ROS warnings will still be recorded
+[planner_server-6] [INFO] [1797259624.252741218] [global_costmap.global_costmap]: 
+[planner_server-6] 	global_costmap lifecycle node launched. 
+[planner_server-6] 	Waiting on external lifecycle transitions to activate
+[planner_server-6] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-6] [INFO] [1797259624.253308764] [global_costmap.global_costmap]: Creating Costmap
+[explorer-16] [WARN] [1797259624.265211521] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[explorer-16] [WARN] [1797259624.265222311] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[velocity_logger-3] [INFO] [1797259624.274659880] [velocity_logger]: Velocity trace: /home/os_hw/tb4-runs/20261214-234659-639159/velocity.csv
+[velocity_logger-3] [INFO] [1797259624.275250469] [velocity_logger]: Sensor and TF trace (1 Hz): /home/os_hw/tb4-runs/20261214-234659-639159/sensor_tf.csv
+[marker_detector-15] [INFO] [1797259624.577106836] [marker_detector]: ArUco ORIGINAL + LiDAR surface localization ready; waiting for camera, scan and TF
+[INFO] [launch.user]: [LifecycleLaunch] Slamtoolbox node is activating.
+[async_slam_toolbox_node-2] [INFO] [1797259624.988784100] [slam_toolbox]: Activating
+[lifecycle_manager-14] [INFO] [1797259625.948499793] [lifecycle_manager_navigation]: Waiting for service behavior_server/get_state...
+[lifecycle_manager-14] [INFO] [1797259627.831034475] [lifecycle_manager_navigation]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-14] [INFO] [1797259627.831209650] [lifecycle_manager_navigation]: [34m[1mConfiguring controller_server[0m[0m
+[controller_server-4] [INFO] [1797259627.840598508] [controller_server]: Configuring controller interface
+[controller_server-4] [INFO] [1797259627.840641212] [controller_server]: getting progress checker plugins..
+[controller_server-4] [INFO] [1797259627.840897784] [controller_server]: getting goal checker plugins..
+[controller_server-4] [INFO] [1797259627.841062151] [controller_server]: Controller frequency set to 20.0000Hz
+[controller_server-4] [INFO] [1797259627.841117851] [local_costmap.local_costmap]: Configuring
+[explorer-16] [INFO] [1797259628.094965313] [explorer]: Mission waiting. Use mission/start, or enable autostart.
+[controller_server-4] [INFO] [1797259628.172982739] [local_costmap.local_costmap]: Using plugin "static_layer"
+[controller_server-4] [INFO] [1797259628.196063057] [local_costmap.local_costmap]: Subscribing to the map topic (/map) with transient local durability
+[controller_server-4] [INFO] [1797259628.263990935] [local_costmap.local_costmap]: Initialized plugin "static_layer"
+[controller_server-4] [INFO] [1797259628.264137130] [local_costmap.local_costmap]: Using plugin "voxel_layer"
+[controller_server-4] [INFO] [1797259628.288561358] [local_costmap.local_costmap]: Subscribed to Topics: scan
+[explorer-16] [INFO] [1797259628.310561537] [explorer]: Mission readiness: map_missing_or_stale
+[controller_server-4] [INFO] [1797259628.597793543] [local_costmap.local_costmap]: Initialized plugin "voxel_layer"
+[controller_server-4] [INFO] [1797259628.597840753] [local_costmap.local_costmap]: Using plugin "inflation_layer"
+[controller_server-4] [INFO] [1797259628.598187147] [local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[async_slam_toolbox_node-2] [INFO] [1797259630.096400852] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1797259629.959 for reason 'discarding message because the queue is full'
+[controller_server-4] [INFO] [1797259630.658467593] [controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+[controller_server-4] [INFO] [1797259630.659059087] [controller_server]: Controller Server has progress_checker  progress checkers available.
+[controller_server-4] [INFO] [1797259630.659705095] [controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[controller_server-4] [INFO] [1797259630.660396705] [controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[controller_server-4] [INFO] [1797259630.662671838] [controller_server]: Created controller : FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[controller_server-4] [INFO] [1797259630.671373592] [controller_server]: Created internal controller for rotation shimming: FollowPath of type nav2_mppi_controller::MPPIController
+[controller_server-4] [INFO] [1797259630.697393212] [controller_server]: Controller period is equal to model dt. Control sequence shifting is ON
+[controller_server-4] [INFO] [1797259630.699692278] [controller_server]: ConstraintCritic instantiated with 1 power and 4.000000 weight.
+[controller_server-4] [INFO] [1797259630.699752144] [controller_server]: Critic loaded : mppi::critics::ConstraintCritic
+[controller_server-4] [INFO] [1797259630.701253664] [controller_server]: InflationCostCritic instantiated with 1 power and 300.000000 / 0.015000 weights. Critic will collision check based on footprint cost.
+[controller_server-4] [INFO] [1797259630.701308844] [controller_server]: Critic loaded : mppi::critics::CostCritic
+[controller_server-4] [INFO] [1797259630.707315629] [controller_server]: GoalCritic instantiated with 1 power and 5.000000 weight.
+[controller_server-4] [INFO] [1797259630.707384518] [controller_server]: Critic loaded : mppi::critics::GoalCritic
+[controller_server-4] [INFO] [1797259630.708128406] [controller_server]: GoalAngleCritic instantiated with 1 power, 3.000000 weight, 0.500000 angular threshold and symmetric_yaw_tolerance disabled
+[controller_server-4] [INFO] [1797259630.708176166] [controller_server]: Critic loaded : mppi::critics::GoalAngleCritic
+[controller_server-4] [INFO] [1797259630.715027509] [controller_server]: ReferenceTrajectoryCritic instantiated with 1 power and 14.000000 weight
+[controller_server-4] [INFO] [1797259630.715099222] [controller_server]: Critic loaded : mppi::critics::PathAlignCritic
+[controller_server-4] [INFO] [1797259630.717638792] [controller_server]: Critic loaded : mppi::critics::PathFollowCritic
+[controller_server-4] [INFO] [1797259630.718742354] [controller_server]: PathAngleCritic instantiated with 1 power and 2.000000 weight. Mode set to: Forward Preference
+[controller_server-4] [INFO] [1797259630.718795580] [controller_server]: Critic loaded : mppi::critics::PathAngleCritic
+[controller_server-4] [INFO] [1797259630.719396676] [controller_server]: PreferForwardCritic instantiated with 1 power and 5.000000 weight.
+[controller_server-4] [INFO] [1797259630.719443450] [controller_server]: Critic loaded : mppi::critics::PreferForwardCritic
+[controller_server-4] [INFO] [1797259630.725401423] [controller_server]: Optimizer reset
+[controller_server-4] [INFO] [1797259630.806234192] [MPPIController]: Configured MPPI Controller: FollowPath
+[controller_server-4] [INFO] [1797259630.806277841] [controller_server]: Controller Server has FollowPath  controllers available.
+[lifecycle_manager-14] [INFO] [1797259630.869292372] [lifecycle_manager_navigation]: [34m[1mConfiguring smoother_server[0m[0m
+[smoother_server-5] [INFO] [1797259630.869641550] [smoother_server]: Configuring smoother server
+[smoother_server-5] [INFO] [1797259630.888489766] [smoother_server]: Created smoother : simple_smoother of type nav2_smoother::SimpleSmoother
+[smoother_server-5] [INFO] [1797259630.889478184] [smoother_server]: Smoother Server has simple_smoother  smoothers available.
+[lifecycle_manager-14] [INFO] [1797259630.924216000] [lifecycle_manager_navigation]: [34m[1mConfiguring planner_server[0m[0m
+[planner_server-6] [INFO] [1797259630.924591836] [planner_server]: Configuring
+[planner_server-6] [INFO] [1797259630.924637081] [global_costmap.global_costmap]: Configuring
+[planner_server-6] [INFO] [1797259630.948467496] [global_costmap.global_costmap]: Using plugin "static_layer"
+[planner_server-6] [INFO] [1797259630.952949665] [global_costmap.global_costmap]: Subscribing to the map topic (/map) with transient local durability
+[planner_server-6] [INFO] [1797259630.956165556] [global_costmap.global_costmap]: Initialized plugin "static_layer"
+[planner_server-6] [INFO] [1797259630.956234771] [global_costmap.global_costmap]: Using plugin "obstacle_layer"
+[planner_server-6] [INFO] [1797259630.961349617] [global_costmap.global_costmap]: Subscribed to Topics: scan
+[planner_server-6] [INFO] [1797259630.970678530] [global_costmap.global_costmap]: Initialized plugin "obstacle_layer"
+[planner_server-6] [INFO] [1797259630.970726370] [global_costmap.global_costmap]: Using plugin "inflation_layer"
+[planner_server-6] [INFO] [1797259630.977412402] [global_costmap.global_costmap]: Initialized plugin "inflation_layer"
+[planner_server-6] [INFO] [1797259631.078349094] [planner_server]: Created global planner plugin GridBased of type nav2_navfn_planner::NavfnPlanner
+[planner_server-6] [INFO] [1797259631.078404675] [planner_server]: Configuring plugin GridBased of type NavfnPlanner
+[planner_server-6] [INFO] [1797259631.079025480] [planner_server]: Planner Server has GridBased  planners available.
+[lifecycle_manager-14] [INFO] [1797259631.114625384] [lifecycle_manager_navigation]: [34m[1mConfiguring route_server[0m[0m
+[route_server-7] [INFO] [1797259631.114975732] [route_server]: Configuring
+[route_server-7] [INFO] [1797259631.169528585] [route_server]: Created GraphFileLoader GeoJsonGraphFileLoader of type nav2_route::GeoJsonGraphFileLoader
+[route_server-7] [INFO] [1797259631.169607324] [route_server]: Configuring geojson graph file loader
+[route_server-7] [INFO] [1797259631.169628300] [route_server]: No graph file provided to load yet.
+[route_server-7] [INFO] [1797259631.174987845] [route_server]: Created edge cost function plugin DistanceScorer of type nav2_route::DistanceScorer
+[route_server-7] [INFO] [1797259631.175057036] [route_server]: Configuring distance scorer.
+[route_server-7] [INFO] [1797259631.175406998] [route_server]: Created edge cost function plugin DynamicEdgesScorer of type nav2_route::DynamicEdgesScorer
+[route_server-7] [INFO] [1797259631.175445250] [route_server]: Configuring adjust edges scorer.
+[route_server-7] [INFO] [1797259631.181918183] [route_server]: Created route operation AdjustSpeedLimit of type nav2_route::AdjustSpeedLimit
+[route_server-7] [INFO] [1797259631.181978190] [route_server]: Configuring Adjust speed limit operation.
+[route_server-7] [INFO] [1797259631.183690095] [route_server]: Created route operation ReroutingService of type nav2_route::ReroutingService
+[route_server-7] [INFO] [1797259631.183743692] [route_server]: Configuring Rerouting service operation.
+[lifecycle_manager-14] [INFO] [1797259631.188375712] [lifecycle_manager_navigation]: [34m[1mConfiguring behavior_server[0m[0m
+[behavior_server-8] [INFO] [1797259631.188876565] [behavior_server]: Configuring
+[behavior_server-8] [INFO] [1797259631.194686744] [behavior_server]: Creating behavior plugin spin of type nav2_behaviors::Spin
+[behavior_server-8] [INFO] [1797259631.196090654] [behavior_server]: Creating behavior plugin backup of type nav2_behaviors::BackUp
+[behavior_server-8] [INFO] [1797259631.197291657] [behavior_server]: Creating behavior plugin drive_on_heading of type nav2_behaviors::DriveOnHeading
+[behavior_server-8] [INFO] [1797259631.198544847] [behavior_server]: Creating behavior plugin assisted_teleop of type nav2_behaviors::AssistedTeleop
+[behavior_server-8] [INFO] [1797259631.199914596] [behavior_server]: Creating behavior plugin wait of type nav2_behaviors::Wait
+[behavior_server-8] [INFO] [1797259631.211388828] [behavior_server]: Configuring spin
+[behavior_server-8] [INFO] [1797259631.229989192] [behavior_server]: Configuring backup
+[behavior_server-8] [INFO] [1797259631.244674749] [behavior_server]: Configuring drive_on_heading
+[behavior_server-8] [INFO] [1797259631.264988688] [behavior_server]: Configuring assisted_teleop
+[behavior_server-8] [INFO] [1797259631.303365757] [behavior_server]: Configuring wait
+[lifecycle_manager-14] [INFO] [1797259631.342814505] [lifecycle_manager_navigation]: [34m[1mConfiguring velocity_smoother[0m[0m
+[velocity_smoother-11] [INFO] [1797259631.343183633] [velocity_smoother]: Configuring velocity smoother
+[lifecycle_manager-14] [INFO] [1797259631.353684255] [lifecycle_manager_navigation]: [34m[1mConfiguring collision_monitor[0m[0m
+[collision_monitor-12] [INFO] [1797259631.354243459] [collision_monitor]: Configuring
+[collision_monitor-12] [INFO] [1797259631.368562193] [collision_monitor]: [scan]: Creating Scan
+[collision_monitor-12] [INFO] [1797259631.374939764] [collision_monitor]: [FootprintApproach]: Creating Polygon
+[collision_monitor-12] [INFO] [1797259631.375555531] [collision_monitor]: [FootprintApproach]: Polygon points are not defined. Using dynamic subscription instead.
+[collision_monitor-12] [INFO] [1797259631.377312161] [collision_monitor]: [FootprintApproach]: Making footprint subscriber on local_costmap/published_footprint topic
+[lifecycle_manager-14] [INFO] [1797259631.403523124] [lifecycle_manager_navigation]: [34m[1mConfiguring bt_navigator[0m[0m
+[bt_navigator-9] [INFO] [1797259631.403929872] [bt_navigator]: Configuring
+[bt_navigator-9] [INFO] [1797259631.413071934] [bt_navigator]: Creating navigator id navigate_to_pose of type nav2_bt_navigator::NavigateToPoseNavigator
+[bt_navigator-9] [INFO] [1797259631.547824357] [bt_navigator]: Creating navigator id navigate_through_poses of type nav2_bt_navigator::NavigateThroughPosesNavigator
+[lifecycle_manager-14] [INFO] [1797259631.749540432] [lifecycle_manager_navigation]: [34m[1mConfiguring waypoint_follower[0m[0m
+[waypoint_follower-10] [INFO] [1797259631.750044927] [waypoint_follower]: Configuring
+[waypoint_follower-10] [INFO] [1797259631.813281349] [waypoint_follower]: Created waypoint_task_executor : wait_at_waypoint of type nav2_waypoint_follower::WaitAtWaypoint
+[lifecycle_manager-14] [INFO] [1797259631.814387256] [lifecycle_manager_navigation]: [34m[1mConfiguring docking_server[0m[0m
+[opennav_docking-13] [INFO] [1797259631.814699011] [docking_server]: Configuring docking_server
+[opennav_docking-13] [INFO] [1797259631.814788008] [docking_server]: Controller frequency set to 50.0000Hz
+[opennav_docking-13] [INFO] [1797259631.973531803] [docking_server]: Created charging dock plugin simple_charging_dock of type opennav_docking::SimpleChargingDock
+[opennav_docking-13] [WARN] [1797259632.017534327] [docking_server]: Dock database filepath nor dock parameters set. Docking actions can only be executed specifying the dock pose via the action request. Or update the dock database via the reload_database service.
+[opennav_docking-13] [INFO] [1797259632.017598412] [docking_server]: Docking Server has 1 dock types and 0 dock instances available.
+[lifecycle_manager-14] [INFO] [1797259632.024116919] [lifecycle_manager_navigation]: [34m[1mActivating controller_server[0m[0m
+[controller_server-4] [INFO] [1797259632.024361423] [controller_server]: Activating
+[controller_server-4] [INFO] [1797259632.024445781] [local_costmap.local_costmap]: Activating
+[controller_server-4] [INFO] [1797259632.024468112] [local_costmap.local_costmap]: Checking transform
+[controller_server-4] [INFO] [1797259632.024533764] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[rviz2-18] [INFO] [1797259632.060838863] [mission_rviz]: Message Filter dropping message: frame 'rplidar_link' at time 1797259630.747 for reason 'discarding message because the queue is full'
+[marker_detector-15] [WARN] [1797259632.424459477] [marker_detector]: Waiting for CameraInfo and synchronized LiDAR
+[marker_detector-15] [WARN] [1797259632.428663476] [marker_detector]: Retaining camera observations for capture-time TF: Lookup would require extrapolation into the past.  Requested time 1797259632.183381 but the earliest data is at time 1797259632.201424, when looking up transform from frame [oakd_rgb_camera_optical_frame] to frame [odom]
+[controller_server-4] [INFO] [1797259632.524591269] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[async_slam_toolbox_node-2] [INFO] [1797259632.652940192] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1797259632.521 for reason 'discarding message because the queue is full'
+[controller_server-4] [INFO] [1797259633.024591126] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-4] [INFO] [1797259633.524733151] [local_costmap.local_costmap]: start
+[controller_server-4] [INFO] [1797259633.727084548] [controller_server]: Activating controller: FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[controller_server-4] [WARN] [1797259633.727187086] [controller_server]: Parameter controller_server.verbose not found
+[controller_server-4] [INFO] [1797259633.731651164] [controller_server]: Optimizer reset
+[controller_server-4] [INFO] [1797259633.732177719] [MPPIController]: Activated MPPI Controller: FollowPath
+[controller_server-4] [INFO] [1797259633.732227410] [controller_server]: Creating bond (controller_server) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797259633.846319446] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[lifecycle_manager-14] [INFO] [1797259633.846401154] [lifecycle_manager_navigation]: [34m[1mActivating smoother_server[0m[0m
+[smoother_server-5] [INFO] [1797259633.846888735] [smoother_server]: Activating
+[smoother_server-5] [INFO] [1797259633.846960357] [smoother_server]: Creating bond (smoother_server) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797259633.953897400] [lifecycle_manager_navigation]: Server smoother_server connected with bond.
+[lifecycle_manager-14] [INFO] [1797259633.953983190] [lifecycle_manager_navigation]: [34m[1mActivating planner_server[0m[0m
+[planner_server-6] [INFO] [1797259633.954447962] [planner_server]: Activating
+[planner_server-6] [INFO] [1797259633.954537528] [global_costmap.global_costmap]: Activating
+[planner_server-6] [INFO] [1797259633.954561289] [global_costmap.global_costmap]: Checking transform
+[planner_server-6] [INFO] [1797259633.954619706] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist
+[origin_anchor-1] [INFO] [1797259633.969233850] [origin_anchor]: Start anchored: hardware odom pose (-3.489, -0.724, -1.398); do not relocate robot
+[async_slam_toolbox_node-2] Registering sensor: [Custom Described Lidar]
+[planner_server-6] [INFO] [1797259634.392123576] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 263 X 395 at 0.050000 m/pix
+[controller_server-4] [INFO] [1797259634.392123174] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 263 X 395 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797259634.454756389] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Lookup would require extrapolation into the past.  Requested time 1797259634.390538 but the earliest data is at time 1797259634.398920, when looking up transform from frame [base_link] to frame [map]
+[rviz2-18] [INFO] [1797259634.464869869] [rviz2]: Trying to create a map of size 263 x 395 using 1 swatches
+[explorer-16] [INFO] [1797259634.475168310] [explorer]: Mission readiness: nav2_lifecycle_not_active
+[rviz2-18] [ERROR] [1797259634.481791261] [rviz2]: Lookup would require extrapolation into the future.  Requested time 1797259634.552676 but the latest data is at time 1797259634.441648, when looking up transform from frame [rplidar_link] to frame [map]
+[rviz2-18] [ERROR] [1797259634.562351948] [rviz2]: rviz/glsl120/indexed_8bit_image.vert
+[rviz2-18] rviz/glsl120/indexed_8bit_image.frag
+[rviz2-18]  GLSL link result : 
+[rviz2-18] active samplers with a different type refer to the same texture image unit
+[rviz2-18] [INFO] [1797259634.861078432] [mission_rviz]: Message Filter dropping message: frame 'rplidar_link' at time 1797259633.141 for reason 'discarding message because the queue is full'
+[planner_server-6] [INFO] [1797259634.954808945] [global_costmap.global_costmap]: start
+[planner_server-6] [INFO] [1797259635.957166961] [planner_server]: Activating plugin GridBased of type NavfnPlanner
+[planner_server-6] [INFO] [1797259635.959838693] [planner_server]: Creating bond (planner_server) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797259636.070259159] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+[lifecycle_manager-14] [INFO] [1797259636.070366423] [lifecycle_manager_navigation]: [34m[1mActivating route_server[0m[0m
+[route_server-7] [INFO] [1797259636.070921343] [route_server]: Activating
+[route_server-7] [INFO] [1797259636.071192657] [route_server]: Creating bond (route_server) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797259636.180892461] [lifecycle_manager_navigation]: Server route_server connected with bond.
+[lifecycle_manager-14] [INFO] [1797259636.180977376] [lifecycle_manager_navigation]: [34m[1mActivating behavior_server[0m[0m
+[behavior_server-8] [INFO] [1797259636.181538889] [behavior_server]: Activating
+[behavior_server-8] [INFO] [1797259636.181606973] [behavior_server]: Activating spin
+[behavior_server-8] [INFO] [1797259636.181631605] [behavior_server]: Activating backup
+[behavior_server-8] [INFO] [1797259636.181650713] [behavior_server]: Activating drive_on_heading
+[behavior_server-8] [INFO] [1797259636.181666866] [behavior_server]: Activating assisted_teleop
+[behavior_server-8] [INFO] [1797259636.181684551] [behavior_server]: Activating wait
+[behavior_server-8] [INFO] [1797259636.181708986] [behavior_server]: Creating bond (behavior_server) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797259636.289689769] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[lifecycle_manager-14] [INFO] [1797259636.289795155] [lifecycle_manager_navigation]: [34m[1mActivating velocity_smoother[0m[0m
+[velocity_smoother-11] [INFO] [1797259636.290540866] [velocity_smoother]: Activating
+[velocity_smoother-11] [INFO] [1797259636.290625764] [velocity_smoother]: Creating bond (velocity_smoother) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797259636.400587192] [lifecycle_manager_navigation]: Server velocity_smoother connected with bond.
+[lifecycle_manager-14] [INFO] [1797259636.400685116] [lifecycle_manager_navigation]: [34m[1mActivating collision_monitor[0m[0m
+[collision_monitor-12] [INFO] [1797259636.401139471] [collision_monitor]: Activating
+[collision_monitor-12] [INFO] [1797259636.401215110] [collision_monitor]: Creating bond (collision_monitor) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797259636.509042888] [lifecycle_manager_navigation]: Server collision_monitor connected with bond.
+[lifecycle_manager-14] [INFO] [1797259636.509131118] [lifecycle_manager_navigation]: [34m[1mActivating bt_navigator[0m[0m
+[bt_navigator-9] [INFO] [1797259636.509623137] [bt_navigator]: Activating
+[bt_navigator-9] [INFO] [1797259636.740537907] [bt_navigator]: Creating bond (bt_navigator) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797259636.851768262] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[lifecycle_manager-14] [INFO] [1797259636.851857663] [lifecycle_manager_navigation]: [34m[1mActivating waypoint_follower[0m[0m
+[waypoint_follower-10] [INFO] [1797259636.852351195] [waypoint_follower]: Activating
+[waypoint_follower-10] [INFO] [1797259636.852405124] [waypoint_follower]: Creating bond (waypoint_follower) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797259636.959566134] [lifecycle_manager_navigation]: Server waypoint_follower connected with bond.
+[lifecycle_manager-14] [INFO] [1797259636.959629082] [lifecycle_manager_navigation]: [34m[1mActivating docking_server[0m[0m
+[opennav_docking-13] [INFO] [1797259636.960273752] [docking_server]: Activating docking_server
+[opennav_docking-13] [INFO] [1797259636.979796992] [docking_server]: Creating bond (docking_server) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1797259637.089226430] [lifecycle_manager_navigation]: Server docking_server connected with bond.
+[lifecycle_manager-14] [INFO] [1797259637.089307458] [lifecycle_manager_navigation]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-14] [INFO] [1797259637.089330094] [lifecycle_manager_navigation]: [34m[1mCreating bond timer...[0m[0m
+[explorer-16] [INFO] [1797259637.675768412] [explorer]: Mission readiness: ready
+[explorer-16] [INFO] [1797259637.701344014] [explorer]: Mission started; driving straight to a wall.
+[explorer-16] [INFO] [1797259638.080181904] [explorer]: Right-angle corner observed at (2.81, 1.57) in map (lidar).
+[explorer-16] [INFO] [1797259638.482751076] [explorer]: Right-angle corner observed at (3.43, 1.44) in map (lidar).
+[explorer-16] [INFO] [1797259638.483093831] [explorer]: Right-angle corner observed at (2.21, -5.64) in map (lidar).
+[explorer-16] [INFO] [1797259638.882678922] [explorer]: Right-angle corner observed at (-0.71, 1.09) in map (lidar).
+[rviz2-18] [INFO] [1797259640.468086326] [rviz2]: Trying to create a map of size 282 x 407 using 1 swatches
+[controller_server-4] [INFO] [1797259640.524962429] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 282 X 407 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797259640.954989993] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 282 X 407 at 0.050000 m/pix
+[rviz2-18] [INFO] [1797259641.468946793] [rviz2]: Trying to create a map of size 282 x 409 using 1 swatches
+[controller_server-4] [INFO] [1797259641.524977598] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 282 X 409 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797259641.954999463] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 282 X 409 at 0.050000 m/pix
+[explorer-16] [INFO] [1797259642.280692735] [explorer]: Right-angle corner observed at (1.65, -5.55) in map (lidar).
+[rviz2-18] [INFO] [1797259643.467063976] [rviz2]: Trying to create a map of size 282 x 412 using 1 swatches
+[explorer-16] [INFO] [1797259643.478910362] [explorer]: Right-angle corner observed at (-2.19, 3.07) in map (lidar).
+[controller_server-4] [INFO] [1797259643.524981983] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 282 X 412 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797259643.954986834] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 282 X 412 at 0.050000 m/pix
+[explorer-16] [INFO] [1797259647.677434419] [explorer]: Right-wall scan control: straight -> aligning.
+[explorer-16] [INFO] [1797259648.687504201] [explorer]: Right-angle corner observed at (3.32, 1.51) in map (lidar).
+[explorer-16] [INFO] [1797259652.079412787] [explorer]: Right-wall scan control: aligning -> following.
+[explorer-16] [INFO] [1797259652.080208427] [explorer]: Right-wall lap reference: odom (-3.1000983715057373, -2.8699893951416016), yaw -0.119.
+[rviz2-18] [INFO] [1797259653.465957771] [rviz2]: Trying to create a map of size 285 x 412 using 1 swatches
+[controller_server-4] [INFO] [1797259653.524960520] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 412 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797259653.954995159] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 285 X 412 at 0.050000 m/pix
+[explorer-16] [INFO] [1797259654.887455332] [explorer]: Right-wall scan control: following -> passing_straight.
+[rviz2-18] [INFO] [1797259661.468349221] [rviz2]: Trying to create a map of size 285 x 413 using 1 swatches
+[controller_server-4] [INFO] [1797259661.524986110] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 413 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797259661.955010512] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 285 X 413 at 0.050000 m/pix
+[explorer-16] [INFO] [1797259662.878955761] [explorer]: Right-angle corner observed at (-0.66, 1.47) in map (lidar).
+[explorer-16] [INFO] [1797259663.715765947] [explorer]: Right-wall scan control: passing_straight -> to_tip.
+[explorer-16] [INFO] [1797259663.717111740] [explorer]: Protrusion exit in odom: C [-0.98 -3.24], stop P [-0.55 -2.76].
+[explorer-16] [INFO] [1797259664.081571404] [explorer]: Right-angle corner observed at (2.92, 2.20) in map (lidar).
+[explorer-16] [INFO] [1797259664.279520469] [explorer]: Right-angle corner observed at (3.58, 2.08) in map (lidar).
+[explorer-16] [INFO] [1797259664.478728742] [explorer]: Right-angle corner observed at (-0.63, 1.32) in map (lidar).
+[explorer-16] [INFO] [1797259664.479466199] [explorer]: Right-wall scan control: to_tip -> settle_at_tip.
+[explorer-16] [INFO] [1797259664.879894293] [explorer]: Right-wall scan control: settle_at_tip -> aim_at_tip.
+[explorer-16] [INFO] [1797259666.281284918] [explorer]: Right-angle corner observed at (-0.78, 1.79) in map (lidar).
+[explorer-16] [INFO] [1797259666.281863766] [explorer]: Right-angle corner observed at (2.86, 2.08) in map (lidar).
+[explorer-16] [INFO] [1797259666.481138646] [explorer]: Right-angle corner observed at (3.44, 1.86) in map (lidar).
+[explorer-16] [INFO] [1797259667.279107855] [explorer]: Right-angle corner observed at (-0.82, 1.90) in map (lidar).
+[explorer-16] [INFO] [1797259669.080091506] [explorer]: Right-angle corner observed at (3.52, 1.97) in map (lidar).
+[explorer-16] [INFO] [1797259669.677634015] [explorer]: Right-angle corner observed at (-0.83, 2.05) in map (lidar).
+[explorer-16] [INFO] [1797259672.086989223] [explorer]: Right-wall scan control: aim_at_tip -> observe_tip.
+[explorer-16] [INFO] [1797259672.281477597] [explorer]: Right-wall scan control: observe_tip -> aim_at_tip.
+[explorer-16] [INFO] [1797259672.480514510] [explorer]: Right-angle corner observed at (-0.75, 1.67) in map (lidar).
+[explorer-16] [INFO] [1797259672.681204193] [explorer]: Right-wall scan control: aim_at_tip -> observe_tip.
+[explorer-16] [INFO] [1797259673.481453963] [explorer]: Right-wall scan control: observe_tip -> restore_wall_heading.
+[explorer-16] [INFO] [1797259673.482448607] [explorer]: Protrusion tip confirmed in camera view: 3 frames.
+[explorer-16] [INFO] [1797259674.679945600] [explorer]: Right-angle corner observed at (-0.57, 1.17) in map (lidar).
+[explorer-16] [INFO] [1797259683.482182753] [explorer]: Right-wall scan control: restore_wall_heading -> following.
+[rviz2-18] [INFO] [1797259690.467819343] [rviz2]: Trying to create a map of size 285 x 430 using 1 swatches
+[controller_server-4] [INFO] [1797259690.524982418] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 430 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797259690.955001699] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 285 X 430 at 0.050000 m/pix
+[explorer-16] [INFO] [1797259710.688500517] [explorer]: Right-wall scan control: following -> searching_clear_route.
+[explorer-16] [INFO] [1797259710.688982518] [explorer]: Rechecking nearby routes after obstacle_without_clear_wall.
+[explorer-16] [INFO] [1797259713.883737155] [explorer]: Right-angle corner observed at (-0.51, 1.29) in map (lidar).
+[explorer-16] [INFO] [1797259718.892561768] [explorer]: Right-angle corner observed at (-2.11, 3.59) in map (lidar).
+[rviz2-18] [INFO] [1797259719.466294255] [rviz2]: Trying to create a map of size 285 x 460 using 1 swatches
+[controller_server-4] [INFO] [1797259719.524953573] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 460 at 0.050000 m/pix
+[explorer-16] [INFO] [1797259719.898893300] [explorer]: Right-wall scan control: searching_clear_route -> following.
+[planner_server-6] [INFO] [1797259719.955025516] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 285 X 460 at 0.050000 m/pix
+[explorer-16] [INFO] [1797259721.103846074] [explorer]: Right-angle corner observed at (3.40, 2.01) in map (lidar).
+[explorer-16] [INFO] [1797259722.116951958] [explorer]: Right-angle corner observed at (-2.16, 3.82) in map (lidar).
+[explorer-16] [INFO] [1797259722.897857071] [explorer]: Right-angle corner observed at (4.21, 8.34) in map (lidar).
+[explorer-16] [INFO] [1797259723.283002403] [explorer]: Right-wall scan control: following -> aligning_corner.
+[explorer-16] [INFO] [1797259723.283473984] [explorer]: Turning along linked obstacles at 0.63 m; 19 nearby links.
+[explorer-16] [INFO] [1797259723.887675876] [explorer]: Right-angle corner observed at (-2.02, 3.32) in map (lidar).
+[explorer-16] [INFO] [1797259723.888183367] [explorer]: Right-angle corner observed at (3.70, 2.06) in map (lidar).
+[explorer-16] [INFO] [1797259724.281938379] [explorer]: Right-angle corner observed at (3.91, 2.12) in map (lidar).
+[explorer-16] [INFO] [1797259724.478327620] [explorer]: Right-angle corner observed at (-1.93, 3.11) in map (lidar).
+[explorer-16] [INFO] [1797259724.682532210] [explorer]: Right-angle corner observed at (-0.25, 1.13) in map (lidar).
+[explorer-16] [INFO] [1797259724.683283077] [explorer]: Right-wall scan control: aligning_corner -> following.
+[explorer-16] [INFO] [1797259725.900177672] [explorer]: Right-angle corner observed at (-0.33, 1.25) in map (lidar).
+[rviz2-18] [INFO] [1797259726.466207536] [rviz2]: Trying to create a map of size 285 x 461 using 1 swatches
+[explorer-16] [INFO] [1797259726.478629538] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[controller_server-4] [INFO] [1797259726.524976218] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 461 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797259726.954983355] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 285 X 461 at 0.050000 m/pix
+[explorer-16] [INFO] [1797259727.091877584] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259728.281261615] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259728.682465615] [explorer]: Right-angle corner observed at (4.84, 9.08) in map (lidar).
+[explorer-16] [INFO] [1797259729.284764556] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259729.679501632] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259730.292951391] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259732.895929121] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259733.498125341] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259737.903979870] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259743.504528175] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259744.499713469] [explorer]: Right-angle corner observed at (-2.04, 3.48) in map (lidar).
+[explorer-16] [INFO] [1797259745.703700760] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259746.316187123] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259747.724358238] [explorer]: Right-wall scan control: following -> aligning_corner.
+[explorer-16] [INFO] [1797259747.725280565] [explorer]: Turning along linked obstacles at 0.94 m; 71 nearby links.
+[explorer-16] [INFO] [1797259749.699666449] [explorer]: Right-angle corner observed at (-1.86, 3.24) in map (lidar).
+[explorer-16] [INFO] [1797259751.894597288] [explorer]: Right-wall scan control: aligning_corner -> following.
+[explorer-16] [INFO] [1797259752.085065080] [explorer]: Right-angle corner observed at (-6.27, 8.72) in map (lidar).
+[explorer-16] [INFO] [1797259752.086337953] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259752.708767624] [explorer]: Right-angle corner observed at (-2.17, 3.69) in map (lidar).
+[explorer-16] [INFO] [1797259752.709376887] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259753.882925157] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259754.499163409] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259755.281798879] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259755.942173566] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259756.684792539] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259757.320328968] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259758.485736646] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259759.522594263] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259759.882561515] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259760.519590727] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259761.702664447] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259762.315932261] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259763.086470477] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259763.695956938] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259764.481129304] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259765.891837304] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259767.085258727] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259767.696626408] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259768.082457611] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259768.705133931] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259770.885204398] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259771.911013890] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259772.681502488] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259773.304920317] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259774.504573345] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259775.507769879] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259776.281483423] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259776.891533463] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259777.716891819] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259778.303019461] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259780.101336416] [explorer]: Right-angle corner observed at (3.12, 2.22) in map (lidar).
+[explorer-16] [INFO] [1797259780.895559467] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259781.492520342] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259783.085645653] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259783.318451464] [explorer]: Right-angle corner observed at (3.27, 2.27) in map (lidar).
+[explorer-16] [INFO] [1797259783.714098401] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259784.902624088] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259785.501386868] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259787.684418143] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259788.726792990] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259790.289012330] [explorer]: Right-angle corner observed at (-0.13, 10.00) in map (map).
+[explorer-16] [INFO] [1797259792.683625794] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259793.300066741] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259794.082988159] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259794.709075403] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259795.483464036] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259798.697426031] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259799.083311331] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259799.711773193] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259800.901623997] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259801.924228571] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259802.301614660] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259802.708503657] [explorer]: Right-angle corner observed at (-1.68, 10.20) in map (map).
+[explorer-16] [INFO] [1797259802.914416941] [explorer]: Right-angle corner observed at (-5.92, 10.74) in map (lidar).
+[explorer-16] [INFO] [1797259802.914987064] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259803.717868786] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259804.724795299] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259805.494466521] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259805.699364479] [explorer]: Right-angle corner observed at (-5.74, 10.74) in map (lidar).
+[explorer-16] [INFO] [1797259806.094283680] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259807.281138548] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259807.918268716] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259809.082399887] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259809.699806637] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259811.880202380] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[rviz2-18] [INFO] [1797259812.467465189] [rviz2]: Trying to create a map of size 285 x 466 using 1 swatches
+[explorer-16] [INFO] [1797259812.504183977] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[controller_server-4] [INFO] [1797259812.524974060] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 466 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797259812.955043334] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 285 X 466 at 0.050000 m/pix
+[explorer-16] [INFO] [1797259813.282370743] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259813.908917525] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259814.515833448] [explorer]: Right-angle corner observed at (4.70, 7.92) in map (lidar).
+[explorer-16] [INFO] [1797259820.081590141] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259820.293265829] [explorer]: Right-angle corner observed at (-4.23, 10.50) in map (map).
+[explorer-16] [INFO] [1797259820.293579533] [explorer]: Right-angle corner observed at (-2.13, 10.65) in map (map).
+[explorer-16] [INFO] [1797259820.700463296] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259821.882744443] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259822.505696615] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259823.282078650] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259823.890714855] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259824.713522699] [explorer]: Right-angle corner observed at (-0.94, 1.55) in map (lidar).
+[explorer-16] [INFO] [1797259825.098898354] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259825.704180087] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259826.098235721] [explorer]: Right-angle corner observed at (-2.40, 3.70) in map (lidar).
+[explorer-16] [INFO] [1797259826.481943963] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259827.090569838] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259828.279925069] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[rviz2-18] [INFO] [1797259828.467241054] [rviz2]: Trying to create a map of size 285 x 469 using 1 swatches
+[controller_server-4] [INFO] [1797259828.524976604] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 469 at 0.050000 m/pix
+[explorer-16] [INFO] [1797259828.886563886] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[planner_server-6] [INFO] [1797259828.955001483] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 285 X 469 at 0.050000 m/pix
+[explorer-16] [INFO] [1797259829.682612345] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259830.319868659] [explorer]: Right-angle corner observed at (4.83, 7.69) in map (lidar).
+[explorer-16] [INFO] [1797259830.320427242] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259831.481915330] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[rviz2-18] [INFO] [1797259832.466784671] [rviz2]: Trying to create a map of size 285 x 476 using 1 swatches
+[explorer-16] [INFO] [1797259832.498845795] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[controller_server-4] [INFO] [1797259832.524969023] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 476 at 0.050000 m/pix
+[explorer-16] [INFO] [1797259832.881881521] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[planner_server-6] [INFO] [1797259832.954989031] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 285 X 476 at 0.050000 m/pix
+[explorer-16] [INFO] [1797259833.508938388] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259834.681782697] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259835.309049594] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259836.115010274] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259836.707450058] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259837.292089038] [explorer]: Right-angle corner observed at (-2.53, 3.68) in map (lidar).
+[explorer-16] [INFO] [1797259837.932415768] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259838.504336235] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259839.300040288] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259839.904896632] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259841.080297303] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[rviz2-18] [INFO] [1797259841.469114755] [rviz2]: Trying to create a map of size 285 x 480 using 1 swatches
+[controller_server-4] [INFO] [1797259841.524965572] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 480 at 0.050000 m/pix
+[explorer-16] [INFO] [1797259841.690503247] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[planner_server-6] [INFO] [1797259841.954987330] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 285 X 480 at 0.050000 m/pix
+[explorer-16] [INFO] [1797259842.878652439] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259843.488467219] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259844.679555883] [explorer]: Right-wall scan control: following -> aligning_corner.
+[explorer-16] [INFO] [1797259847.703927885] [explorer]: Right-angle corner observed at (-1.82, 3.97) in map (lidar).
+[explorer-16] [INFO] [1797259849.701724474] [explorer]: Right-wall scan control: aligning_corner -> following.
+[rviz2-18] [INFO] [1797259850.467301177] [rviz2]: Trying to create a map of size 285 x 529 using 1 swatches
+[controller_server-4] [INFO] [1797259850.524968771] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 285 X 529 at 0.050000 m/pix
+[explorer-16] [INFO] [1797259850.938455581] [explorer]: Right-angle corner observed at (-2.39, 3.82) in map (lidar).
+[planner_server-6] [INFO] [1797259850.954997605] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 285 X 529 at 0.050000 m/pix
+[rviz2-18] [INFO] [1797259857.467863788] [rviz2]: Trying to create a map of size 287 x 529 using 1 swatches
+[controller_server-4] [INFO] [1797259857.524956393] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 287 X 529 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797259857.955006606] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 287 X 529 at 0.050000 m/pix
+[rviz2-18] [INFO] [1797259858.467677162] [rviz2]: Trying to create a map of size 295 x 529 using 1 swatches
+[controller_server-4] [INFO] [1797259858.524964457] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 295 X 529 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797259858.955001090] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 295 X 529 at 0.050000 m/pix
+[rviz2-18] [INFO] [1797259867.467042629] [rviz2]: Trying to create a map of size 298 x 529 using 1 swatches
+[controller_server-4] [INFO] [1797259867.524997163] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 298 X 529 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797259867.955020035] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 298 X 529 at 0.050000 m/pix
+[explorer-16] [INFO] [1797259869.282328459] [explorer]: Right-angle corner observed at (-1.09, 1.58) in map (lidar).
+[explorer-16] [INFO] [1797259870.879410891] [explorer]: Right-angle corner observed at (-1.19, 1.48) in map (lidar).
+[rviz2-18] [INFO] [1797259872.467583391] [rviz2]: Trying to create a map of size 308 x 529 using 1 swatches
+[controller_server-4] [INFO] [1797259872.524962320] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 308 X 529 at 0.050000 m/pix
+[planner_server-6] [INFO] [1797259872.955003680] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 308 X 529 at 0.050000 m/pix
+[explorer-16] [INFO] [1797259873.909242668] [explorer]: Right-wall scan control: following -> seeking_setback_wall.
+[explorer-16] [INFO] [1797259873.910547495] [explorer]: Right-wall corner A [-1.56  6.61] in odom; looking for a recessed parallel wall.
+[explorer-16] [INFO] [1797259874.103458620] [explorer]: Right-wall scan control: seeking_setback_wall -> setback_join_long_wall.
+[explorer-16] [INFO] [1797259874.104495216] [explorer]: Recessed wall confirmed in odom from [-2.31  7.25] to [-4.26  7.17]; joining from [-0.51  5.68].
+[explorer-16] [INFO] [1797259882.493027471] [explorer]: Right-angle corner observed at (-7.37, 3.51) in map (lidar).
+[explorer-16] [INFO] [1797259883.282182321] [explorer]: Right-angle corner observed at (-7.95, 3.66) in map (lidar).
+[explorer-16] [INFO] [1797259886.890737467] [explorer]: Right-angle corner observed at (-6.46, -4.28) in map (lidar).
+[explorer-16] [INFO] [1797259893.882535604] [explorer]: Right-angle corner observed at (-3.57, -4.62) in map (lidar).
+[explorer-16] [INFO] [1797259896.897960581] [explorer]: Right-angle corner observed at (-9.31, -3.30) in map (lidar).
+[explorer-16] [INFO] [1797259902.280196180] [explorer]: Right-angle corner observed at (-2.58, 3.24) in map (lidar).
+[explorer-16] [INFO] [1797259903.278586256] [explorer]: Right-angle corner observed at (-1.23, 1.17) in map (lidar).
+[explorer-16] [INFO] [1797259909.280973535] [explorer]: Right-wall scan control: setback_join_long_wall -> following.
+[explorer-16] [INFO] [1797259909.281770250] [explorer]: Recessed wall handoff: setback_wall_support_lost, measured right gap 1.14 m.
+[explorer-16] [INFO] [1797259909.679948265] [explorer]: Right-angle corner observed at (-6.55, -4.20) in map (lidar).
+[explorer-16] [INFO] [1797259915.136944277] [explorer]: Right-angle corner observed at (-9.41, -3.23) in map (lidar).
+[explorer-16] [INFO] [1797259916.903810758] [explorer]: Right-angle corner observed at (-8.34, -7.65) in map (lidar).
+[explorer-16] [INFO] [1797259916.908592680] [explorer]: Right-wall scan control: following -> passing_straight.
+[explorer-16] [INFO] [1797259917.101801425] [explorer]: Right-angle corner observed at (-8.73, -3.38) in map (lidar).
+[explorer-16] [INFO] [1797259919.279986796] [explorer]: Right-angle corner observed at (-5.60, -6.63) in map (lidar).
+[explorer-16] [INFO] [1797259919.884408909] [explorer]: Straight pass: tracking 3.3 cm left of the original lane.
+[explorer-16] [INFO] [1797259921.501070958] [explorer]: Right-angle corner observed at (-6.86, -4.40) in map (lidar).
+[explorer-16] [INFO] [1797259926.289714671] [explorer]: Right-angle corner observed at (-9.11, -5.60) in map (map).
+[explorer-16] [INFO] [1797259926.486077227] [explorer]: Right-angle corner observed at (-9.22, -6.03) in map (lidar).
+[explorer-16] [INFO] [1797259928.494665430] [explorer]: Right-angle corner observed at (-8.76, -6.05) in map (map).
+[explorer-16] [INFO] [1797259931.899869568] [explorer]: Right-wall scan control: passing_straight -> aligning_corner.
+[explorer-16] [INFO] [1797259931.900476213] [explorer]: Turning along linked obstacles at 0.94 m; 18 nearby links.
+[explorer-16] [INFO] [1797259932.886182944] [explorer]: Right-angle corner observed at (-6.92, -4.28) in map (lidar).
+[explorer-16] [INFO] [1797259936.533961958] [explorer]: Right-wall scan control: aligning_corner -> following.
+[marker_detector-15] [INFO] [1797259936.813144883] [marker_detector]: Camera ArUco IDs: [1]; image 1280x960; ID detection alone is not a confirmed map position
+[marker_detector-15] [INFO] [1797259936.989962605] [marker_detector]: Marker ID 1 confirmed and published on the map
+[marker_detector-15] [INFO] [1797259937.181287923] [marker_detector]: Camera ArUco IDs: []; image 1280x960; ID detection alone is not a confirmed map position
+[marker_detector-15] [INFO] [1797259937.245570825] [marker_detector]: Camera ArUco IDs: [1]; image 1280x960; ID detection alone is not a confirmed map position
+[marker_detector-15] [INFO] [1797259937.719509004] [marker_detector]: Camera ArUco IDs: []; image 1280x960; ID detection alone is not a confirmed map position
+[marker_detector-15] [INFO] [1797259937.749744030] [marker_detector]: Camera ArUco IDs: [1]; image 1280x960; ID detection alone is not a confirmed map position
+[explorer-16] [INFO] [1797259937.902732735] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259938.516155469] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259938.909203830] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259939.896205997] [explorer]: Right-angle corner observed at (-9.33, -5.94) in map (lidar).
+[explorer-16] [INFO] [1797259940.103291344] [explorer]: Right-angle corner observed at (-8.89, -6.06) in map (lidar).
+[explorer-16] [INFO] [1797259940.289382992] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259941.082389680] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259941.697390574] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[marker_detector-15] [INFO] [1797259942.817274170] [marker_detector]: Camera ArUco IDs: [1]; image 1280x960; ID detection alone is not a confirmed map position
+[explorer-16] [INFO] [1797259942.905640793] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[marker_detector-15] [INFO] [1797259943.814057427] [marker_detector]: Camera ArUco IDs: [1, 682]; image 1280x960; ID detection alone is not a confirmed map position
+[marker_detector-15] [INFO] [1797259943.848087977] [marker_detector]: Camera ArUco IDs: [1]; image 1280x960; ID detection alone is not a confirmed map position
+[explorer-16] [INFO] [1797259943.908799880] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[marker_detector-15] [INFO] [1797259946.213856376] [marker_detector]: Camera ArUco IDs: []; image 1280x960; ID detection alone is not a confirmed map position
+[explorer-16] [INFO] [1797259946.503396690] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259947.118692728] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259948.682589877] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259949.295751552] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259950.504039889] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259951.513480555] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259952.118514147] [explorer]: Right-angle corner observed at (-6.31, -6.60) in map (map).
+[explorer-16] [INFO] [1797259952.304184580] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259952.512691229] [explorer]: Right-angle corner observed at (-9.18, -6.16) in map (lidar).
+[explorer-16] [INFO] [1797259952.925978286] [explorer]: Right-angle corner observed at (1.63, -6.71) in map (lidar).
+[explorer-16] [INFO] [1797259953.358348088] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259953.721502370] [explorer]: Right-angle corner observed at (1.76, -6.96) in map (lidar).
+[explorer-16] [INFO] [1797259954.106638310] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259954.712453164] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259955.910580661] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259956.305344134] [explorer]: Right-angle corner observed at (-6.66, -4.74) in map (lidar).
+[explorer-16] [INFO] [1797259956.916458151] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259957.129344903] [explorer]: Right-angle corner observed at (2.16, -5.27) in map (lidar).
+[explorer-16] [INFO] [1797259957.129735340] [explorer]: Right-angle corner observed at (2.03, -5.12) in map (lidar).
+[explorer-16] [INFO] [1797259957.723932431] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259958.316699264] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259959.906505853] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259960.513156647] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259963.504108815] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259964.109468283] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259964.725030455] [explorer]: Right-angle corner observed at (-6.21, -4.60) in map (map).
+[explorer-16] [INFO] [1797259965.304338283] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259965.958079803] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259973.688103956] [explorer]: Right-angle corner observed at (1.30, -8.78) in map (lidar).
+[explorer-16] [INFO] [1797259974.318999528] [explorer]: Right-angle corner observed at (-4.96, -6.65) in map (map).
+[explorer-16] [INFO] [1797259974.704280819] [explorer]: Right-wall scan control: following -> seeking_setback_wall.
+[explorer-16] [INFO] [1797259974.705147829] [explorer]: Right-wall corner A [-11.09   2.52] in odom; looking for a recessed parallel wall.
+[explorer-16] [INFO] [1797259975.309294715] [explorer]: Right-angle corner observed at (-6.36, -4.67) in map (lidar).
+[explorer-16] [INFO] [1797259980.105070461] [explorer]: Right-wall scan control: seeking_setback_wall -> following.
+[explorer-16] [INFO] [1797259980.105741324] [explorer]: Setback probe ended after 5.4s, 0.65 m: virtual side or incoming heading mismatch.
+[explorer-16] [INFO] [1797259980.521886686] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259981.514779609] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259982.320492372] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259983.328882672] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259984.518895033] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259984.742700512] [explorer]: Right-angle corner observed at (-9.06, -0.84) in map (lidar).
+[explorer-16] [INFO] [1797259985.519497526] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259986.281050161] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259986.693725897] [explorer]: Right-angle corner observed at (1.76, -6.25) in map (lidar).
+[explorer-16] [INFO] [1797259986.942755791] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259987.107935820] [explorer]: Right-angle corner observed at (1.14, -6.14) in map (lidar).
+[explorer-16] [INFO] [1797259988.080887158] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259988.301478189] [explorer]: Right-angle corner observed at (-8.94, -0.58) in map (lidar).
+[explorer-16] [INFO] [1797259990.495039376] [explorer]: Right-angle corner observed at (-6.17, -4.30) in map (lidar).
+[explorer-16] [INFO] [1797259990.495403410] [explorer]: Right-angle corner observed at (-5.01, -6.55) in map (lidar).
+[explorer-16] [INFO] [1797259990.495954833] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259990.699345767] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259991.901646832] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797259993.726405174] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797259998.520749600] [explorer]: Right-angle corner observed at (1.18, -6.27) in map (lidar).
+[explorer-16] [INFO] [1797259998.722555589] [explorer]: Right-angle corner observed at (1.73, -6.46) in map (lidar).
+[explorer-16] [INFO] [1797260000.499899696] [explorer]: Right-wall scan control: searching_right_wall -> searching_clear_route.
+[explorer-16] [INFO] [1797260000.500509104] [explorer]: Rechecking nearby routes after search_exhausted.
+[explorer-16] [INFO] [1797260001.336932520] [explorer]: Right-angle corner observed at (1.12, -5.97) in map (lidar).
+[explorer-16] [INFO] [1797260002.320446375] [explorer]: Right-angle corner observed at (1.72, -6.13) in map (lidar).
+[explorer-16] [INFO] [1797260005.324676083] [explorer]: Right-wall scan control: searching_clear_route -> searching_right_wall.
+[explorer-16] [INFO] [1797260010.883576233] [explorer]: Right-angle corner observed at (-6.23, -4.45) in map (lidar).
+[explorer-16] [INFO] [1797260016.905679656] [explorer]: Right-angle corner observed at (-8.80, -1.39) in map (lidar).
+[explorer-16] [INFO] [1797260016.906848998] [explorer]: Right-wall scan control: searching_right_wall -> searching_clear_route.
+[explorer-16] [INFO] [1797260016.907721847] [explorer]: Rechecking nearby routes after search_exhausted.
+[explorer-16] [INFO] [1797260019.527744761] [explorer]: Right-angle corner observed at (-9.12, -1.48) in map (lidar).
+[explorer-16] [INFO] [1797260021.702219841] [explorer]: Right-wall scan control: searching_clear_route -> following.
+[explorer-16] [INFO] [1797260022.081194007] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797260022.700397770] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797260023.483861253] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797260024.891312503] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797260025.282450444] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797260027.124059608] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797260028.280292394] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797260028.911384186] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797260029.326148557] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797260033.122139764] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797260035.093925985] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797260041.102298560] [explorer]: Right-angle corner observed at (-9.34, -5.59) in map (lidar).
+[explorer-16] [INFO] [1797260041.929576636] [explorer]: Right-wall scan control: searching_right_wall -> searching_clear_route.
+[explorer-16] [INFO] [1797260041.930215240] [explorer]: Rechecking nearby routes after search_exhausted.
+[explorer-16] [INFO] [1797260046.717179728] [explorer]: Right-wall scan control: searching_clear_route -> searching_right_wall.
+[explorer-16] [INFO] [1797260054.092343829] [explorer]: Right-wall scan control: searching_right_wall -> searching_clear_route.
+[explorer-16] [INFO] [1797260054.092923763] [explorer]: Rechecking nearby routes after search_exhausted.
+[explorer-16] [INFO] [1797260056.498418420] [explorer]: Right-angle corner observed at (1.39, -8.44) in map (lidar).
+[explorer-16] [INFO] [1797260059.092888314] [explorer]: Right-wall scan control: searching_clear_route -> searching_right_wall.
+[explorer-16] [INFO] [1797260061.488502166] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797260061.900822302] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797260063.284999112] [explorer]: Right-angle corner observed at (-9.24, -5.05) in map (lidar).
+[explorer-16] [INFO] [1797260063.285716881] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797260063.683802406] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797260065.491455202] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797260065.880242676] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797260069.095363439] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797260070.694413812] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[explorer-16] [INFO] [1797260072.294218544] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[explorer-16] [INFO] [1797260073.502812921] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[marker_detector-15] [INFO] [1797260076.417960052] [marker_detector]: Camera ArUco IDs: [341]; image 1280x960; ID detection alone is not a confirmed map position
+[marker_detector-15] [INFO] [1797260076.453991602] [marker_detector]: Camera ArUco IDs: []; image 1280x960; ID detection alone is not a confirmed map position
+[explorer-16] [INFO] [1797260078.111471050] [explorer]: Right-angle corner observed at (-9.26, -1.86) in map (lidar).
+[explorer-16] [INFO] [1797260080.316753451] [explorer]: Right-wall scan control: searching_right_wall -> searching_clear_route.
+[explorer-16] [INFO] [1797260080.317353267] [explorer]: Rechecking nearby routes after search_exhausted.
+[explorer-16] [INFO] [1797260085.308423029] [explorer]: Right-wall scan control: searching_clear_route -> searching_right_wall.
+[collision_monitor-12] [ERROR] [1797260091.243638828] [getTransform]: Failed to get "rplidar_link"->"base_link" frame transform: Lookup would require extrapolation into the future.  Requested time 1797260091.041488 but the latest data is at time 1797260091.001871, when looking up transform from frame [odom] to frame [base_link]
+[collision_monitor-12] [WARN] [1797260091.243717778] [collision_monitor]: Robot to stop due to invalid source. Either due to data not published yet, or to lack of new data received within the sensor timeout, or if impossible to transform data to base frame
+[async_slam_toolbox_node-2] [INFO] [1797260091.390276809] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1797260091.255 for reason 'discarding message because the queue is full'
+[collision_monitor-12] [INFO] [1797260091.399550634] [collision_monitor]: Robot to continue normal operation
+[rviz2-18] [INFO] [1797260091.561059956] [mission_rviz]: Message Filter dropping message: frame 'rplidar_link' at time 1797259633.272 for reason 'discarding message because the queue is full'
+[explorer-16] [INFO] [1797260092.327120998] [explorer]: Right-angle corner observed at (1.36, -6.24) in map (lidar).
+[collision_monitor-12] [INFO] [1797260092.491115892] [collision_monitor]: Robot to approach for 1.200000 seconds away from collision
+[collision_monitor-12] [INFO] [1797260092.592916210] [collision_monitor]: Robot to continue normal operation
+[explorer-16] [INFO] [1797260092.684354207] [explorer]: Right-angle corner observed at (0.92, -6.29) in map (lidar).
+[explorer-16] [INFO] [1797260093.084310730] [explorer]: Right-angle corner observed at (1.49, -3.23) in map (lidar).
+[explorer-16] [INFO] [1797260093.087053735] [explorer]: Right-angle corner observed at (-0.45, -9.59) in map (lidar).
+[explorer-16] [INFO] [1797260093.088544783] [explorer]: Right-angle corner observed at (0.22, -8.21) in map (lidar).
+[explorer-16] [INFO] [1797260094.157223301] [explorer]: Mission finished: operator_stop; output /home/os_hw/tb4-runs/20261214-234659-639159
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[waypoint_follower-10] [INFO] [1797260094.243859555] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[waypoint_follower-10] [INFO] [1797260094.243966259] [waypoint_follower]: Running Nav2 LifecycleNode rcl preshutdown (waypoint_follower)
+[waypoint_follower-10] [INFO] [1797260094.244085382] [waypoint_follower]: Deactivating
+[waypoint_follower-10] [INFO] [1797260094.244127414] [waypoint_follower]: Destroying bond (waypoint_follower) to lifecycle manager.
+[INFO] [origin_anchor-1]: process has finished cleanly [pid 26968]
+[INFO] [velocity_logger-3]: process has finished cleanly [pid 26970]
+[INFO] [velocity_smoother-11]: process has finished cleanly [pid 26991]
+[collision_monitor-12] [INFO] [1797260094.243872554] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[collision_monitor-12] [INFO] [1797260094.243965993] [collision_monitor]: Running Nav2 LifecycleNode rcl preshutdown (collision_monitor)
+[collision_monitor-12] [INFO] [1797260094.244068600] [collision_monitor]: Deactivating
+[collision_monitor-12] [INFO] [1797260094.244094638] [collision_monitor]: Destroying bond (collision_monitor) to lifecycle manager.
+[smoother_server-5] [INFO] [1797260094.243879046] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[smoother_server-5] [INFO] [1797260094.243966047] [smoother_server]: Running Nav2 LifecycleNode rcl preshutdown (smoother_server)
+[smoother_server-5] [INFO] [1797260094.244068454] [smoother_server]: Deactivating
+[smoother_server-5] [INFO] [1797260094.244094359] [smoother_server]: Destroying bond (smoother_server) to lifecycle manager.
+[velocity_smoother-11] [INFO] [1797260094.243863538] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[velocity_smoother-11] [INFO] [1797260094.243966691] [velocity_smoother]: Running Nav2 LifecycleNode rcl preshutdown (velocity_smoother)
+[velocity_smoother-11] [INFO] [1797260094.244078665] [velocity_smoother]: Deactivating
+[velocity_smoother-11] [INFO] [1797260094.244120557] [velocity_smoother]: Destroying bond (velocity_smoother) to lifecycle manager.
+[route_server-7] [INFO] [1797260094.243873959] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[route_server-7] [INFO] [1797260094.243969822] [route_server]: Running Nav2 LifecycleNode rcl preshutdown (route_server)
+[opennav_docking-13] [INFO] [1797260094.243857972] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[opennav_docking-13] [INFO] [1797260094.244008818] [docking_server]: Running Nav2 LifecycleNode rcl preshutdown (docking_server)
+[opennav_docking-13] [INFO] [1797260094.244185965] [docking_server]: Deactivating docking_server
+[behavior_server-8] [INFO] [1797260094.243882146] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[behavior_server-8] [INFO] [1797260094.243970678] [behavior_server]: Running Nav2 LifecycleNode rcl preshutdown (behavior_server)
+[behavior_server-8] [INFO] [1797260094.244079479] [behavior_server]: Deactivating
+[rviz2-18] [INFO] [1797260094.243887891] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[bt_navigator-9] [INFO] [1797260094.243881727] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[bt_navigator-9] [INFO] [1797260094.244010951] [bt_navigator]: Running Nav2 LifecycleNode rcl preshutdown (bt_navigator)
+[bt_navigator-9] [INFO] [1797260094.244175126] [bt_navigator]: Deactivating
+[bt_navigator-9] [INFO] [1797260094.244240076] [bt_navigator]: Destroying bond (bt_navigator) to lifecycle manager.
+[async_slam_toolbox_node-2] [INFO] [1797260094.243911456] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[lifecycle_manager-14] [INFO] [1797260094.243919185] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[lifecycle_manager-14] [INFO] [1797260094.244005720] [lifecycle_manager_navigation]: Running Nav2 LifecycleManager rcl preshutdown (lifecycle_manager_navigation)
+[lifecycle_manager-14] [INFO] [1797260094.244086315] [lifecycle_manager_navigation]: [34m[1mTerminating bond timer...[0m[0m
+[controller_server-4] [INFO] [1797260094.244094549] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[controller_server-4] [INFO] [1797260094.244167496] [controller_server]: Running Nav2 LifecycleNode rcl preshutdown (controller_server)
+[controller_server-4] [INFO] [1797260094.244264991] [controller_server]: Deactivating
+[controller_server-4] [INFO] [1797260094.244304134] [controller_server]: Deactivating controller: FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[controller_server-4] [INFO] [1797260094.244338619] [MPPIController]: Deactivated MPPI Controller: FollowPath
+[controller_server-4] [INFO] [1797260094.244370609] [local_costmap.local_costmap]: Deactivating
+[controller_server-4] [INFO] [1797260094.325049494] [controller_server]: Destroying bond (controller_server) to lifecycle manager.
+[controller_server-4] [INFO] [1797260094.365343174] [controller_server]: Cleaning up
+[controller_server-4] [INFO] [1797260094.365373167] [controller_server]: Cleaning up controller: FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[controller_server-4] [INFO] [1797260094.365432539] [MPPIController]: Cleaned up MPPI Controller: FollowPath
+[controller_server-4] [INFO] [1797260094.365604483] [local_costmap.local_costmap]: Cleaning up
+[behavior_server-8] [INFO] [1797260094.244355634] [behavior_server]: Destroying bond (behavior_server) to lifecycle manager.
+[behavior_server-8] [INFO] [1797260094.254727369] [behavior_server]: Cleaning up
+[behavior_server-8] [INFO] [1797260094.258578056] [behavior_server]: Destroying bond (behavior_server) to lifecycle manager.
+[rqt_image_view-17] [INFO] [1797260094.244532479] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[rqt_image_view-17] Warning: class_loader.ClassLoader: SEVERE WARNING!!! Attempting to unload library while objects created by this loader exist in the heap! You should delete your objects before attempting to unload the library or destroying the ClassLoader. The library will NOT be unloaded.
+[rqt_image_view-17]          at line 127 in ./src/class_loader.cpp
+[planner_server-6] [INFO] [1797260094.244821136] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[planner_server-6] [INFO] [1797260094.244917925] [planner_server]: Running Nav2 LifecycleNode rcl preshutdown (planner_server)
+[planner_server-6] [INFO] [1797260094.245022821] [planner_server]: Deactivating
+[planner_server-6] [INFO] [1797260094.245076462] [global_costmap.global_costmap]: Deactivating
+[route_server-7] [INFO] [1797260094.244076600] [route_server]: Deactivating
+[route_server-7] [INFO] [1797260094.245074327] [route_server]: Destroying bond (route_server) to lifecycle manager.
+[route_server-7] [INFO] [1797260094.256806669] [route_server]: Cleaning up
+[route_server-7] [INFO] [1797260094.558500546] [route_server]: Destroying bond (route_server) to lifecycle manager.
+[async_slam_toolbox_node-2] Unregistering sensor: Custom Described Lidar
+[smoother_server-5] [INFO] [1797260094.254372354] [smoother_server]: Cleaning up
+[smoother_server-5] [INFO] [1797260094.465475646] [smoother_server]: Destroying bond (smoother_server) to lifecycle manager.
+[smoother_server-5] [INFO] [1797260094.520736227] [smoother_server]: Destroying
+[velocity_smoother-11] [INFO] [1797260094.254392869] [velocity_smoother]: Cleaning up
+[velocity_smoother-11] [INFO] [1797260094.254456674] [velocity_smoother]: Destroying bond (velocity_smoother) to lifecycle manager.
+[velocity_smoother-11] [INFO] [1797260094.316640824] [velocity_smoother]: Destroying
+[waypoint_follower-10] [INFO] [1797260094.254400381] [waypoint_follower]: Cleaning up
+[waypoint_follower-10] [INFO] [1797260094.521420121] [waypoint_follower]: Destroying bond (waypoint_follower) to lifecycle manager.
+[waypoint_follower-10] [INFO] [1797260094.690359338] [waypoint_follower]: Destroying
+[bt_navigator-9] [INFO] [1797260094.254723611] [bt_navigator]: Cleaning up
+[explorer-16] [WARN] [1797260094.268712069] [explorer]: Interrupted. Requesting Nav2 cancellation before exit.
+[collision_monitor-12] [WARN] [1797260094.315008038] [LifecyclePublisher]: Trying to publish message on the topic '/cmd_vel', but the publisher is not activated
+[collision_monitor-12] [INFO] [1797260094.324356627] [collision_monitor]: Cleaning up
+[collision_monitor-12] [INFO] [1797260094.324396789] [collision_monitor]: [FootprintApproach]: Destroying Polygon
+[collision_monitor-12] [INFO] [1797260094.324405564] [collision_monitor]: [scan]: Destroying Scan
+[collision_monitor-12] [INFO] [1797260094.378730852] [collision_monitor]: Destroying bond (collision_monitor) to lifecycle manager.
+[collision_monitor-12] [INFO] [1797260094.552936561] [collision_monitor]: Destroying
+[opennav_docking-13] [INFO] [1797260094.349620503] [docking_server]: Destroying bond (docking_server) to lifecycle manager.
+[opennav_docking-13] [INFO] [1797260094.419918342] [docking_server]: Cleaning up docking_server
+[opennav_docking-13] [INFO] [1797260094.658168734] [docking_server]: Destroying bond (docking_server) to lifecycle manager.
+[route_server-7] [INFO] [1797260094.809428613] [route_server]: Destroying
+[INFO] [marker_detector-15]: process has finished cleanly [pid 26999]
+[opennav_docking-13] [INFO] [1797260094.889751118] [docking_server]: Destroying
+[INFO] [smoother_server-5]: process has finished cleanly [pid 26978]
+[INFO] [collision_monitor-12]: process has finished cleanly [pid 26992]
+[planner_server-6] [INFO] [1797260094.955100016] [planner_server]: Deactivating plugin GridBased of type NavfnPlanner
+[planner_server-6] [INFO] [1797260094.955153658] [planner_server]: Destroying bond (planner_server) to lifecycle manager.
+[planner_server-6] [INFO] [1797260094.965369737] [planner_server]: Cleaning up
+[INFO] [rqt_image_view-17]: process has finished cleanly [pid 27005]
+[INFO] [waypoint_follower-10]: process has finished cleanly [pid 26990]
+[lifecycle_manager-14] [INFO] [1797260095.105106814] [lifecycle_manager_navigation]: Destroying lifecycle_manager_navigation
+[behavior_server-8] [INFO] [1797260095.113413517] [behavior_server]: Destroying
+[INFO] [route_server-7]: process has finished cleanly [pid 26983]
+[INFO] [async_slam_toolbox_node-2]: process has finished cleanly [pid 26969]
+[INFO] [opennav_docking-13]: process has finished cleanly [pid 26993]
+[planner_server-6] [INFO] [1797260095.244298082] [global_costmap.global_costmap]: Cleaning up
+[INFO] [lifecycle_manager-14]: process has finished cleanly [pid 26995]
+[INFO] [behavior_server-8]: process has finished cleanly [pid 26986]
+[INFO] [explorer-16]: process has finished cleanly [pid 27003]
+[planner_server-6] [INFO] [1797260095.299739867] [planner_server]: Cleaning up plugin GridBased of type NavfnPlanner
+[planner_server-6] [INFO] [1797260095.299930674] [planner_server]: Destroying plugin GridBased of type NavfnPlanner
+[controller_server-4] [INFO] [1797260095.352242567] [controller_server]: Destroying bond (controller_server) to lifecycle manager.
+[INFO] [rviz2-18]: process has finished cleanly [pid 27011]
+[controller_server-4] [INFO] [1797260095.398493661] [local_costmap.local_costmap]: Destroying
+[planner_server-6] [INFO] [1797260095.491078071] [planner_server]: Destroying bond (planner_server) to lifecycle manager.
+[planner_server-6] [INFO] [1797260095.511726486] [global_costmap.global_costmap]: Destroying
+[controller_server-4] [INFO] [1797260095.513743750] [controller_server]: Destroying
+[planner_server-6] [INFO] [1797260095.630789108] [planner_server]: Destroying
+[INFO] [controller_server-4]: process has finished cleanly [pid 26971]
+[bt_navigator-9] [INFO] [1797260095.764804851] [bt_navigator]: Completed Cleaning up
+[bt_navigator-9] [INFO] [1797260095.764863056] [bt_navigator]: Destroying bond (bt_navigator) to lifecycle manager.
+[INFO] [planner_server-6]: process has finished cleanly [pid 26980]
+[bt_navigator-9] [INFO] [1797260095.767601685] [bt_navigator]: Destroying
+[INFO] [bt_navigator-9]: process has finished cleanly [pid 26988]

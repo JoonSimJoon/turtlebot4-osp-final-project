@@ -1,0 +1,30 @@
+[INFO] [1797259623.561854403] [rviz2]: Stereo is NOT SUPPORTED
+[INFO] [1797259623.561973581] [rviz2]: OpenGl version: 4.5 (GLSL 4.5)
+[INFO] [1797259623.599082057] [rviz2]: Stereo is NOT SUPPORTED
+[INFO] [1797259632.060838863] [mission_rviz]: Message Filter dropping message: frame 'rplidar_link' at time 1797259630.747 for reason 'discarding message because the queue is full'
+[INFO] [1797259634.464869869] [rviz2]: Trying to create a map of size 263 x 395 using 1 swatches
+[ERROR] [1797259634.481791261] [rviz2]: Lookup would require extrapolation into the future.  Requested time 1797259634.552676 but the latest data is at time 1797259634.441648, when looking up transform from frame [rplidar_link] to frame [map]
+[ERROR] [1797259634.562351948] [rviz2]: rviz/glsl120/indexed_8bit_image.vert
+rviz/glsl120/indexed_8bit_image.frag
+ GLSL link result : 
+active samplers with a different type refer to the same texture image unit
+[INFO] [1797259634.861078432] [mission_rviz]: Message Filter dropping message: frame 'rplidar_link' at time 1797259633.141 for reason 'discarding message because the queue is full'
+[INFO] [1797259640.468086326] [rviz2]: Trying to create a map of size 282 x 407 using 1 swatches
+[INFO] [1797259641.468946793] [rviz2]: Trying to create a map of size 282 x 409 using 1 swatches
+[INFO] [1797259643.467063976] [rviz2]: Trying to create a map of size 282 x 412 using 1 swatches
+[INFO] [1797259653.465957771] [rviz2]: Trying to create a map of size 285 x 412 using 1 swatches
+[INFO] [1797259661.468349221] [rviz2]: Trying to create a map of size 285 x 413 using 1 swatches
+[INFO] [1797259690.467819343] [rviz2]: Trying to create a map of size 285 x 430 using 1 swatches
+[INFO] [1797259719.466294255] [rviz2]: Trying to create a map of size 285 x 460 using 1 swatches
+[INFO] [1797259726.466207536] [rviz2]: Trying to create a map of size 285 x 461 using 1 swatches
+[INFO] [1797259812.467465189] [rviz2]: Trying to create a map of size 285 x 466 using 1 swatches
+[INFO] [1797259828.467241054] [rviz2]: Trying to create a map of size 285 x 469 using 1 swatches
+[INFO] [1797259832.466784671] [rviz2]: Trying to create a map of size 285 x 476 using 1 swatches
+[INFO] [1797259841.469114755] [rviz2]: Trying to create a map of size 285 x 480 using 1 swatches
+[INFO] [1797259850.467301177] [rviz2]: Trying to create a map of size 285 x 529 using 1 swatches
+[INFO] [1797259857.467863788] [rviz2]: Trying to create a map of size 287 x 529 using 1 swatches
+[INFO] [1797259858.467677162] [rviz2]: Trying to create a map of size 295 x 529 using 1 swatches
+[INFO] [1797259867.467042629] [rviz2]: Trying to create a map of size 298 x 529 using 1 swatches
+[INFO] [1797259872.467583391] [rviz2]: Trying to create a map of size 308 x 529 using 1 swatches
+[INFO] [1797260091.561059956] [mission_rviz]: Message Filter dropping message: frame 'rplidar_link' at time 1797259633.272 for reason 'discarding message because the queue is full'
+[INFO] [1797260094.243887891] [rclcpp]: signal_handler(SIGINT/SIGTERM)

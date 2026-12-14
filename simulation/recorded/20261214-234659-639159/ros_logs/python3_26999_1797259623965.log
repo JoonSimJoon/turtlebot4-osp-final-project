@@ -1,0 +1,15 @@
+[INFO] [1797259624.577106836] [marker_detector]: ArUco ORIGINAL + LiDAR surface localization ready; waiting for camera, scan and TF
+[WARN] [1797259632.424459477] [marker_detector]: Waiting for CameraInfo and synchronized LiDAR
+[WARN] [1797259632.428663476] [marker_detector]: Retaining camera observations for capture-time TF: Lookup would require extrapolation into the past.  Requested time 1797259632.183381 but the earliest data is at time 1797259632.201424, when looking up transform from frame [oakd_rgb_camera_optical_frame] to frame [odom]
+[INFO] [1797259936.813144883] [marker_detector]: Camera ArUco IDs: [1]; image 1280x960; ID detection alone is not a confirmed map position
+[INFO] [1797259936.989962605] [marker_detector]: Marker ID 1 confirmed and published on the map
+[INFO] [1797259937.181287923] [marker_detector]: Camera ArUco IDs: []; image 1280x960; ID detection alone is not a confirmed map position
+[INFO] [1797259937.245570825] [marker_detector]: Camera ArUco IDs: [1]; image 1280x960; ID detection alone is not a confirmed map position
+[INFO] [1797259937.719509004] [marker_detector]: Camera ArUco IDs: []; image 1280x960; ID detection alone is not a confirmed map position
+[INFO] [1797259937.749744030] [marker_detector]: Camera ArUco IDs: [1]; image 1280x960; ID detection alone is not a confirmed map position
+[INFO] [1797259942.817274170] [marker_detector]: Camera ArUco IDs: [1]; image 1280x960; ID detection alone is not a confirmed map position
+[INFO] [1797259943.814057427] [marker_detector]: Camera ArUco IDs: [1, 682]; image 1280x960; ID detection alone is not a confirmed map position
+[INFO] [1797259943.848087977] [marker_detector]: Camera ArUco IDs: [1]; image 1280x960; ID detection alone is not a confirmed map position
+[INFO] [1797259946.213856376] [marker_detector]: Camera ArUco IDs: []; image 1280x960; ID detection alone is not a confirmed map position
+[INFO] [1797260076.417960052] [marker_detector]: Camera ArUco IDs: [341]; image 1280x960; ID detection alone is not a confirmed map position
+[INFO] [1797260076.453991602] [marker_detector]: Camera ArUco IDs: []; image 1280x960; ID detection alone is not a confirmed map position

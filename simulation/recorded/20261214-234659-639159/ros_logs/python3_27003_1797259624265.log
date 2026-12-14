@@ -1,0 +1,334 @@
+[INFO] [1797259628.094965313] [explorer]: Mission waiting. Use mission/start, or enable autostart.
+[INFO] [1797259628.310561537] [explorer]: Mission readiness: map_missing_or_stale
+[INFO] [1797259634.475168310] [explorer]: Mission readiness: nav2_lifecycle_not_active
+[INFO] [1797259637.675768412] [explorer]: Mission readiness: ready
+[INFO] [1797259637.701344014] [explorer]: Mission started; driving straight to a wall.
+[INFO] [1797259638.080181904] [explorer]: Right-angle corner observed at (2.81, 1.57) in map (lidar).
+[INFO] [1797259638.482751076] [explorer]: Right-angle corner observed at (3.43, 1.44) in map (lidar).
+[INFO] [1797259638.483093831] [explorer]: Right-angle corner observed at (2.21, -5.64) in map (lidar).
+[INFO] [1797259638.882678922] [explorer]: Right-angle corner observed at (-0.71, 1.09) in map (lidar).
+[INFO] [1797259642.280692735] [explorer]: Right-angle corner observed at (1.65, -5.55) in map (lidar).
+[INFO] [1797259643.478910362] [explorer]: Right-angle corner observed at (-2.19, 3.07) in map (lidar).
+[INFO] [1797259647.677434419] [explorer]: Right-wall scan control: straight -> aligning.
+[INFO] [1797259648.687504201] [explorer]: Right-angle corner observed at (3.32, 1.51) in map (lidar).
+[INFO] [1797259652.079412787] [explorer]: Right-wall scan control: aligning -> following.
+[INFO] [1797259652.080208427] [explorer]: Right-wall lap reference: odom (-3.1000983715057373, -2.8699893951416016), yaw -0.119.
+[INFO] [1797259654.887455332] [explorer]: Right-wall scan control: following -> passing_straight.
+[INFO] [1797259662.878955761] [explorer]: Right-angle corner observed at (-0.66, 1.47) in map (lidar).
+[INFO] [1797259663.715765947] [explorer]: Right-wall scan control: passing_straight -> to_tip.
+[INFO] [1797259663.717111740] [explorer]: Protrusion exit in odom: C [-0.98 -3.24], stop P [-0.55 -2.76].
+[INFO] [1797259664.081571404] [explorer]: Right-angle corner observed at (2.92, 2.20) in map (lidar).
+[INFO] [1797259664.279520469] [explorer]: Right-angle corner observed at (3.58, 2.08) in map (lidar).
+[INFO] [1797259664.478728742] [explorer]: Right-angle corner observed at (-0.63, 1.32) in map (lidar).
+[INFO] [1797259664.479466199] [explorer]: Right-wall scan control: to_tip -> settle_at_tip.
+[INFO] [1797259664.879894293] [explorer]: Right-wall scan control: settle_at_tip -> aim_at_tip.
+[INFO] [1797259666.281284918] [explorer]: Right-angle corner observed at (-0.78, 1.79) in map (lidar).
+[INFO] [1797259666.281863766] [explorer]: Right-angle corner observed at (2.86, 2.08) in map (lidar).
+[INFO] [1797259666.481138646] [explorer]: Right-angle corner observed at (3.44, 1.86) in map (lidar).
+[INFO] [1797259667.279107855] [explorer]: Right-angle corner observed at (-0.82, 1.90) in map (lidar).
+[INFO] [1797259669.080091506] [explorer]: Right-angle corner observed at (3.52, 1.97) in map (lidar).
+[INFO] [1797259669.677634015] [explorer]: Right-angle corner observed at (-0.83, 2.05) in map (lidar).
+[INFO] [1797259672.086989223] [explorer]: Right-wall scan control: aim_at_tip -> observe_tip.
+[INFO] [1797259672.281477597] [explorer]: Right-wall scan control: observe_tip -> aim_at_tip.
+[INFO] [1797259672.480514510] [explorer]: Right-angle corner observed at (-0.75, 1.67) in map (lidar).
+[INFO] [1797259672.681204193] [explorer]: Right-wall scan control: aim_at_tip -> observe_tip.
+[INFO] [1797259673.481453963] [explorer]: Right-wall scan control: observe_tip -> restore_wall_heading.
+[INFO] [1797259673.482448607] [explorer]: Protrusion tip confirmed in camera view: 3 frames.
+[INFO] [1797259674.679945600] [explorer]: Right-angle corner observed at (-0.57, 1.17) in map (lidar).
+[INFO] [1797259683.482182753] [explorer]: Right-wall scan control: restore_wall_heading -> following.
+[INFO] [1797259710.688500517] [explorer]: Right-wall scan control: following -> searching_clear_route.
+[INFO] [1797259710.688982518] [explorer]: Rechecking nearby routes after obstacle_without_clear_wall.
+[INFO] [1797259713.883737155] [explorer]: Right-angle corner observed at (-0.51, 1.29) in map (lidar).
+[INFO] [1797259718.892561768] [explorer]: Right-angle corner observed at (-2.11, 3.59) in map (lidar).
+[INFO] [1797259719.898893300] [explorer]: Right-wall scan control: searching_clear_route -> following.
+[INFO] [1797259721.103846074] [explorer]: Right-angle corner observed at (3.40, 2.01) in map (lidar).
+[INFO] [1797259722.116951958] [explorer]: Right-angle corner observed at (-2.16, 3.82) in map (lidar).
+[INFO] [1797259722.897857071] [explorer]: Right-angle corner observed at (4.21, 8.34) in map (lidar).
+[INFO] [1797259723.283002403] [explorer]: Right-wall scan control: following -> aligning_corner.
+[INFO] [1797259723.283473984] [explorer]: Turning along linked obstacles at 0.63 m; 19 nearby links.
+[INFO] [1797259723.887675876] [explorer]: Right-angle corner observed at (-2.02, 3.32) in map (lidar).
+[INFO] [1797259723.888183367] [explorer]: Right-angle corner observed at (3.70, 2.06) in map (lidar).
+[INFO] [1797259724.281938379] [explorer]: Right-angle corner observed at (3.91, 2.12) in map (lidar).
+[INFO] [1797259724.478327620] [explorer]: Right-angle corner observed at (-1.93, 3.11) in map (lidar).
+[INFO] [1797259724.682532210] [explorer]: Right-angle corner observed at (-0.25, 1.13) in map (lidar).
+[INFO] [1797259724.683283077] [explorer]: Right-wall scan control: aligning_corner -> following.
+[INFO] [1797259725.900177672] [explorer]: Right-angle corner observed at (-0.33, 1.25) in map (lidar).
+[INFO] [1797259726.478629538] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259727.091877584] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259728.281261615] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259728.682465615] [explorer]: Right-angle corner observed at (4.84, 9.08) in map (lidar).
+[INFO] [1797259729.284764556] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259729.679501632] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259730.292951391] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259732.895929121] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259733.498125341] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259737.903979870] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259743.504528175] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259744.499713469] [explorer]: Right-angle corner observed at (-2.04, 3.48) in map (lidar).
+[INFO] [1797259745.703700760] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259746.316187123] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259747.724358238] [explorer]: Right-wall scan control: following -> aligning_corner.
+[INFO] [1797259747.725280565] [explorer]: Turning along linked obstacles at 0.94 m; 71 nearby links.
+[INFO] [1797259749.699666449] [explorer]: Right-angle corner observed at (-1.86, 3.24) in map (lidar).
+[INFO] [1797259751.894597288] [explorer]: Right-wall scan control: aligning_corner -> following.
+[INFO] [1797259752.085065080] [explorer]: Right-angle corner observed at (-6.27, 8.72) in map (lidar).
+[INFO] [1797259752.086337953] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259752.708767624] [explorer]: Right-angle corner observed at (-2.17, 3.69) in map (lidar).
+[INFO] [1797259752.709376887] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259753.882925157] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259754.499163409] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259755.281798879] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259755.942173566] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259756.684792539] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259757.320328968] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259758.485736646] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259759.522594263] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259759.882561515] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259760.519590727] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259761.702664447] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259762.315932261] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259763.086470477] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259763.695956938] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259764.481129304] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259765.891837304] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259767.085258727] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259767.696626408] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259768.082457611] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259768.705133931] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259770.885204398] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259771.911013890] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259772.681502488] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259773.304920317] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259774.504573345] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259775.507769879] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259776.281483423] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259776.891533463] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259777.716891819] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259778.303019461] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259780.101336416] [explorer]: Right-angle corner observed at (3.12, 2.22) in map (lidar).
+[INFO] [1797259780.895559467] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259781.492520342] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259783.085645653] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259783.318451464] [explorer]: Right-angle corner observed at (3.27, 2.27) in map (lidar).
+[INFO] [1797259783.714098401] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259784.902624088] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259785.501386868] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259787.684418143] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259788.726792990] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259790.289012330] [explorer]: Right-angle corner observed at (-0.13, 10.00) in map (map).
+[INFO] [1797259792.683625794] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259793.300066741] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259794.082988159] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259794.709075403] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259795.483464036] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259798.697426031] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259799.083311331] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259799.711773193] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259800.901623997] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259801.924228571] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259802.301614660] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259802.708503657] [explorer]: Right-angle corner observed at (-1.68, 10.20) in map (map).
+[INFO] [1797259802.914416941] [explorer]: Right-angle corner observed at (-5.92, 10.74) in map (lidar).
+[INFO] [1797259802.914987064] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259803.717868786] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259804.724795299] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259805.494466521] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259805.699364479] [explorer]: Right-angle corner observed at (-5.74, 10.74) in map (lidar).
+[INFO] [1797259806.094283680] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259807.281138548] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259807.918268716] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259809.082399887] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259809.699806637] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259811.880202380] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259812.504183977] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259813.282370743] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259813.908917525] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259814.515833448] [explorer]: Right-angle corner observed at (4.70, 7.92) in map (lidar).
+[INFO] [1797259820.081590141] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259820.293265829] [explorer]: Right-angle corner observed at (-4.23, 10.50) in map (map).
+[INFO] [1797259820.293579533] [explorer]: Right-angle corner observed at (-2.13, 10.65) in map (map).
+[INFO] [1797259820.700463296] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259821.882744443] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259822.505696615] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259823.282078650] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259823.890714855] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259824.713522699] [explorer]: Right-angle corner observed at (-0.94, 1.55) in map (lidar).
+[INFO] [1797259825.098898354] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259825.704180087] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259826.098235721] [explorer]: Right-angle corner observed at (-2.40, 3.70) in map (lidar).
+[INFO] [1797259826.481943963] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259827.090569838] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259828.279925069] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259828.886563886] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259829.682612345] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259830.319868659] [explorer]: Right-angle corner observed at (4.83, 7.69) in map (lidar).
+[INFO] [1797259830.320427242] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259831.481915330] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259832.498845795] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259832.881881521] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259833.508938388] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259834.681782697] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259835.309049594] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259836.115010274] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259836.707450058] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259837.292089038] [explorer]: Right-angle corner observed at (-2.53, 3.68) in map (lidar).
+[INFO] [1797259837.932415768] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259838.504336235] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259839.300040288] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259839.904896632] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259841.080297303] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259841.690503247] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259842.878652439] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259843.488467219] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259844.679555883] [explorer]: Right-wall scan control: following -> aligning_corner.
+[INFO] [1797259847.703927885] [explorer]: Right-angle corner observed at (-1.82, 3.97) in map (lidar).
+[INFO] [1797259849.701724474] [explorer]: Right-wall scan control: aligning_corner -> following.
+[INFO] [1797259850.938455581] [explorer]: Right-angle corner observed at (-2.39, 3.82) in map (lidar).
+[INFO] [1797259869.282328459] [explorer]: Right-angle corner observed at (-1.09, 1.58) in map (lidar).
+[INFO] [1797259870.879410891] [explorer]: Right-angle corner observed at (-1.19, 1.48) in map (lidar).
+[INFO] [1797259873.909242668] [explorer]: Right-wall scan control: following -> seeking_setback_wall.
+[INFO] [1797259873.910547495] [explorer]: Right-wall corner A [-1.56  6.61] in odom; looking for a recessed parallel wall.
+[INFO] [1797259874.103458620] [explorer]: Right-wall scan control: seeking_setback_wall -> setback_join_long_wall.
+[INFO] [1797259874.104495216] [explorer]: Recessed wall confirmed in odom from [-2.31  7.25] to [-4.26  7.17]; joining from [-0.51  5.68].
+[INFO] [1797259882.493027471] [explorer]: Right-angle corner observed at (-7.37, 3.51) in map (lidar).
+[INFO] [1797259883.282182321] [explorer]: Right-angle corner observed at (-7.95, 3.66) in map (lidar).
+[INFO] [1797259886.890737467] [explorer]: Right-angle corner observed at (-6.46, -4.28) in map (lidar).
+[INFO] [1797259893.882535604] [explorer]: Right-angle corner observed at (-3.57, -4.62) in map (lidar).
+[INFO] [1797259896.897960581] [explorer]: Right-angle corner observed at (-9.31, -3.30) in map (lidar).
+[INFO] [1797259902.280196180] [explorer]: Right-angle corner observed at (-2.58, 3.24) in map (lidar).
+[INFO] [1797259903.278586256] [explorer]: Right-angle corner observed at (-1.23, 1.17) in map (lidar).
+[INFO] [1797259909.280973535] [explorer]: Right-wall scan control: setback_join_long_wall -> following.
+[INFO] [1797259909.281770250] [explorer]: Recessed wall handoff: setback_wall_support_lost, measured right gap 1.14 m.
+[INFO] [1797259909.679948265] [explorer]: Right-angle corner observed at (-6.55, -4.20) in map (lidar).
+[INFO] [1797259915.136944277] [explorer]: Right-angle corner observed at (-9.41, -3.23) in map (lidar).
+[INFO] [1797259916.903810758] [explorer]: Right-angle corner observed at (-8.34, -7.65) in map (lidar).
+[INFO] [1797259916.908592680] [explorer]: Right-wall scan control: following -> passing_straight.
+[INFO] [1797259917.101801425] [explorer]: Right-angle corner observed at (-8.73, -3.38) in map (lidar).
+[INFO] [1797259919.279986796] [explorer]: Right-angle corner observed at (-5.60, -6.63) in map (lidar).
+[INFO] [1797259919.884408909] [explorer]: Straight pass: tracking 3.3 cm left of the original lane.
+[INFO] [1797259921.501070958] [explorer]: Right-angle corner observed at (-6.86, -4.40) in map (lidar).
+[INFO] [1797259926.289714671] [explorer]: Right-angle corner observed at (-9.11, -5.60) in map (map).
+[INFO] [1797259926.486077227] [explorer]: Right-angle corner observed at (-9.22, -6.03) in map (lidar).
+[INFO] [1797259928.494665430] [explorer]: Right-angle corner observed at (-8.76, -6.05) in map (map).
+[INFO] [1797259931.899869568] [explorer]: Right-wall scan control: passing_straight -> aligning_corner.
+[INFO] [1797259931.900476213] [explorer]: Turning along linked obstacles at 0.94 m; 18 nearby links.
+[INFO] [1797259932.886182944] [explorer]: Right-angle corner observed at (-6.92, -4.28) in map (lidar).
+[INFO] [1797259936.533961958] [explorer]: Right-wall scan control: aligning_corner -> following.
+[INFO] [1797259937.902732735] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259938.516155469] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259938.909203830] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259939.896205997] [explorer]: Right-angle corner observed at (-9.33, -5.94) in map (lidar).
+[INFO] [1797259940.103291344] [explorer]: Right-angle corner observed at (-8.89, -6.06) in map (lidar).
+[INFO] [1797259940.289382992] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259941.082389680] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259941.697390574] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259942.905640793] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259943.908799880] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259946.503396690] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259947.118692728] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259948.682589877] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259949.295751552] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259950.504039889] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259951.513480555] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259952.118514147] [explorer]: Right-angle corner observed at (-6.31, -6.60) in map (map).
+[INFO] [1797259952.304184580] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259952.512691229] [explorer]: Right-angle corner observed at (-9.18, -6.16) in map (lidar).
+[INFO] [1797259952.925978286] [explorer]: Right-angle corner observed at (1.63, -6.71) in map (lidar).
+[INFO] [1797259953.358348088] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259953.721502370] [explorer]: Right-angle corner observed at (1.76, -6.96) in map (lidar).
+[INFO] [1797259954.106638310] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259954.712453164] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259955.910580661] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259956.305344134] [explorer]: Right-angle corner observed at (-6.66, -4.74) in map (lidar).
+[INFO] [1797259956.916458151] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259957.129344903] [explorer]: Right-angle corner observed at (2.16, -5.27) in map (lidar).
+[INFO] [1797259957.129735340] [explorer]: Right-angle corner observed at (2.03, -5.12) in map (lidar).
+[INFO] [1797259957.723932431] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259958.316699264] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259959.906505853] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259960.513156647] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259963.504108815] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259964.109468283] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259964.725030455] [explorer]: Right-angle corner observed at (-6.21, -4.60) in map (map).
+[INFO] [1797259965.304338283] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259965.958079803] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259973.688103956] [explorer]: Right-angle corner observed at (1.30, -8.78) in map (lidar).
+[INFO] [1797259974.318999528] [explorer]: Right-angle corner observed at (-4.96, -6.65) in map (map).
+[INFO] [1797259974.704280819] [explorer]: Right-wall scan control: following -> seeking_setback_wall.
+[INFO] [1797259974.705147829] [explorer]: Right-wall corner A [-11.09   2.52] in odom; looking for a recessed parallel wall.
+[INFO] [1797259975.309294715] [explorer]: Right-angle corner observed at (-6.36, -4.67) in map (lidar).
+[INFO] [1797259980.105070461] [explorer]: Right-wall scan control: seeking_setback_wall -> following.
+[INFO] [1797259980.105741324] [explorer]: Setback probe ended after 5.4s, 0.65 m: virtual side or incoming heading mismatch.
+[INFO] [1797259980.521886686] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259981.514779609] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259982.320492372] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259983.328882672] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259984.518895033] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259984.742700512] [explorer]: Right-angle corner observed at (-9.06, -0.84) in map (lidar).
+[INFO] [1797259985.519497526] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259986.281050161] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259986.693725897] [explorer]: Right-angle corner observed at (1.76, -6.25) in map (lidar).
+[INFO] [1797259986.942755791] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259987.107935820] [explorer]: Right-angle corner observed at (1.14, -6.14) in map (lidar).
+[INFO] [1797259988.080887158] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259988.301478189] [explorer]: Right-angle corner observed at (-8.94, -0.58) in map (lidar).
+[INFO] [1797259990.495039376] [explorer]: Right-angle corner observed at (-6.17, -4.30) in map (lidar).
+[INFO] [1797259990.495403410] [explorer]: Right-angle corner observed at (-5.01, -6.55) in map (lidar).
+[INFO] [1797259990.495954833] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259990.699345767] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259991.901646832] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797259993.726405174] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797259998.520749600] [explorer]: Right-angle corner observed at (1.18, -6.27) in map (lidar).
+[INFO] [1797259998.722555589] [explorer]: Right-angle corner observed at (1.73, -6.46) in map (lidar).
+[INFO] [1797260000.499899696] [explorer]: Right-wall scan control: searching_right_wall -> searching_clear_route.
+[INFO] [1797260000.500509104] [explorer]: Rechecking nearby routes after search_exhausted.
+[INFO] [1797260001.336932520] [explorer]: Right-angle corner observed at (1.12, -5.97) in map (lidar).
+[INFO] [1797260002.320446375] [explorer]: Right-angle corner observed at (1.72, -6.13) in map (lidar).
+[INFO] [1797260005.324676083] [explorer]: Right-wall scan control: searching_clear_route -> searching_right_wall.
+[INFO] [1797260010.883576233] [explorer]: Right-angle corner observed at (-6.23, -4.45) in map (lidar).
+[INFO] [1797260016.905679656] [explorer]: Right-angle corner observed at (-8.80, -1.39) in map (lidar).
+[INFO] [1797260016.906848998] [explorer]: Right-wall scan control: searching_right_wall -> searching_clear_route.
+[INFO] [1797260016.907721847] [explorer]: Rechecking nearby routes after search_exhausted.
+[INFO] [1797260019.527744761] [explorer]: Right-angle corner observed at (-9.12, -1.48) in map (lidar).
+[INFO] [1797260021.702219841] [explorer]: Right-wall scan control: searching_clear_route -> following.
+[INFO] [1797260022.081194007] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797260022.700397770] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797260023.483861253] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797260024.891312503] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797260025.282450444] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797260027.124059608] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797260028.280292394] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797260028.911384186] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797260029.326148557] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797260033.122139764] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797260035.093925985] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797260041.102298560] [explorer]: Right-angle corner observed at (-9.34, -5.59) in map (lidar).
+[INFO] [1797260041.929576636] [explorer]: Right-wall scan control: searching_right_wall -> searching_clear_route.
+[INFO] [1797260041.930215240] [explorer]: Rechecking nearby routes after search_exhausted.
+[INFO] [1797260046.717179728] [explorer]: Right-wall scan control: searching_clear_route -> searching_right_wall.
+[INFO] [1797260054.092343829] [explorer]: Right-wall scan control: searching_right_wall -> searching_clear_route.
+[INFO] [1797260054.092923763] [explorer]: Rechecking nearby routes after search_exhausted.
+[INFO] [1797260056.498418420] [explorer]: Right-angle corner observed at (1.39, -8.44) in map (lidar).
+[INFO] [1797260059.092888314] [explorer]: Right-wall scan control: searching_clear_route -> searching_right_wall.
+[INFO] [1797260061.488502166] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797260061.900822302] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797260063.284999112] [explorer]: Right-angle corner observed at (-9.24, -5.05) in map (lidar).
+[INFO] [1797260063.285716881] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797260063.683802406] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797260065.491455202] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797260065.880242676] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797260069.095363439] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797260070.694413812] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797260072.294218544] [explorer]: Right-wall scan control: searching_right_wall -> following.
+[INFO] [1797260073.502812921] [explorer]: Right-wall scan control: following -> searching_right_wall.
+[INFO] [1797260078.111471050] [explorer]: Right-angle corner observed at (-9.26, -1.86) in map (lidar).
+[INFO] [1797260080.316753451] [explorer]: Right-wall scan control: searching_right_wall -> searching_clear_route.
+[INFO] [1797260080.317353267] [explorer]: Rechecking nearby routes after search_exhausted.
+[INFO] [1797260085.308423029] [explorer]: Right-wall scan control: searching_clear_route -> searching_right_wall.
+[INFO] [1797260092.327120998] [explorer]: Right-angle corner observed at (1.36, -6.24) in map (lidar).
+[INFO] [1797260092.684354207] [explorer]: Right-angle corner observed at (0.92, -6.29) in map (lidar).
+[INFO] [1797260093.084310730] [explorer]: Right-angle corner observed at (1.49, -3.23) in map (lidar).
+[INFO] [1797260093.087053735] [explorer]: Right-angle corner observed at (-0.45, -9.59) in map (lidar).
+[INFO] [1797260093.088544783] [explorer]: Right-angle corner observed at (0.22, -8.21) in map (lidar).
+[INFO] [1797260094.157223301] [explorer]: Mission finished: operator_stop; output /home/os_hw/tb4-runs/20261214-234659-639159
+[WARN] [1797260094.268712069] [explorer]: Interrupted. Requesting Nav2 cancellation before exit.
