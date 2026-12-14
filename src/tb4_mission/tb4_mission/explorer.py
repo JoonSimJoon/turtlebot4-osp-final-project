@@ -41,6 +41,8 @@ from .map_io import save_map, save_wall_coverage_map, write_json
 from .launch_config import NAV_GOAL_XY_TOLERANCE
 from .marker_geometry import rotate_vector, scale_camera_intrinsics, transform_point
 from .straight_wall import StraightWallFollower
+from .wall_bypass import WallLapTrace
+from .corner_diagonal import rotation
 from .right_wall import LegGuideMemory, RecessInspection, RightWallFollower, WallLine, WallSettings, observe_walls
 from .wall_perimeter import PerimeterBand
 from .surface_navigation import SurfaceNavigation, surface_path_clear
@@ -252,6 +254,8 @@ class Explorer(Node):
         self.mapping_blocked_since = None
         self.planning_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix='frontier')
         self.wall_start = None
+        self.wall_lap_trace = WallLapTrace()
+        self.wall_bypass_points = []
         self.wall_odom = None
         self.wall_odom_received = -math.inf
         self.wall_last_position = None
@@ -1572,6 +1576,12 @@ class Explorer(Node):
         self.reason = 'right_wall_' + follower.state
         if previous != follower.state:
             self.get_logger().info(f'Right-wall scan control: {previous} -> {follower.state}.')
+            if follower.state == 'bypassing_obstacle':
+                bounds = follower.bypass
+                seen = follower.wall_origin+rotation(follower.wall_heading)@((bounds.low+bounds.high)/2)
+                mapped = np.asarray(pose[:2])+rotation(pose[2]-yaw)@(seen-xy)
+                if all(math.dist(mapped, p) > .30 for p in self.wall_bypass_points):
+                    self.wall_bypass_points.append(mapped.round(3).tolist())
             if follower.state == 'aligning_corner' and observation.virtual_front:
                 self.get_logger().info(f'Turning along linked obstacles at {observation.front_distance:.2f} m; '
                                        f'{observation.virtual_links} nearby links.')
@@ -1654,16 +1664,32 @@ class Explorer(Node):
             if .002 <= distance <= .25 and follower.state in (
                     'following', 'following_diagonal', 'rounding_corner', 'approaching_protrusion', 'passing_protrusion',
                     'to_tip', 'merge_long_wall', 'passing_straight', 'seeking_setback_wall', 'setback_join_long_wall',
-                    'searching_clear_route'):
+                    'searching_clear_route', 'bypassing_obstacle'):
                 self.wall_travel += distance
         self.wall_last_position = xy
         if self.wall_start is None and follower.state == 'following':
             self.wall_start = pose
+        if self.wall_start is not None and isinstance(follower, StraightWallFollower):
+            self.wall_lap_trace.add(xy, yaw)
         if self.p['inspect_boxes_beside_wall'] and linear > 0.:
             self._record_box_wall_sample(pose, xy, yaw, observation)
         if (self.wall_start is not None and self.wall_travel >= 3. and
                 math.dist(pose[:2], self.wall_start[:2]) <= .45 and
                 abs(math.remainder(pose[2]-self.wall_start[2], math.tau)) <= .7):
+            if isinstance(follower, StraightWallFollower):
+                boundary = self.wall_lap_trace.boundary()
+                if boundary == 'island':
+                    self.get_logger().info('Clockwise loop around an obstacle; seeking an outer wall.')
+                    follower.leave_island(self.wall_lap_trace)
+                    self.wall_lap_trace = WallLapTrace()
+                    self.wall_start = self.wall_progress_checkpoint = None
+                    self.wall_travel = 0.
+                    self.box_wall_samples.clear()
+                    self._stop_wall_motion()
+                    return
+                if boundary != 'outer' or follower.bypass is not None:
+                    self._publish_wall_velocity(linear, angular)
+                    return
             self.wall_loop_completed = True
             self._stop_wall_motion()
             if self.p['inspect_boxes_beside_wall']:
@@ -1685,7 +1711,7 @@ class Explorer(Node):
         follower = self.wall_follower
         if follower.state == 'following' and not observation.virtual_side:
             wall = observation.right_wall
-        elif (isinstance(follower, StraightWallFollower) and follower.state in ('passing_straight', 'to_tip')
+        elif (isinstance(follower, StraightWallFollower) and follower.state in ('passing_straight', 'to_tip', 'bypassing_obstacle')
               and follower.wall_origin is not None):
             # Across a projection, measure from the original long wall.
             heading = follower.wall_heading
@@ -2699,6 +2725,7 @@ class Explorer(Node):
                                 recess_inspections_skipped=self.wall_views_skipped,
                                 route_m=round(self.wall_travel, 2), virtual_links_max=self.wall_virtual_links_max,
                                 corner_frame=self.p['map_frame'],
+                                bypass_observations=self.wall_bypass_points,
                                 detected_corners=self.wall_detected_corners,
                                 loop_completed=self.wall_loop_completed,
                                 queued_boxes=[v.report(i) for i, v in enumerate(self.box_queue, 1)],

@@ -92,6 +92,7 @@ class WallObservation:
     virtual_front: bool = False
     scan_map_pose: tuple | None = None
     leg_links: tuple[WallSegment, ...] = ()  # Physical gaps closed between measured feet.
+    physical_outlines: tuple = field(default=(), repr=False, compare=False)
 
 
 @dataclass
@@ -622,7 +623,8 @@ def observe_walls(scan, translation, rotation, robot_radius, target_distance, le
                            rotation_clear, protruding_side, side is not None and side.virtual, tuple(segments),
                            passing_front, passing_clear, turn_front, points if pass_right_margin is not None else None,
                            corners, stamp_ns, tuple(guides),
-                           virtual_front, tuple(scan_map_pose) if scan_map_pose is not None else None, tuple(links))
+                           virtual_front, tuple(scan_map_pose) if scan_map_pose is not None else None, tuple(links),
+                           tuple(outlines))
 
 
 class RightWallFollower:
