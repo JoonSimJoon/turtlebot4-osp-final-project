@@ -7,8 +7,35 @@ import pytest
 from tb4_mission.right_wall import WallObservation, WallSettings, _segment, observe_walls
 from tb4_mission.straight_wall import StraightTipInspection, StraightWallFollower
 from tb4_mission.surface_navigation import surface_path_clear
+from tb4_mission.wall_perimeter import PerimeterBand
 from test_protrusion_pass import live_grid, update_from_scan
 from test_right_wall import mapped_wall, scan_outline
+
+
+def test_follows_the_two_exposed_feet_across_recessed_chairs():
+    cfg = replace(WallSettings(), min_distance_m=.90, max_distance_m=1., target_distance_m=.95)
+    follower = StraightWallFollower(cfg)
+    follower.state = 'following'
+    grid = mapped_wall(y=-1.55)
+    perimeter = PerimeterBand(grid)
+    wall = [(-3., -1.55), (3., -1.55)]
+    legs = [(-.75, -.93, .04), (-.48, -1.12, .04), (-.18, -1.33, .04),
+            (.18, -1.33, .04), (.48, -1.12, .04), (.75, -.93, .04)]
+    x, y, yaw = -.5, .17, 0.
+    for i in range(50):
+        pose = (x, y, yaw)
+        scan = scan_outline(pose[:2], yaw, wall, legs=legs)
+        obs = observe_walls(scan, (0., 0., 0.), (0., 0., 0., 1.), .22, cfg.target_distance_m,
+                            follow_obstacle_rows=True, grid=grid, scan_map_pose=pose, perimeter=perimeter)
+        speed, turn = follower.command(obs, yaw, i*.2, position=pose[:2], grid=grid, map_pose=pose)
+        assert obs.virtual_side and follower.state == 'following' and speed > 0.
+        x += .2*speed*math.cos(yaw+.1*turn)
+        y += .2*speed*math.sin(yaw+.1*turn)
+        yaw += .2*turn
+        assert abs(y-.17) < .02
+        if x >= .5:
+            break
+    assert x >= .5
 
 
 def test_long_wall_turns_onto_a_row_of_sparse_obstacles():

@@ -12,6 +12,7 @@ from .protrusion_exit import ProtrusionExit, _clear
 from .right_wall import RightWallFollower, WallLine, wrap_angle
 from .setback_entry import SetbackEntry, guarded_drive
 from .surface_navigation import SURFACE_MARGIN_M, surface_path_clear
+from .wall_bypass import LocalWallPath, WallBypass, foreground_bounds, linked_row_return
 
 
 def _passing_path_clear(grid, points, radius, heading, cfg):
@@ -115,6 +116,169 @@ class StraightWallFollower(RightWallFollower):
         self.last_face_time = None
         self.lane_offset = settings.target_distance_m
         self.pass_shift = 0.
+        self.bypass = None
+        self.local_path = LocalWallPath()
+        self.island_center = None
+        self.island_trace = None
+        self.outer_target = None
+
+    def leave_island(self, trace):
+        self.bypass = None
+        self.start_route_search('clockwise_obstacle_lap')
+        self.wall_history.clear()
+        self.diagonal = self.turn_heading = None
+        self.island_trace = trace
+        self.island_center = np.mean(trace.points, axis=0)
+        self.outer_target = None
+        self.local_path = LocalWallPath()
+        self.state = 'seeking_outer_wall'
+
+    def _seek_outer(self, obs, pos, yaw, now, grid, map_pose, radius):
+        if (grid is None or map_pose is None or obs.passing_points is None or
+                not obs.rotation_clear or obs.virtual_blocked):
+            return 0., 0.
+        base = rotation(yaw)
+        # Approach a different, extended physical surface. Ignore short faces
+        # of the obstacle just circled even when it is still the nearest return.
+        choices = []
+        for face in obs.physical_faces:
+            if math.dist(face.start, face.end) < 1.70:
+                continue
+            point = face.nearest_point(np.zeros(2))
+            normal = rotation(face.line.heading)[:, 1]
+            anchor = pos+base@point
+            if self.island_trace.encloses(anchor):
+                continue
+            target = anchor+self.settings.target_distance_m*(base@normal)
+            choices.append((math.dist(pos, target), target, face.line.heading))
+        alternatives = []
+        if choices:
+            distance, target, heading = min(choices, key=lambda c: c[0])
+            alternatives = [other for _, other, _ in choices if math.dist(target, other) > .20]
+            if distance <= .13:
+                if abs(heading) <= .12 and obs.right_wall is not None and abs(obs.right_wall.distance-self.settings.target_distance_m) < .20:
+                    self.state = 'following'
+                    self.island_center = self.outer_target = None
+                    self.island_trace = None
+                    return 0., 0.
+                return 0., float(np.clip(heading, -self.settings.max_turn_rad_s, self.settings.max_turn_rad_s))
+            self.outer_target = target
+        elif self.outer_target is None or math.dist(pos, self.outer_target) < .12:
+            outward = pos-self.island_center
+            heading = math.atan2(outward[1], outward[0])
+            for offset in (0., .65, -.65, 1.2, -1.2):
+                delta = .55*rotation(heading+offset)[:, 0]
+                if self._escape_clear(obs, grid, map_pose, np.linspace((0.,0.), base.T@delta, 14), radius):
+                    self.outer_target = pos+delta
+                    break
+            else:
+                return 0., 0.
+        return self.local_path.drive(self, obs, pos, yaw, map_pose, grid, radius, self.outer_target, now, alternatives)
+
+    def _connected_step(self, route, segments, pos, yaw, map_pose, grid, stamp):
+        """Can two views of the downstream face be joined to our wall in live SLAM?"""
+        axes = rotation(self.wall_heading)
+        wall_to_map = rotation(map_pose[2]-yaw)@axes
+        origin = np.asarray(map_pose[:2])+rotation(map_pose[2]-yaw)@(self.wall_origin-pos)
+        for a,b,angle in segments:
+            if (abs(angle) > .18 or b[0]-a[0] < .6 or abs(a[1]-b[1]) > .18 or not -1.6 < a[1] < -.20
+                    or b[0] < route.high[0] or a[0] > route.high[0]+2.):
+                continue
+            # Occlusion may truncate either scan segment. Find the short
+            # cross-wall using occupied cells, never spanning unknown cells.
+            offset = (a[1]+b[1])*.5
+            for s in np.arange(max(route.low[0]-.30, a[0]-1.6),
+                               min(route.high[0]+1.5, b[0]-.15), max(.06, grid.resolution)):
+                bends = np.array([(s-.30, 0.), (s, 0.), (s, offset), (s+.35, offset)])
+                if not _mapped_wall_join(grid, origin+bends@wall_to_map.T):
+                    continue
+                point = np.array([s, offset])
+                sample = route.step_sample
+                if sample is None or math.dist(point, sample[0]) > .20:
+                    route.step_sample = point, pos.copy(), stamp
+                elif stamp != sample[2] and math.dist(pos, sample[1]) >= .08:
+                    return offset
+                return None
+        return None
+
+    def _bypass_command(self, obs, pos, yaw, now, grid, map_pose, radius, bounds):
+        route = self.bypass
+        axes = rotation(self.wall_heading)
+        route.update(bounds)
+        segments = self._segments(obs, pos, yaw)
+        along = (pos-self.wall_origin)@axes[:, 0]
+        stamp = obs.scan_stamp if obs.scan_stamp is not None else now
+        if (route.wall_offset == 0. and route.rejoin_along is None and along >= route.low[0]-.50
+                and grid is not None and map_pose is not None):
+            offset = self._connected_step(route, segments, pos, yaw, map_pose, grid, stamp)
+            if offset is not None:
+                route.wall_offset = offset
+        supports = [(a[0], b[0]) for a,b,angle in segments if abs(angle) < .20 and b[0]-a[0] >= .35
+                    and max(abs(a[1]-route.wall_offset), abs(b[1]-route.wall_offset)) < .14]
+        safe_end = route.high[0]+radius+SURFACE_MARGIN_M+.20
+        if route.rejoin_along is None or route.rejoin_along < safe_end:
+            # Keep one measured downstream destination while the sensor turns
+            # past the box. A momentarily hidden wall must not reverse the detour.
+            route.rejoin_along = min((max(safe_end+.25, a+.06) for a,b in supports
+                                      if b >= max(safe_end+.25, a+.06) and a < safe_end+2.), default=None)
+        target, rejoined = route.target(pos, axes, self.wall_origin, radius)
+        side_support = any(a-.15 <= along <= b+.15 for a,b in supports)
+        if (rejoined and side_support and route.wall_stamp is not None and stamp != route.wall_stamp
+                and obs.rotation_clear and not obs.virtual_blocked
+                and grid is not None and map_pose is not None and surface_path_clear(grid, [map_pose], radius)):
+            error = wrap_angle(self.wall_heading-yaw)
+            if abs(error) > .18:
+                return 0., float(np.clip(error, -self.settings.max_turn_rad_s, self.settings.max_turn_rad_s))
+            self.bypass = None
+            self.wall_origin = self.wall_origin+route.wall_offset*axes[:, 1]
+            self.wall_endpoint = self.wall_origin+max(b for a,b in supports)*axes[:, 0]
+            self.state = 'following'
+            return 0., 0.
+        route.wall_stamp = stamp if side_support else None
+        # A real cross-wall can end the reference lane. Require a measured
+        # connection to that line and agreement from two different viewpoints.
+        for a,b,angle in segments:
+            if (abs(angle-math.pi/2) > .30 or abs(a[1]) > .18 or b[1] < route.lane+radius
+                    or not -.05 < a[0]-along < 1.5):
+                continue
+            if grid is None or map_pose is None:
+                continue
+            local_corner = rotation(-yaw)@(self.wall_origin+axes@a-pos)
+            wall_axes = rotation(self.wall_heading-yaw)
+            joint = [local_corner-.32*wall_axes[:, 0], local_corner, local_corner+.32*wall_axes[:, 1]]
+            if not _mapped_wall_join(grid, np.asarray(map_pose[:2])+joint@rotation(map_pose[2]).T):
+                continue
+            if route.corner is None or math.dist(a, route.corner) >= .20:
+                route.support_pose = pos.copy()
+                route.support_stamp = obs.scan_stamp
+                route.corner = a.copy()
+            elif (math.dist(pos, route.support_pose) >= .08
+                  and obs.scan_stamp != route.support_stamp and obs.front_distance <= self.settings.corner_distance_m
+                  and obs.rotation_clear and not obs.virtual_blocked and grid is not None and map_pose is not None
+                  and surface_path_clear(grid, [map_pose], radius)):
+                self.bypass = self.wall_origin = self.wall_endpoint = None
+                return self._align_to_front_wall(replace(obs, front_wall=WallLine(
+                    wrap_angle(self.wall_heading+angle-yaw), obs.front_distance)), yaw, now)
+        if not side_support and along >= safe_end and (route.rejoin_along is None or
+                                                       route.probe_index or math.dist(target,pos) < .12):
+            # Sample nearby viewpoints in already known space. Keep the
+            # original frame during these probes, including a blocked replan.
+            if route.probe_index or math.dist(target, pos) < .10:
+                if route.probe_index == 0 or now >= route.probe_at:
+                    route.probe_index += 1
+                    route.probe_at = now+6.
+                forward, left = ((.55, .45), (.95, .20), (.35, .70), (.25, .0))[(route.probe_index-1)%4]
+                target = self.wall_origin+axes@np.array([route.high[0]+radius+forward,
+                                                         max(route.lane, route.high[1]+radius+.16)+left])
+                if math.dist(target, pos) < .12 and obs.rotation_clear and not obs.virtual_blocked:
+                    return 0., float(np.clip(wrap_angle(self.wall_heading-yaw), -.30, .30))
+        # When a chair foot or an unknown cell blocks one intermediate
+        # viewpoint, try known aisle-side viewpoints past the near corner.
+        outer = route.high[1]+radius+SURFACE_MARGIN_M+.15
+        alternatives = [self.wall_origin+axes@np.array([s, outer+extra])
+                        for s in (route.high[0]+.65, route.high[0]+1.0) if s > along+.18
+                        for extra in (0., .45)]
+        return self.local_path.drive(self, obs, pos, yaw, map_pose, grid, radius, target, now, alternatives, axes[:, 0])
 
     def _follow_line(self, wall, front_distance, position, yaw, *, protruding=False):
         # Even at handoff, spacing is relative to the original wall.
@@ -328,6 +492,9 @@ class StraightWallFollower(RightWallFollower):
         return velocity
 
     def start_route_search(self, reason):
+        if self.bypass is not None or self.state == 'seeking_outer_wall':
+            self.local_path = LocalWallPath()
+            return 0., 0.
         self.state, self.escape_reason = 'searching_clear_route', reason
         self.escape_target = self.failure = self.blocked_since = None
         if self.leading_tip is not None and self.wall_origin is not None:
@@ -411,6 +578,8 @@ class StraightWallFollower(RightWallFollower):
 
     def command(self, observation, yaw, now, *, position=(0., 0.), grid=None, map_pose=None, robot_radius=.22,
                 stopped=False, ros_time=None, camera_mount=(0., 0., 0.)):
+        if self.state == 'seeking_outer_wall':
+            return self._seek_outer(observation, np.asarray(position), yaw, now, grid, map_pose, robot_radius)
         if self.state == 'searching_clear_route':
             return self._route_search(observation, np.asarray(position), yaw, grid, map_pose, robot_radius, stopped, now)
         velocity = self._wall_command(observation, yaw, now, position=position, grid=grid, map_pose=map_pose,
@@ -430,6 +599,30 @@ class StraightWallFollower(RightWallFollower):
         at_obstacle_row = (observation.virtual_side or
                            (observation.virtual_front and
                             observation.front_distance <= self.settings.front_arc_start_distance_m))
+        if (self.wall_origin is not None and self.wall_endpoint is not None and
+                (self.bypass is not None or (self.state == 'following' and not at_obstacle_row
+                 and self.leading_tip is None and self.protrusion_exit is None
+                 and abs(wrap_angle(yaw-self.wall_heading)) < .35))):
+            axes = rotation(self.wall_heading)
+            bounds = foreground_bounds(observation, pos, yaw, self.wall_origin, axes, self.wall_endpoint, robot_radius)
+            target = (self.bypass.low, self.bypass.high) if self.bypass is not None else bounds
+            if target is not None and linked_row_return(
+                    observation, pos, yaw, self.wall_origin, axes, *target, self.settings.leg_gap_m):
+                # The foreground return belongs to the row. Its aisle face
+                # now guides the robot past the feet instead of a box detour.
+                at_obstacle_row = True
+                self.bypass = self.wall_origin = self.wall_endpoint = None
+                self.state = 'following'
+                bounds = None
+            if bounds is not None and self.bypass is None:
+                along, gap = (pos-self.wall_origin)@axes
+                if self._entry(self._segments(observation, pos, yaw), along) is None:
+                    self.bypass = WallBypass(*bounds, float(np.clip(gap, self.settings.min_distance_m,
+                                                                   self.settings.max_distance_m)))
+                    self.local_path = LocalWallPath()
+                    self.state = 'bypassing_obstacle'
+            if self.bypass is not None:
+                return self._bypass_command(observation, pos, yaw, now, grid, map_pose, robot_radius, bounds)
         # Classify against the incoming baseline before a side fit can switch
         # to the recessed wall or ordinary corner recovery starts turning.
         if (not at_obstacle_row and self.wall_origin is not None and self.leading_tip is None and self.protrusion_exit is None

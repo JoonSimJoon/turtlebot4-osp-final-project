@@ -92,6 +92,7 @@ class WallObservation:
     virtual_front: bool = False
     scan_map_pose: tuple | None = None
     leg_links: tuple[WallSegment, ...] = ()  # Physical gaps closed between measured feet.
+    physical_outlines: tuple = field(default=(), repr=False, compare=False)
 
 
 def follows_survey_axis(heading, start_heading):
@@ -351,20 +352,22 @@ class LegGuideMemory:
             return fresh
         c, s = math.cos(pose[2]), math.sin(pose[2])
         axes = np.array([[c, -s], [s, c]])
-        if fresh is not None:
-            self.span = np.array([fresh.start, fresh.end]) @ axes.T + pose[:2] if fresh.virtual else None
-            self.stamp = stamp
-            return fresh
-        if self.span is None or stamp-self.stamp > 500_000_000:
-            self.span = None
-            return None
-        a, b = (self.span-pose[:2]) @ axes
-        edge = _segment(a, b, virtual=True)
-        if (edge is not None and edge.start[0] <= 0. <= edge.end[0] and max(a[1], b[1]) < -.10
-                and abs(edge.line.heading) <= math.radians(45) and perimeter.supported_edges([edge], pose)):
-            return edge
+        if self.span is not None and stamp-self.stamp <= 500_000_000:
+            a, b = (self.span-pose[:2]) @ axes
+            edge = _segment(a, b, virtual=True)
+            if (edge is not None and edge.start[0] <= 0. <= edge.end[0] and max(a[1], b[1]) < -.10
+                    and abs(edge.line.heading) <= math.radians(45)):
+                # A deeper return seen through a gap cannot replace the front of
+                # this row while its measured span still covers the robot's side.
+                gap = edge.line.distance/math.cos(edge.line.heading)
+                if ((fresh is None or fresh.line.distance/math.cos(fresh.line.heading) > gap+.05)
+                        and perimeter.supported_edges([edge], pose)):
+                    return edge
         self.span = None
-        return None
+        if fresh is not None and fresh.virtual:
+            self.span = np.array([fresh.start, fresh.end]) @ axes.T + pose[:2]
+        self.stamp = stamp
+        return fresh
 
 
 def _scan_runs(points, indices, beam_count, increment):
@@ -424,6 +427,7 @@ def _scan_corners(outlines, origin, points, beam_indices, max_distance):
 
 
 LEG_MAX_WIDTH_M = .24
+MAPPED_LEG_MAX_WIDTH_M = .36
 
 
 def bridge_chair_legs(legs, walls, max_gap):
@@ -473,9 +477,18 @@ def _mapped_compact_return(run, grid, pose):
 
 
 def leg_guide_segments(links, perimeter, pose):
-    pieces = [_segment(a, b, virtual=True) for curve in chair_leg_curves(links)
-              for a, b in zip(curve, curve[1:]) if math.dist(a, b) > 1e-6]
-    return perimeter.supported_edges(pieces, pose)
+    guides = []
+    for a, b in chair_leg_curves(links):
+        # A long straight guide can cross a bend in the perimeter band. Keep
+        # only its supported stretches, leaving the central floor open.
+        count = 1+max(1, math.ceil(2*math.dist(a, b)/perimeter.grid.resolution))
+        stations = np.linspace(a, b, count)
+        supported = perimeter.contains(stations, pose)
+        transitions = np.flatnonzero(np.diff(np.r_[False, supported, False]))
+        for start, stop in transitions.reshape(-1, 2):
+            if stop-start >= 2:
+                guides.append(_segment(stations[start], stations[stop-1], virtual=True))
+    return guides
 
 
 def _protruding_face(side, segments):
@@ -584,7 +597,7 @@ def observe_walls(scan, translation, rotation, robot_radius, target_distance, le
     legs = []
     for run in runs:
         width = np.linalg.norm(np.ptp(run, axis=0))
-        if width > (.36 if follow_obstacle_rows else LEG_MAX_WIDTH_M) or np.min(np.linalg.norm(run, axis=1)) > 2.5:
+        if width > (MAPPED_LEG_MAX_WIDTH_M if follow_obstacle_rows else LEG_MAX_WIDTH_M) or np.min(np.linalg.norm(run, axis=1)) > 2.5:
             continue
         if len(run) >= 2 and width <= LEG_MAX_WIDTH_M:
             legs.append(run)
@@ -651,13 +664,18 @@ def observe_walls(scan, translation, rotation, robot_radius, target_distance, le
     stamp_ns = stamp.sec*10**9+stamp.nanosec if stamp is not None else None
     if guide_memory is not None:
         remembered = guide_memory.side(side, scan_map_pose, stamp_ns, perimeter)
-        if right_wall is None and remembered is not None and remembered.line.distance <= detection_range_m:
+        if (remembered is not None and remembered is not side and remembered.line.distance <= detection_range_m
+                and (side is not None or right_wall is None or
+                     remembered.line.distance/math.cos(remembered.line.heading) <
+                     right_wall.distance/math.cos(right_wall.heading))):
             side, right_wall = remembered, remembered.line
+            outside_corner, protruding_side = None, False
     return WallObservation(front_distance, front_wall, right_wall, outside_corner, len(links), virtual_blocked,
                            rotation_clear, protruding_side, side is not None and side.virtual, tuple(segments),
                            passing_front, passing_clear, turn_front, points if pass_right_margin is not None else None,
                            corners, stamp_ns, tuple(guides),
-                           virtual_front, tuple(scan_map_pose) if scan_map_pose is not None else None, tuple(links))
+                           virtual_front, tuple(scan_map_pose) if scan_map_pose is not None else None, tuple(links),
+                           tuple(outlines))
 
 
 class RightWallFollower:
