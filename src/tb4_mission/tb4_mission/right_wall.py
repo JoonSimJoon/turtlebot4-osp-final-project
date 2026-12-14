@@ -346,6 +346,34 @@ class LegGuideMemory:
     def __init__(self):
         self.span = None
         self.stamp = None
+        self.row_stamp = None
+        self.rows = ()
+
+    def supported_rows(self, rows, pose, stamp, perimeter, hits):
+        """Bridge a temporary SLAM merge, only while both sensors still agree."""
+        if stamp is None or (self.row_stamp is not None and stamp < self.row_stamp):
+            self.row_stamp, self.rows = None, ()
+            return rows
+        c, s = math.cos(pose[2]), math.sin(pose[2])
+        axes = np.array([[c, -s], [s, c]])
+        if rows:
+            self.rows = tuple(feet@axes.T + pose[:2] for _, feet in rows)
+            self.row_stamp = stamp
+            return rows
+        if self.row_stamp is None or stamp-self.row_stamp > 6_000_000_000:
+            self.rows = ()
+            return ()
+        supported = []
+        for feet in self.rows:
+            local = (feet-pose[:2])@axes
+            if (np.max(local[:, 1]) >= -.20 or not _row_visible(local, hits)
+                    or not all(_mapped_compact_return([point], perimeter.grid, pose) for point in local)):
+                continue
+            edge = _segment(*row_front(local), virtual=True)
+            if (edge is not None and abs(edge.line.heading) <= math.radians(30)
+                    and perimeter.supported_edges([edge], pose)):
+                supported.append((edge, local))
+        return tuple(supported)
 
     def side(self, fresh, pose, stamp, perimeter):
         if pose is None or stamp is None or perimeter is None or (self.stamp is not None and stamp < self.stamp):
@@ -492,6 +520,11 @@ def leg_guide_segments(links, perimeter, pose):
     return guides
 
 
+def _row_visible(group, hits):
+    seen = np.any(np.sum((group[:, None]-hits)**2, axis=2) <= .16**2, axis=1)
+    return seen.sum() >= 2 and np.ptp(group[seen, 0]) >= .25
+
+
 def mapped_side_rows(perimeter, pose, hits, max_gap):
     """Fit a finite aisle edge from SLAM feet corroborated by the current scan."""
     c, s = math.cos(pose[2]), math.sin(pose[2])
@@ -508,8 +541,7 @@ def mapped_side_rows(perimeter, pose, hits, max_gap):
     for group in np.split(feet, np.flatnonzero(split)+1):
         if len(group) < 3 or np.ptp(group[:, 0]) < .45:
             continue
-        seen = np.any(np.sum((group[:, None]-hits)**2, axis=2) <= .16**2, axis=1)
-        if seen.sum() < 2:
+        if not _row_visible(group, hits):
             continue
         edge = _segment(*row_front(group), virtual=True)
         if edge is None or abs(edge.line.heading) > math.radians(30):
@@ -695,6 +727,8 @@ def observe_walls(scan, translation, rotation, robot_radius, target_distance, le
         if perimeter is None:
             perimeter = PerimeterBand(grid)
         mapped_rows = tuple(mapped_side_rows(perimeter, scan_map_pose, points, leg_gap))
+        if guide_memory is not None:
+            mapped_rows = guide_memory.supported_rows(mapped_rows, scan_map_pose, stamp_ns, perimeter, points)
         # A map estimate is only a lateral steering reference. Do not replace
         # physical corner evidence, obstacle checks or the occupancy grid.
         for edge, _ in mapped_rows:

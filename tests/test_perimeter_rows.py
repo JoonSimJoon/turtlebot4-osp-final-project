@@ -103,3 +103,27 @@ def test_slow_but_continued_progress_does_not_abandon_a_pass():
     for i in range(9):
         assert not route.stalled(i*.25, 10.*i)
     assert route.stalled(2., 104.)
+
+
+def test_row_survives_a_map_merge_but_not_removal_or_stale_scans():
+    from tb4_mission.right_wall import LegGuideMemory
+    pose = (0., 0., 0.)
+    feet = np.array([[-.45, -.90], [0., -.92], [.45, -.90]])
+    grid = mapped_wall(y=-1.45)
+    add_feet(grid, feet)
+    band = PerimeterBand(grid)
+    fresh = tuple(mapped_side_rows(band, pose, feet, .55))
+    memory = LegGuideMemory()
+    assert memory.supported_rows(fresh, pose, 0, band, feet)
+    c, r = grid.world_to_cell(-.45, -.90)
+    grid.data.reshape(grid.height, grid.width)[r:r+2, c:c+20] = 100
+    merged = PerimeterBand(grid)
+    assert not list(mapped_side_rows(merged, pose, feet, .55))
+    moved = (.1, 0., 0.)
+    held = memory.supported_rows((), moved, 1_000_000_000, merged, feet-[.1, 0.])
+    assert len(held) == 1
+    np.testing.assert_allclose(held[0][1], fresh[0][1]-[.1, 0.])
+    assert not memory.supported_rows((), pose, 2_000_000_000, merged, feet[:1])
+    cleared = PerimeterBand(mapped_wall(y=-1.45))
+    assert not memory.supported_rows((), pose, 3_000_000_000, cleared, feet)
+    assert not memory.supported_rows((), pose, 6_100_000_000, merged, feet)
