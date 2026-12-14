@@ -1,0 +1,93 @@
+{
+  "wall_lap_complete": true,
+  "wall_lap_m": 49.26,
+  "blocked_simulation_steps": 0,
+  "mission_sec": 595.0,
+  "reason": "right_wall_loop_complete",
+  "stop_confirmed": true,
+  "wall_lap_sec": 412.8,
+  "lap_return_distance_m": 0.43,
+  "lap_return_heading_rad": 0.033,
+  "decoded_frames": {},
+  "marker_confirmed_sec": {},
+  "marker_within_2m_sec": {
+    "817": 27.1,
+    "42": 450.6,
+    "43": 516.6
+  },
+  "timing": {
+    "mission_wall_sec": 127.446,
+    "mission_sim_sec": 595.0,
+    "real_time_factor": 4.669
+  },
+  "observation_source": "geometry_only",
+  "fixed_wall_fov_patches": {
+    "observed": 134,
+    "partial": 217,
+    "unseen": 184
+  },
+  "lap-map": {
+    "known_fraction": 0.8938845785023102,
+    "occupied_iou": 0.23018435579627122,
+    "truth_known_cells": 91768
+  },
+  "map": {
+    "known_fraction": 0.8960421933571615,
+    "occupied_iou": 0.23442044038221854,
+    "truth_known_cells": 91768
+  },
+  "boxes": {
+    "box-1": {
+      "center_error_m": 0.008,
+      "estimated_center_map_m": [
+        6.810199929751543,
+        -0.37573930099004027
+      ],
+      "estimated_center_world_m": [
+        -2.7442606990099594,
+        4.582122151982874
+      ],
+      "viewed_faces": 4,
+      "faces": [
+        "viewed",
+        "viewed",
+        "viewed",
+        "viewed"
+      ]
+    },
+    "box-2": {
+      "center_error_m": 0.038,
+      "estimated_center_map_m": [
+        11.210994215299191,
+        -1.0068027716973296
+      ],
+      "estimated_center_world_m": [
+        -2.1131972283026697,
+        8.982916437530523
+      ],
+      "viewed_faces": 4,
+      "faces": [
+        "viewed",
+        "viewed",
+        "viewed",
+        "viewed"
+      ]
+    }
+  },
+  "unmatched_estimates_world_xy": [],
+  "markers": {
+    "817": {
+      "confirmed": false,
+      "error_m": null
+    },
+    "42": {
+      "confirmed": false,
+      "error_m": null
+    },
+    "43": {
+      "confirmed": false,
+      "error_m": null
+    }
+  },
+  "unexpected_marker_ids": []
+}

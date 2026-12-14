@@ -66,14 +66,16 @@ def save_events(folder, path):
         stamp, message = match.groups()
         if message.startswith('Mission started'):
             origin = clock(stamp)
+        elif origin is not None and message.startswith('Right-wall lap reference:'):
+            events.append([round(clock(stamp)-origin,3),'lap_reference'])
         elif origin is not None and message.startswith('Right-wall scan control:'):
             state = message.split(' -> ')[-1].rstrip('.')
             events.append([round(clock(stamp)-origin,3),state])
     (path/'transitions.json').write_text(json.dumps(events,indent=1)+'\n')
 
 
-def measure(name, start, label, source=None):
-    path = HERE/name/LAYOUT
+def measure(name, start, label, source=None, *, output=HERE):
+    path = output/name/LAYOUT
     if source:
         raw = source/name/LAYOUT
         folder, = raw.glob('20*')
@@ -97,6 +99,11 @@ def measure(name, start, label, source=None):
     entry = next((t for t,state in events if state=='following'),None)
     row.update(name=f'{name}/{LAYOUT}',case=name,start_label=label,start_x=start[0],
                start_y=start[1],yaw_deg=round(math.degrees(start[2]),2),first_follow_sec=entry)
+    if output != HERE or any(state=='lap_reference' for _,state in events):
+        entry = next((t for t,state in events if state=='lap_reference'),None)
+        row['reference_sec'] = entry
+        if entry is None and row['lap']:
+            raise ValueError(f'{name}: missing perimeter reference event')
     row['gap_m'],row['forward_m'] = geometry(grid,start)
     row['one_m_sec'] = first_metre_sec(trace)
     row['searches_30s'] = sum(s=='searching_clear_route' and t<=30 for t,s in events)
@@ -122,20 +129,23 @@ def measure(name, start, label, source=None):
     return data, np.array([counts[s[:3]] for s in SITES])
 
 
-def main(source):
+def main(source, output=HERE):
     from charts import export
-    results = [measure(n,p,label,source) for n,(p,label) in positions().items()]
+    results = [measure(n,p,label,source,output=output) for n,(p,label) in positions().items()]
     trials = [t for t,_ in results]
     rows = [t[0] for t in trials]
-    with (HERE/'comparison.csv').open('w') as f:
+    with (output/'comparison.csv').open('w') as f:
         writer=csv.DictWriter(f,fieldnames=rows[0],lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)
-    write_viewer(trials,HERE/'viewer.html',root=HERE,title='출발 장애물 실험')
-    export(results)
+    write_viewer(trials,output/'viewer.html',root=output,title='출발 장애물 실험')
+    export(results, output)
+    return trials
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--source',type=Path)
-    main(parser.parse_args().source)
+    parser.add_argument('--output',type=Path,default=HERE)
+    args = parser.parse_args()
+    main(args.source, args.output.resolve())

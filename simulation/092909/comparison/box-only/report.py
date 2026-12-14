@@ -47,7 +47,7 @@ def archive(source, target):
                           ('box_inspections', 'queued_boxes', 'deferred_boxes', 'detected_corners')}
     (target/'summary.json').write_text(json.dumps(data, indent=2)+'\n')
     lines = (source/'console.log').read_text(errors='replace').splitlines()
-    events = ('Mission started', 'Mission finished', 'Right-wall lap complete', 'Right-wall camera survey:',
+    events = ('Mission started', 'Mission finished', 'Right-wall lap reference:', 'Right-wall handoff:', 'Right-wall lap complete', 'Right-wall camera survey:',
               'After lap: box', '"event": "route_look"', '"event": "diagonal_tour"', '"event": "selected_view"',
               '"event": "retry_before_dispatch"', 'No odom translation')
     keep = [i for i, line in enumerate(lines) if '[explorer]:' in line and any(e in line for e in events)]

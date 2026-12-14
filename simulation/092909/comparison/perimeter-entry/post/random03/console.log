@@ -1,0 +1,18 @@
+[INFO] [1797168988.028575745] [explorer]: Mission started; driving straight to a wall.
+[INFO] [1797168993.269698377] [explorer]: Right-wall lap reference: odom (-5.114560848193561, -0.39534052012808246), yaw -1.654.
+[INFO] [1797168993.852070085] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797168995.835265878] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797169012.470627354] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797169014.599370502] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797169016.728547170] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797169020.985192130] [explorer]: Right-wall camera survey: turn 105 degrees.
+[INFO] [1797169023.337656632] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797169029.479178020] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797169047.343611306] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797169049.593842140] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797169051.663932558] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797169054.821213086] [explorer]: Right-wall lap complete. Queued 2 boxes.
+[INFO] [1797169055.125983961] [explorer]: Box route: {"event": "diagonal_tour", "action_token": 0, "reason": "start_clearance"}
+[INFO] [1797169055.178580461] [explorer]: Box route: {"event": "no_view_plan", "action_token": 0, "box": [0.03818351033915146, 2.5475750999372897], "reason": "start_clearance", "block": {"source": "occupied_map+lidar_return", "ahead_m": 0.0, "obstacle_xy": [-5.497, 0.01], "route_xy": [-5.223, -0.042]}}
+[INFO] [1797169131.755526286] [explorer]: Box route: {"event": "no_view_plan", "action_token": 0, "box": [0.03818351033915146, 2.5475750999372897], "reason": "start_clearance", "block": {"source": "occupied_map+lidar_return", "ahead_m": 0.0, "obstacle_xy": [-5.497, 0.01], "route_xy": [-5.223, -0.042]}}
+[INFO] [1797169131.939878036] [explorer]: Mission finished: operator_stop; output /tmp/tb4-sim.7Tc3UjOCz4/output/20261213-223618-581382

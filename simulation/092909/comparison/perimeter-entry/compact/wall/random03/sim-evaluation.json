@@ -1,0 +1,93 @@
+{
+  "wall_lap_complete": true,
+  "wall_lap_m": 49.56,
+  "blocked_simulation_steps": 0,
+  "mission_sec": 573.4,
+  "reason": "right_wall_loop_complete",
+  "stop_confirmed": true,
+  "wall_lap_sec": 422.2,
+  "lap_return_distance_m": 0.429,
+  "lap_return_heading_rad": 0.104,
+  "decoded_frames": {},
+  "marker_confirmed_sec": {},
+  "marker_within_2m_sec": {
+    "817": 0.0,
+    "42": 480.5,
+    "43": 534.5
+  },
+  "timing": {
+    "mission_wall_sec": 112.423,
+    "mission_sim_sec": 573.4,
+    "real_time_factor": 5.1
+  },
+  "observation_source": "geometry_only",
+  "fixed_wall_fov_patches": {
+    "observed": 143,
+    "partial": 201,
+    "unseen": 191
+  },
+  "lap-map": {
+    "known_fraction": 0.8946909598116991,
+    "occupied_iou": 0.1834,
+    "truth_known_cells": 91768
+  },
+  "map": {
+    "known_fraction": 0.8957915613285677,
+    "occupied_iou": 0.18606508285086842,
+    "truth_known_cells": 91768
+  },
+  "boxes": {
+    "box-1": {
+      "center_error_m": 0.04,
+      "estimated_center_map_m": [
+        -4.211832039100088,
+        4.577669822816001
+      ],
+      "estimated_center_world_m": [
+        -2.782054525437723,
+        4.558980656466132
+      ],
+      "viewed_faces": 4,
+      "faces": [
+        "viewed",
+        "viewed",
+        "viewed",
+        "viewed"
+      ]
+    },
+    "box-2": {
+      "center_error_m": 0.036,
+      "estimated_center_map_m": [
+        -3.594229872304325,
+        8.985618191722207
+      ],
+      "estimated_center_world_m": [
+        -2.1839708643389493,
+        8.969619747765757
+      ],
+      "viewed_faces": 4,
+      "faces": [
+        "viewed",
+        "viewed",
+        "viewed",
+        "viewed"
+      ]
+    }
+  },
+  "unmatched_estimates_world_xy": [],
+  "markers": {
+    "817": {
+      "confirmed": false,
+      "error_m": null
+    },
+    "42": {
+      "confirmed": false,
+      "error_m": null
+    },
+    "43": {
+      "confirmed": false,
+      "error_m": null
+    }
+  },
+  "unexpected_marker_ids": []
+}

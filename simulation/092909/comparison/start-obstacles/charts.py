@@ -99,7 +99,7 @@ def paths_page(results,g,boxes,offset):
         ax.quiver(x,y,np.cos(a),np.sin(a),color=INK,angles='xy',scale_units='xy',scale=1.7,
                   width=.006,headwidth=4.3,headlength=5,zorder=5)
         ax.scatter(*sites.T,c=np.where(counts>=3,'#009d84','#ed6273'),marker='s',lw=0,s=9,zorder=4)
-        if r['first_follow_sec'] is not None:
+        if r['entry_x'] is not None:
             ax.scatter(r['entry_x'],r['entry_y'],s=200,fc='none',ec=ENTRY,lw=1.8,zorder=8)
         ax.scatter(*t[0,1:3],marker='*',s=145,fc=SPAWN,ec='white',lw=.65,zorder=9)
         ax.scatter(*t[-1,1:3],marker='o' if r['completed'] else 'X',color=INK if r['completed'] else RED,
@@ -111,19 +111,19 @@ def paths_page(results,g,boxes,offset):
         text(.148,f"상자 확인 면   {r['faces1']} + {r['faces2']}" if r['lap'] else '상자 조사 미진입')
         text(.111,'    '.join(f"{tag}번 {r[tag+'_samples']}회" for tag in ('817','42','43')),10.5,MUTED)
     fig.add_artist(Line2D([.04,.96],[.084,.084],color='#cfdae4'))
-    for x,s,c in [(.043,'★ 출발',SPAWN),(.108,'○ 첫 벽 추종',ENTRY),(.206,'━ 우수법',WALL),(.29,'━ 상자 조사',BOX)]:
+    for x,s,c in [(.043,'★ 출발',SPAWN),(.108,'○ 복귀 기준점',ENTRY),(.206,'━ 우수법',WALL),(.29,'━ 상자 조사',BOX)]:
         fig.text(x,.048,s,color=c,fontsize=11,weight='bold')
     fig.text(.399,.048,'● 종료    × 중단    화살표는 카메라 방향',fontsize=10.5)
     fig.text(.96,.048,'첫 600초 예상 노출 3회 이상은 초록, 미달은 분홍    ·    영상 판독 없음',ha='right',fontsize=10.5,color=MUTED)
     return fig
 
 
-def export(results):
+def export(results, output=HERE):
     grid,boxes=load_geometry(HERE.parent/'slam-tour'/LAYOUT)
-    with PdfPages(HERE/'routes.pdf') as pdf:
+    with PdfPages(output/'routes.pdf') as pdf:
         for filename,fig in [('departures',departure_page(results,grid,boxes)),
                              ('front',paths_page(results[:4],grid,boxes,0)),
                              ('heading',paths_page(results[4:],grid,boxes,4))]:
             pdf.savefig(fig)
-            fig.savefig(HERE/f'{filename}.png',dpi=130)
+            fig.savefig(output/f'{filename}.png',dpi=130)
             plt.close(fig)

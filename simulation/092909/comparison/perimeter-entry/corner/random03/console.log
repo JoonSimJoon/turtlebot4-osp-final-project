@@ -1,0 +1,29 @@
+[INFO] [1797168545.774049678] [explorer]: Mission started; driving straight to a wall.
+[INFO] [1797168546.833502720] [explorer]: Right-wall lap reference: odom (0.0, 0.0), yaw 2.217.
+[INFO] [1797168551.690310014] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797168555.254613483] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797168557.373411901] [explorer]: Right-wall camera survey: turn 105 degrees.
+[INFO] [1797168559.670830319] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797168565.964469740] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797168568.003490366] [explorer]: Right-wall camera survey: turn 105 degrees.
+[INFO] [1797168586.100756398] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797168588.206266732] [explorer]: Right-wall camera survey: turn 105 degrees.
+[INFO] [1797168590.387004983] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797168592.411090234] [explorer]: Right-wall camera survey: turn 105 degrees.
+[INFO] [1797168597.000870369] [explorer]: Right-wall camera survey: turn 105 degrees.
+[INFO] [1797168599.220392745] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797168601.387375580] [explorer]: Right-wall camera survey: turn 85 degrees.
+[INFO] [1797168613.937116638] [explorer]: Right-wall lap complete. Queued 2 boxes.
+[INFO] [1797168614.673880430] [explorer]: Box route: {"event": "diagonal_tour", "action_token": 0, "cost_sec": 220.74, "stops": 4, "estimated_face_quality": 0.87, "model": "slam_tour", "poses": 25, "estimated_motion_sec": 188.26, "combinations": 183520, "order": [{"queue_index": 0, "corners": [3, 1], "views": [[-5.2558544076326665, -2.3529212961375405, 2.896613778036041], [-8.330243709092967, -1.39054093934816, -0.404979087979828]]}, {"queue_index": 1, "corners": [1, 3], "views": [[-10.64724915024166, 0.42069594536951327, 0.7853981633974482], [-8.328477136955652, 2.7394679586555197, -2.3561944901923453]]}], "local_only": []}
+[INFO] [1797168614.869405764] [explorer]: After lap: box 1, 2 planned stops.
+[INFO] [1797168614.869592389] [explorer]: Box route: {"event": "selected_view", "action_token": 0, "box": [-6.823158018137061, -1.9610947059797361], "faces": [2, 3], "section": null, "missing_full_views": []}
+[INFO] [1797168624.805709528] [explorer]: Box route: {"event": "selected_view", "action_token": 1, "box": [-6.823158018137061, -1.9610947059797361], "faces": [2, 3], "section": null, "missing_full_views": []}
+[INFO] [1797168624.810969528] [explorer]: Box route: {"event": "retry_before_dispatch", "action_token": 1, "source": "lidar_return", "ahead_m": 0.29767856091311357, "obstacle_xy": [-5.238, -2.72], "route_xy": [-5.188, -2.37]}
+[INFO] [1797168625.008277528] [explorer]: Box route: {"event": "selected_view", "action_token": 1, "box": [-6.823158018137061, -1.9610947059797361], "faces": [1, 2], "section": null, "missing_full_views": []}
+[INFO] [1797168632.553895698] [explorer]: Box route: {"event": "selected_view", "action_token": 2, "box": [-6.823158018137061, -1.9610947059797361], "faces": [3, 4], "section": null, "missing_full_views": []}
+[WARN] [1797168644.853223950] [explorer]: No odom translation progress; cancelling the goal and replanning.
+[INFO] [1797168645.299620617] [explorer]: Box route: {"event": "selected_view", "action_token": 3, "box": [-6.823158018137061, -1.9610947059797361], "faces": [4, 1], "section": null, "missing_full_views": []}
+[INFO] [1797168650.316812203] [explorer]: After lap: box 2, 2 planned stops.
+[INFO] [1797168650.317062661] [explorer]: Box route: {"event": "selected_view", "action_token": 4, "box": [-9.487863143598656, 1.5800819520125167], "faces": [4, 1], "section": null, "missing_full_views": []}
+[INFO] [1797168657.018440089] [explorer]: Box route: {"event": "selected_view", "action_token": 5, "box": [-9.487863143598656, 1.5800819520125167], "faces": [2, 3], "section": null, "missing_full_views": []}
+[INFO] [1797168667.420851329] [explorer]: Mission finished: operator_stop; output /tmp/tb4-sim.pAB0ITnt5o/output/20261213-222859-644433
