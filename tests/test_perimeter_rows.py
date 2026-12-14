@@ -220,3 +220,26 @@ def test_aisle_recovery_requires_recent_motion_and_right_side_support():
     assert candidate(replace(obs, leg_links=links), np.array([2., 0.])) is None
     grid.data[:] = -1
     assert candidate(replace(obs, leg_links=links), np.zeros(2)) is None
+
+
+def test_rough_return_requires_dense_live_hits_and_perimeter_support():
+    from tb4_mission.right_wall import uneven_side_edge
+
+    x = (np.arange(12)-5.5)*.1
+    points = np.column_stack((x, -.98 + .19*x + .035*(-1.)**np.arange(12)))
+    pose = (0., 0., 0.)
+    band = PerimeterBand(mapped_wall(y=-1.2))
+
+    def fit(hits, support=band):
+        return uneven_side_edge(hits, support, pose, .28, 1.55)
+
+    edge = fit(points)
+    assert edge.virtual and abs(edge.line.heading-math.atan(.19)) < .04
+    assert edge.line.distance == pytest.approx(.96, abs=.02)
+    assert fit(points, PerimeterBand(mapped_wall(y=-3.5))) is None
+    assert fit(np.delete(points, 5, axis=0)) is None
+    assert fit(np.delete(points, [2, 3], axis=0)) is None
+    assert fit(np.vstack((points, [.25, -.38]))) is None
+    assert fit(points * [1., .25]) is None
+    assert fit(points + np.column_stack((np.zeros(12), .5*x))) is None
+    assert fit(points[:8]) is None

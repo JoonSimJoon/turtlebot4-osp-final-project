@@ -94,6 +94,7 @@ class WallObservation:
     leg_links: tuple[WallSegment, ...] = ()  # Physical gaps closed between measured feet.
     physical_outlines: tuple = field(default=(), repr=False, compare=False)
     mapped_rows: tuple = field(default=(), repr=False, compare=False)
+    uneven_side: bool = False
 
 
 def follows_survey_axis(heading, start_heading):
@@ -571,6 +572,36 @@ def mapped_side_rows(perimeter, pose, hits, max_gap, detection_range_m=2.5):
             yield edge, group
 
 
+def uneven_side_edge(points, perimeter, pose, clearance, detection_range):
+    """Fit only a nearly continuous, uneven perimeter when individual faces fail."""
+    x, y = points.T
+    lateral = (abs(x) < .60) & (y < -.10) & (y >= -detection_range)
+    if lateral.sum() < 10:
+        return None
+    # Take the closest return in each 10 cm bin: a dense background wall
+    # must not outvote a nearer obstacle. Do not bridge missing central bins.
+    bins = np.floor((x[lateral]+.60)*10).astype(int)
+    depth = np.full(12, -np.inf)
+    np.maximum.at(depth, bins.clip(0, 11), y[lateral])
+    seen = np.flatnonzero(np.isfinite(depth))
+    if len(seen) < 10 or not np.isfinite(depth[5:7]).all() or np.diff(seen).max() > 2:
+        return None
+    along = (seen-5.5)*.10
+    lateral = depth[seen]
+    dx = along-along.mean()
+    slope = (dx @ lateral)/(dx @ dx)
+    offset = lateral.mean()-slope*along.mean()
+    errors = lateral-(slope*along+offset)
+    if (abs(slope) > math.tan(math.radians(25)) or abs(errors).max() > .10
+            or np.mean(errors**2) > .05**2 or -offset <= clearance):
+        return None
+    ends = along[[0, -1]]
+    edge = _segment(*np.column_stack((ends, slope*ends+offset)), virtual=True)
+    if edge.line.distance > clearance and perimeter.supported_edges([edge], pose):
+        return edge
+    return None
+
+
 def _protruding_face(side, segments):
     """Look for a parallel wall set back beyond either end of a physical face."""
     if side.virtual:
@@ -766,12 +797,19 @@ def observe_walls(scan, translation, rotation, robot_radius, target_distance, le
                      right_wall.distance/math.cos(right_wall.heading))):
             side, right_wall = remembered, remembered.line
             outside_corner, protruding_side = None, False
+    # Never cache this fallback or use it for front, clearance or box evidence.
+    uneven_side = False
+    if (follow_obstacle_rows and right_wall is None and outside_corner is None
+            and perimeter is not None and scan_map_pose is not None):
+        edge = uneven_side_edge(points, perimeter, scan_map_pose, robot_radius+.06, detection_range_m)
+        if edge is not None:
+            side, right_wall, uneven_side = edge, edge.line, True
     return WallObservation(front_distance, front_wall, right_wall, outside_corner, len(links), virtual_blocked,
                            rotation_clear, protruding_side, side is not None and side.virtual, tuple(segments),
                            passing_front, passing_clear, turn_front, points if pass_right_margin is not None else None,
                            corners, stamp_ns, tuple(guides),
                            virtual_front, tuple(scan_map_pose) if scan_map_pose is not None else None, tuple(links),
-                           tuple(outlines), mapped_rows)
+                           tuple(outlines), mapped_rows, uneven_side)
 
 
 class RightWallFollower:
