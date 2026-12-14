@@ -1,10 +1,22 @@
 import json
 import math
+from types import SimpleNamespace
 
 import pytest
 
 from tb4_mission.frontier import GridMap
 from tb4_mission.map_io import atomic_write, save_map, write_json
+
+
+@pytest.mark.parametrize('angle', [0., math.pi/2, -.4])
+def test_ros_cell_zero_center_matches_karto_reference_point(angle):
+    from tb4_mission.karto_grid import set_corner_origin
+
+    q = SimpleNamespace(x=0., y=0., z=math.sin(angle/2), w=math.cos(angle/2))
+    origin = SimpleNamespace(position=SimpleNamespace(x=2., y=-3.), orientation=q)
+    set_corner_origin(SimpleNamespace(origin=origin, resolution=.05))
+    grid = GridMap(1, 1, .05, origin.position.x, origin.position.y, angle, (100,))
+    assert grid.cell_to_world(0, 0) == pytest.approx((2., -3.))
 
 
 def test_pgm_flips_ros_rows_and_preserves_unknown(tmp_path):

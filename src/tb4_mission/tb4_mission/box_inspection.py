@@ -10,7 +10,7 @@ from .box_boundary import combined_boundary, exclude_leg_wall_boxes
 from .box_route import BoxRouteGrid
 from .fast_frontier import _distance, _distances
 from .frontier import FrontierGoal, known_line_of_sight
-from .right_wall import WallSettings
+from .right_wall import LEG_MAX_WIDTH_M, WallSettings
 from .surface_navigation import surface_path_clear
 
 
@@ -35,6 +35,10 @@ class Box:
     viewed_sections: list = field(default_factory=lambda: [0]*4)
 
     require_four_faces: bool = False
+    look_attempted: bool = False
+    observed_from: list = field(default_factory=list)
+    multi_corner_support: bool = False
+    mapped_wall_distance: float | None = None
 
     @property
     def stop_for_marker(self):
@@ -65,9 +69,23 @@ class Box:
         dx, dy = self.vertices.mean(axis=0)-pose[:2]
         along = dx*math.cos(heading)+dy*math.sin(heading)
         wall_distance = wall.distance-dx*math.sin(heading)+dy*math.cos(heading)
-        if abs(along) <= .08 and 0. < wall_distance <= max_distance:
+        tolerance = .08
+        if self.multi_corner_support:
+            # A wall sample abreast of the footprint can miss the centre
+            # between scans. Keep the same inward and range constraints.
+            tangent = np.array([math.cos(heading), math.sin(heading)])
+            tolerance += float(np.ptp(self.vertices @ tangent))/2
+        if abs(along) <= tolerance and 0. < wall_distance <= max_distance:
             return float(wall_distance)
         return None
+
+    def inspection_distance(self, samples, max_distance, *, wall_fallback=False):
+        gaps = (self.beside_wall(pose, wall, max_distance) for pose, wall in samples)
+        gap = min((d for d in gaps if d is not None), default=None)
+        if (gap is None and wall_fallback and self.multi_corner_support
+                and self.mapped_wall_distance is not None and 0. < self.mapped_wall_distance <= max_distance):
+            return self.mapped_wall_distance, True
+        return gap, False
 
     def face(self, index):
         a, b = self.vertices[index], self.vertices[(index+1) % 4]
@@ -82,7 +100,56 @@ class Box:
         return float(np.min(np.linalg.norm(a+edge*fraction[:, None]-xy, axis=1)))
 
 
-def find_boxes(grid, corners, wall_gap, *, leg_gap=WallSettings.leg_gap_m, observed_leg_wall=(), perimeter=None):
+def supported_edges(vertices, points, resolution):
+    """Measure the longest continuous occupied run on each fitted side, in metres."""
+    spans = []
+    for a, b in zip(vertices, np.roll(vertices, -1, axis=0)):
+        length = np.linalg.norm(b-a)
+        axis = (b-a)/length
+        along = (points-a) @ axis
+        across = (points-a) @ np.array([-axis[1], axis[0]])
+        hits = np.sort(along[(along >= 0.) & (along <= length) & (abs(across) <= 1.6*resolution)])
+        # Allow one missing scan cell. Do not bridge a row of isolated feet.
+        runs = np.split(hits, np.flatnonzero(np.diff(hits) > 2.5*resolution)+1)
+        spans.append(max((float(np.ptp(run)) for run in runs if len(run) >= 3), default=0.))
+    return spans
+
+
+def check_box_evidence(box, points, corners, resolution, *, retry_centers=False):
+    """Require adjacent sides longer than leg-sized returns and repeated LiDAR evidence."""
+    spans = supported_edges(box.vertices, points, resolution)
+    threshold = LEG_MAX_WIDTH_M + resolution
+    adjacent = max(min(spans[i-1], span) for i, span in enumerate(spans))
+    records = [corners[i] for i in box.corner_indices]
+    scans = sum(c.get('lidar_observations', 0) for c in records)
+    hits = [(c['x'], c['y']) for c in records if c.get('lidar_observations', 0) >= 2]
+    separated = any(math.dist(a, b) > threshold for i, a in enumerate(hits) for b in hits[:i])
+    if retry_centers and separated and adjacent <= threshold:
+        # minAreaRect is padded by half a cell per side for collision checks.
+        # Retry on cell centres only with independent corners and four long
+        # continuous edges. Never shrink the footprint used for navigation.
+        v = box.vertices
+        edges = np.roll(v, -1, axis=0)-v
+        axes = edges/np.linalg.norm(edges, axis=1)[:, None]
+        inset = v + .5*resolution*(axes-np.roll(axes, 1, axis=0))
+        inner = supported_edges(inset, points, resolution)
+        for record in records:
+            record['center_edge_spans_m'] = [round(s, 3) for s in inner]
+        if min(inner) > threshold:
+            adjacent = min(inner)
+    reason = ('short_adjacent_edges' if adjacent <= threshold else
+              'single_lidar_hit' if scans < 2 else None)
+    box.multi_corner_support = reason is None and separated
+    for record in records:
+        record['edge_spans_m'] = [round(s, 3) for s in spans]
+        record['multi_corner_support'] = box.multi_corner_support
+        if reason:
+            record['inspection_filter'] = reason
+    return reason is None
+
+
+def find_boxes(grid, corners, wall_gap, *, leg_gap=WallSettings.leg_gap_m, observed_leg_wall=(),
+               perimeter=None, corroborate_small=False, box_evidence=False, retry_centers=False):
     """Group LiDAR corners by occupied component, excluding walls and their vicinity."""
     occupied = (np.asarray(grid.data).reshape(grid.height, grid.width) >= 65).astype(np.uint8)
     # Close small scan gaps before testing connectivity to the room boundary.
@@ -122,9 +189,29 @@ def find_boxes(grid, corners, wall_gap, *, leg_gap=WallSettings.leg_gap_m, obser
         center, size, angle = cv2.minAreaRect(samples)
         if min(size)*grid.resolution < .15 or max(size)*grid.resolution > 1.6:
             continue
+        # A single transient convex corner on a chair-foot-sized return can
+        # satisfy the rectangle fit. Look for another LiDAR scan or corner.
+        if (corroborate_small and min(size)*grid.resolution <= LEG_MAX_WIDTH_M+grid.resolution
+                and max(size)*grid.resolution <= LEG_MAX_WIDTH_M+2*grid.resolution
+                and sum(corners[i].get('lidar_observations', 0) for i in indices) < 2):
+            for i in indices:
+                corners[i]['inspection_filter'] = 'uncorroborated_small_return'
+            continue
         vertices = cv2.boxPoints((center, (size[0]+1., size[1]+1.), angle))
         box = Box(np.array([grid.cell_to_world(float(x), float(y)) for x, y in vertices]))
         box.corner_indices.update(indices)
+        if box_evidence:
+            # Only original occupied cells of this component count, never
+            # the synthetic cells filled by the morphology operation above.
+            raw = occupied[yy, xx].astype(bool)
+            points = np.column_stack(grid.cell_to_world(xx[raw], yy[raw]))
+            if not check_box_evidence(box, points, corners, grid.resolution, retry_centers=retry_centers):
+                continue
+            # Reuse the distance transform of long SLAM components. The
+            # virtual leg guides are not physical walls in this measurement.
+            col, row = grid.world_to_cell(*box.vertices.mean(axis=0))
+            if box.multi_corner_support and grid.inside(col, row) and walls.any():
+                box.mapped_wall_distance = float(clearance[row, col])
         boxes.append(box)
         for i in indices:
             corners[i]['inspection_filter'] = 'isolated_box'
@@ -162,6 +249,7 @@ class BoxVisit:
     phase: str = 'inspecting'
     departure_plan: list = field(default_factory=list)
     unplanned_faces: tuple = ()
+    suggested_views: tuple = ()
 
     def report(self, index):
         return dict(id=index, center=self.box.vertices.mean(axis=0).tolist(),
@@ -188,10 +276,24 @@ class BoxView:
     camera_xy: np.ndarray
     path_distance: float = math.inf
     section: int | None = None
+    look_sec: float | None = None
 
     @property
     def location(self):
         return (*self.camera_xy.round(3), round(self.yaw, 2), self.section)
+
+
+def projected_scan(pose, points, leg_boundary):
+    c, s = math.cos(pose[2]), math.sin(pose[2])
+    rotation = np.array([[c, s], [-s, c]])
+    live = (np.empty((0, 2)) if points is None else
+            np.asarray(points).reshape(-1, 2) @ rotation + pose[:2])
+    routes = live
+    if leg_boundary:
+        links = [np.linspace(edge.start, edge.end, 1+max(1, math.ceil(math.dist(edge.start, edge.end)/.025)))
+                 for edge in leg_boundary]
+        routes = np.vstack((live, np.vstack(links) @ rotation + pose[:2]))
+    return live, routes
 
 
 class BoxInspection:
@@ -208,6 +310,7 @@ class BoxInspection:
         self.plan = []
         self.missing_faces = ()
         self.plan_failure = None
+        self.suggested_views = ()
         self.used = set()
         self.approach_attempts = []
         self.live_points = np.empty((0, 2))
@@ -221,15 +324,7 @@ class BoxInspection:
         self.view_progress_time = None
 
     def update_scan(self, pose, points, leg_boundary=()):
-        c, s = math.cos(pose[2]), math.sin(pose[2])
-        rotation = np.array([[c, s], [-s, c]])
-        self.live_points = (np.empty((0, 2)) if points is None else
-                            np.asarray(points).reshape(-1, 2) @ rotation + pose[:2])
-        self.route_points = self.live_points
-        if leg_boundary:
-            links = [np.linspace(edge.start, edge.end, 1+max(1, math.ceil(math.dist(edge.start, edge.end)/.025)))
-                     for edge in leg_boundary]
-            self.route_points = np.vstack((self.live_points, np.vstack(links) @ rotation + pose[:2]))
+        self.live_points, self.route_points = projected_scan(pose, points, leg_boundary)
 
     def _in_frame(self, camera, yaw, points):
         for dx, dy in points-camera:
@@ -299,11 +394,17 @@ class BoxInspection:
                         view.section = section
                         yield view
 
-    def _visible(self, grid, camera, optical, side, section=None):
+    def _visible(self, grid, camera, optical, side, section=None, *, paper_half=None):
         vertices = self.box.vertices
         a, b = vertices[side], vertices[(side+1) % 4]
         mid, normal = self.box.face(side)
-        if section is not None:
+        if paper_half is not None:
+            width = math.dist(a, b)
+            if width < 2*paper_half:
+                return False
+            offset = (b-a)*(paper_half/width)
+            a, b = mid-offset, mid+offset
+        elif section is not None:
             edge = (b-a)/3
             a, b = a+section*edge, a+(section+1)*edge
         if (camera-mid) @ normal <= 0. or not self._in_frame(camera, optical, np.array([a,b])):
@@ -481,6 +582,10 @@ class BoxInspection:
                 and not np.any(np.linalg.norm(self.live_points-view.xy, axis=1) <= self.radius+.09))
 
     def view_visible(self, grid, view):
+        if view.look_sec is not None:
+            from .marker_view import PAPER_HALF_M
+            return self._visible(grid, view.camera_xy, view.yaw+self.mount[2], view.sides[0],
+                                 paper_half=PAPER_HALF_M)
         if view.section is not None:
             return self._visible(grid, view.camera_xy, view.yaw+self.mount[2], view.sides[0], view.section)
         return all(self._visible(grid, view.camera_xy, view.yaw+self.mount[2], side) for side in view.sides)
@@ -502,7 +607,7 @@ class BoxInspection:
         """Certify a reachable tour, then replan after actual observations."""
         self.plan_failure = None
         obstacles = BoxRouteGrid(grid, polygons, self.live_points, self.radius,
-                                 self.route_points[len(self.live_points):])
+                                 self.route_points[len(self.live_points):], departure_recovery=self.box.require_four_faces)
         # Even an axial A* step needs an extra half cell of clearance at both ends.
         safe = obstacles.gap > obstacles.required + grid.resolution/2
         start = obstacles.start_cell(pose[:2])
@@ -511,6 +616,21 @@ class BoxInspection:
             self.plan_failure = dict(reason='start_clearance', block=obstacles.first_block(pose,[pose]))
             return []
         travel = safe, _distances(safe, start[::-1], grid.resolution)
+        # The global plan is a suggestion. Recheck coverage, full footprint,
+        # and the paths to all remaining stops against current SLAM and LiDAR.
+        if self.suggested_views and self.interrupted_view is None and not self.box.stop_for_marker:
+            remaining = {i for i, face in enumerate(self.box.faces) if face in ('pending', 'partial')}
+            proposed = [v for v in self.suggested_views if remaining.intersection(v.sides)
+                        and v.location not in self.used]
+            if (proposed and remaining.issubset({i for v in proposed for i in v.sides})
+                    and all(self._pose_clear(grid, v) and self.view_visible(grid, v) for v in proposed)):
+                routes = obstacles.plan(pose, [(*v.xy, v.yaw) for v in proposed])
+                if routes:
+                    self.plan, self.view = proposed, proposed[0]
+                    self.missing_faces = ()
+                    self.view.path_distance = sum(math.dist(a[:2], b[:2])
+                                                  for a, b in zip(routes[0].poses, routes[0].poses[1:]))
+                    return routes
         excluded = set()
         while self.choose_entry_view(grid, pose[:2], travel=travel, excluded=excluded):
             start = pose
@@ -571,6 +691,8 @@ class BoxInspection:
 
     def dispatch_view(self):
         view = self.view
+        if view.look_sec is not None:
+            self.box.look_attempted = True
         if view.corner is not None:
             self.box.selected_corners.append(view.corner)
         self.phase = 'approaching'
@@ -587,7 +709,8 @@ class BoxInspection:
                 self.interrupt()
 
     def interrupt(self, *, retry_goal=False):
-        if retry_goal and self.phase == 'approaching':
+        if (retry_goal and self.phase == 'approaching' and self.view is not None
+                and self.view.look_sec is None):
             self.interrupted_view = self.view
         self.arrived = self.started_view = self.no_view_since = None
         self.best_view_error, self.view_progress_time = math.inf, None
@@ -607,6 +730,8 @@ class BoxInspection:
     def record_frame(self, grid, xy, optical_yaw, stamp):
         if self.arrived is None or stamp < self.arrived or self.box.stop_for_marker:
             return
+        if self.view.look_sec is not None:
+            return  # A supplementary glance never completes a required face.
         for side in self.view.sides:
             if self.box.faces[side] == 'viewed':
                 continue
@@ -621,6 +746,7 @@ class BoxInspection:
                     self.box.viewed_sections[side] |= 7 if section is None else (1 << section)
                     if self.box.viewed_sections[side] == 7:
                         self.box.faces[side] = 'viewed'
+                    self.box.observed_from.append(tuple(xy))
 
     def observe(self, grid, pose, obs, stopped, now, stamp):
         if self.box.stop_for_marker:
@@ -647,7 +773,12 @@ class BoxInspection:
             self.frames.clear()
         elif self.arrived is None:
             self.arrived = stamp
-        if (all(self.box.faces[s] == 'viewed' for s in view.sides)
+        if view.look_sec is not None:
+            if ((self.arrived is not None and stamp-self.arrived >= .65)
+                    or now-self.started_view >= view.look_sec or now-self.view_progress_time >= 3.):
+                self.interrupt()
+                return 0.
+        elif (all(self.box.faces[s] == 'viewed' for s in view.sides)
                 or (view.section is not None and self.box.viewed_sections[view.sides[0]] & (1 << view.section))
                 or now-self.view_progress_time >= 6. or now-self.started_view >= 18.):
             self.used.add(view.location)

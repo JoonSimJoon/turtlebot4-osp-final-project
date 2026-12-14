@@ -12,6 +12,7 @@ TurtleBot4 OSP 프로젝트 (Ubuntu 24.04 / ROS 2 Jazzy)
   ./start.sh explore --surface-view    카메라로 볼 수 있는 면을 고려해 탐사 목표 선택
   ./start.sh explore --right-wall     우수법 주행 + 별도 ArUco 영상 창 + 직각 코너 기록
   ./start.sh explore --right-wall-1m  긴 벽에서 약 95 cm 직진 + 돌출부 끝 C 확인
+  ./start.sh explore --wall-faces     실물 우수법 + 상자 네 면 조사 + 긴 벽 보충 관측
   ./start.sh simulate [092909|실행폴더]  기본 제공 지도로 새 SLAM → 우수법 → 상자 4면 조사
   ./start.sh simulate --edit ~/tb4-layout.yaml  지도 위에서 장애물 이동·회전
   ./start.sh simulate --layout 배치.yaml --preview 배치.png

@@ -146,6 +146,16 @@ def test_adjacent_blocked_corners_still_start_and_inspect_every_face(source):
     assert i == 1  # A shifted pose safely restores the two-stop tour.
 
 
+def test_interrupted_without_a_view_returns_to_planning():
+    grid, box, run = inspection()
+    run.phase = 'approaching'
+    run.interrupt(retry_goal=True)
+    run.navigation_result(False)
+    assert run.phase == 'entry' and run.interrupted_view is None
+    assert run.entry_goal(grid, grid.cell_to_world(25, 40), 1.)
+    assert box.faces == ['pending']*4
+
+
 @pytest.mark.parametrize('blocked', [False, True])
 def test_sensor_recovery_rechecks_interrupted_view(blocked):
     grid, box, run = inspection()
@@ -328,8 +338,11 @@ def test_confirmed_marker_across_unreachable_area_stays_pending():
 
 def test_close_to_opposite_box_face_still_approaches_marker():
     grid, box, run = inspection()
-    marker, normal = box.face(0)
-    mid, _ = box.face(2)
+    # OpenCV versions choose different first vertices. Use the same physical
+    # face so the opposite start stays in the open aisle, clear of the wall.
+    index = min(range(4), key=lambda i: grid.world_to_cell(*box.face(i)[0])[1])
+    marker, normal = box.face(index)
+    mid, _ = box.face((index+2) % 4)
     start = mid-1.85*normal
     assert box.surface_distance(start) < 2. < math.dist(start, marker)
     match_box_markers([box], {71: marker})
@@ -531,3 +544,40 @@ def test_simulated_marked_box_still_requires_all_four_faces(first_detection_view
     assert box.faces == ['viewed']*4
     assert visit.report(1)['inspection_result'] == 'four_faces_viewed'
     assert visit.report(1)['marker_ids'] == [42]
+
+
+def test_box_departure_recovers_tracking_margin_only_on_outward_motion():
+    from tb4_mission.box_route import BoxRouteGrid
+    cells = np.zeros((60, 100), dtype=np.int8)
+    cells[:, 15] = 100
+    grid = GridMap(100, 60, .05, 0., 0., 0., cells.ravel())
+    router = BoxRouteGrid(grid, [], [], .22, departure_recovery=True)
+    start = (1.108, 1.025, 0.)
+    route, = router.plan(start, [(2., 1.025, 0.)])
+    assert router.first_block(start, route.poses) is None
+    assert router.first_block(start, [start, (1.10, 1.025, 0.), *route.poses])
+    assert not router.plan((1.06, 1.025, 0.), [(2., 1.025, 0.)])
+
+
+def test_chair_sized_box_needs_corroboration_from_another_lidar_observation():
+    grid, _ = course()
+    grid.data.reshape(grid.height, grid.width)[60:67, 90:96] = 100
+    corner = dict(zip(('x', 'y'), grid.cell_to_world(90, 60)),
+                  box_candidate=True, lidar_observations=1)
+    assert not find_boxes(grid, [corner], .55, corroborate_small=True)
+    assert corner['inspection_filter'] == 'uncorroborated_small_return'
+    corner['lidar_observations'] = 2
+    assert len(find_boxes(grid, [corner], .55, corroborate_small=True)) == 1
+
+
+def test_zero_length_dispatch_connector_cannot_mask_a_safe_departure():
+    from tb4_mission.box_route import BoxRouteGrid
+    cells = np.zeros((60, 100), dtype=np.int8)
+    cells[:, 15] = 100
+    grid = GridMap(100, 60, .05, 0., 0., 0., cells.ravel())
+    start = (1.122, 1.025, 0.)  # 34.7 cm from the wall cell centre
+    router = BoxRouteGrid(grid, [], [], .22, departure_recovery=True)
+    route, = router.plan(start, [(2., 1.025, 0.)])
+    assert router.first_block(start, route.poses) is None
+    assert router.first_block(start, [start, (1.11, 1.025, 0.), *route.poses])
+    assert BoxRouteGrid(grid, [], [], .22).first_block(start, route.poses)

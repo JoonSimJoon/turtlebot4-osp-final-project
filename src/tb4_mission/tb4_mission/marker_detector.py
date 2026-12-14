@@ -70,6 +70,8 @@ class PendingFrame:
 class MarkerDetector(Node):
     def __init__(self):
         super().__init__("marker_detector")
+        self.declare_parameter('simulation_clock', False)
+        self.simulation_clock = self.get_parameter('simulation_clock').value
         defaults = {
             "output_dir": "results/latest", "resume_boxes": "", "map_frame": "map", "odom_frame": "odom",
             "base_frame": "base_link", "scan_topic": "scan",
@@ -176,8 +178,13 @@ class MarkerDetector(Node):
         self.publish_targets(list(self.archived_targets.values()))
         self.get_logger().info("ArUco ORIGINAL + LiDAR surface localization ready; waiting for camera, scan and TF")
 
+    def _now(self):
+        if self.simulation_clock:
+            return self.get_clock().now().nanoseconds*1e-9
+        return time.monotonic()
+
     def on_image(self, message):
-        self.camera_arrivals.append(time.monotonic())
+        self.camera_arrivals.append(self._now())
         self.images.append(message)
         self.camera_header_pub.publish(message.header)
 
@@ -216,7 +223,7 @@ class MarkerDetector(Node):
             self.publish()
 
     def warn(self, reason, key=None):
-        now = time.monotonic()
+        now = self._now()
         key = reason if key is None else key
         if now - self.last_warning.get(key, -math.inf) > 10.0:
             self.get_logger().warning(reason)
@@ -323,7 +330,7 @@ class MarkerDetector(Node):
             if self.tracking_active and not self.p['verify_on_arrival']:
                 self.count_image_frames(ids, image.header)
             decoded = quality['decoded']
-            quality_now = time.monotonic()
+            quality_now = self._now()
             self.detection_times.append(quality_now)
             if decoded or quality_now-self.last_quality_log >= 1.0:
                 self.quality_writer.writerow([stamp, image.header.frame_id, image.width, image.height,
@@ -333,11 +340,11 @@ class MarkerDetector(Node):
             for record in decoded:
                 if record['rejection']:
                     self.event_writer.writerow([stamp, record['id'], 'id_rejected_'+record['rejection'], '', '', ''])
-            if ids != self.last_detected_ids or (ids and time.monotonic()-self.last_detection_log >= 5.0):
+            if ids != self.last_detected_ids or (ids and self._now()-self.last_detection_log >= 5.0):
                 self.get_logger().info(f'Camera ArUco IDs: {list(ids)}; image {image.width}x{image.height}; '
                                        'ID detection alone is not a confirmed map position')
                 self.last_detected_ids = ids
-                self.last_detection_log = time.monotonic()
+                self.last_detection_log = self._now()
             self.detected_ids_pub.publish(String(data=json.dumps({
                 "frame_id": image.header.frame_id, "stamp": stamp,
                 "ids": sorted({marker_id for marker_id, _ in detections}),
@@ -428,7 +435,7 @@ class MarkerDetector(Node):
             age = self.get_clock().now().nanoseconds*1e-9-min(stamp, _stamp(scan.header.stamp))
             if age > self.p['sensor_max_age_sec']:
                 return
-            self.last_ready = time.monotonic()-max(0., age)
+            self.last_ready = self._now()-max(0., age)
             self.last_image_stamp = stamp
             if not self.tracking_active:
                 return
@@ -524,7 +531,7 @@ class MarkerDetector(Node):
             self.warn('Unable to save frontal verification image: ' + str(exc))
 
     def publish_preview(self, gray, detections, header):
-        now = time.monotonic()
+        now = self._now()
         stamp = _stamp(header.stamp)
         if (not self.image_pub.get_subscription_count() or
                 stamp <= self.last_preview_stamp):
@@ -640,7 +647,7 @@ class MarkerDetector(Node):
             self.warn("Unable to acknowledge target finalization: " + str(exc))
 
     def publish(self, *, observed_ids=(), stamp=None):
-        self.ready_pub.publish(Bool(data=time.monotonic()-self.last_ready <= self.p["sensor_max_age_sec"]))
+        self.ready_pub.publish(Bool(data=self._now()-self.last_ready <= self.p["sensor_max_age_sec"]))
         if self.frozen_targets is not None:
             self.publish_targets(self.frozen_targets)
             return

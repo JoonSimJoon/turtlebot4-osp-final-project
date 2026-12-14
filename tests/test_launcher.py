@@ -244,3 +244,12 @@ def test_path_replanning_interval_forwarded_to_launch(monkeypatch):
     monkeypatch.setenv('PATH_REPLAN_INTERVAL_SEC', '1.0')
     args = session.arguments(['run', 'explore'])
     assert 'path_replan_interval_sec:=1.0' in session.launch_command(args, Path('/tmp/run'))
+
+
+def test_wall_faces_only_for_a_fresh_robot_lap(tmp_path):
+    ordinary = session.launch_command(session.arguments(['run', 'explore', '--right-wall-1m']), tmp_path)
+    assert 'wall_faces:=true' not in ordinary
+    for options in (['slam'], ['explore', '--map-only'], ['explore', '--right-wall'],
+                    ['explore', '--target-count', '1'], ['explore', '--resume-boxes', str(tmp_path)]):
+        with pytest.raises(SystemExit):
+            session.arguments(['run', *options, '--wall-faces'])
