@@ -5,13 +5,37 @@ Ubuntu 24.04와 ROS 2 Jazzy를 기준으로 한다. 로봇 LAN, SSH, 카메라, 
 ## 설치와 실행
 
 ```bash
-git clone https://github.com/JoonSimJoon/turtlebot4-osp-final-project.git
+git clone --branch sim/home-092909-handoff https://github.com/JoonSimJoon/turtlebot4-osp-final-project.git
 cd turtlebot4-osp-final-project
 ./start.sh setup
 ./start.sh simulate
 ```
 
 기본값은 저장소의 092909 환경과 RViz이다. 화면 없이 전체 미션을 돌리려면 `./start.sh simulate --no-rviz`를 사용한다. `--duration 60`은 시작 준비를 포함해 60초 뒤 종료를 요청하는 짧은 점검용이다. 시뮬레이터를 실행한 터미널에서 Ctrl+C로 중단할 수 있다. 코드 변경 후에는 `./start.sh build`를 실행한다.
+
+이미 저장소를 받은 컴퓨터에서는 프로젝트 폴더에서 다음 순서로 업데이트한다. 처음 설치하는 컴퓨터는 위의 `setup`을 사용한다.
+
+```bash
+git fetch origin
+git switch sim/home-092909-handoff
+git pull --ff-only
+./start.sh build
+```
+
+## 의자 다리 구간을 같은 배치에서 시험하기
+
+2026-12-14 실물 주행의 점유 지도, 카메라 보정값, 출발부터 우수법 한 바퀴까지의 지도 좌표계 자세 470개를 함께 넣었다. 시뮬레이터는 첫 자세에서 가상 라이다를 켜고 빈 SLAM 지도에서 출발한다. 실물 경로는 실행 후 비교 그림에 표시한다.
+
+```bash
+./start.sh simulate simulation/recorded/20261214-222018-970574
+./start.sh analyze --sim-latest
+```
+
+실물에서는 우수법을 따라 40.89m를 이동했다. 의자 다리 구간에서 오른쪽 벽을 다시 찾는 상태로 2분여 동안 60번 전환됐다. 경로 비교 때는 같은 구간에서 전진 속도가 얼마나 자주 0으로 떨어지는지 확인한다. 이 배치는 저장된 점유 격자로 라이다를 합성하므로 가는 다리의 순간적인 반사와 가림을 재현하는 데 한계가 있다. [실물 정지 위치와 속도](../simulation/recorded/20261214-222018-970574/chair-wall-stops.png)
+
+실물에서 확정한 마커는 1, 723, 817번이다. 이 배치에는 인쇄물의 실제 크기와 부착 방향이 없어 합성 카메라 영상은 비어 있다. 마커 검출과 상자 네 면 관측을 평가할 때는 시험용 마커를 배치한 기본 092909 환경을 사용한다. [실물 경로·예상 화각·확정 마커](../simulation/recorded/20261214-222018-970574/camera-route-analysis.png)
+
+우수법은 원래 벽 앞에서 분리된 장애물을 감지하면 관측된 통로로 우회한 뒤 벽에 복귀한다. 독립 장애물을 오른쪽에 두고 한 바퀴 돈 경우에는 경로가 감싼 면적과 회전 방향으로 이를 판별하고 외곽 벽을 다시 찾는다. 우회가 시작된 위치는 실행별 `summary.json`의 `right_wall.bypass_observations`에서 확인한다.
 
 ## 장애물 배치 바꾸기
 

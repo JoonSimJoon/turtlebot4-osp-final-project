@@ -10,12 +10,14 @@ Ubuntu 24.04 / ROS 2 Jazzy 노트북에서 실행하는 **SLAM + Nav2 + 자율 �
 
 Ubuntu 24.04에서 저장소를 내려받고 최초 1회 `./start.sh setup`, 이후 `./start.sh simulate`를 실행합니다. 092909 지도와 출발 자세, 편집 가능한 장애물·ArUco 배치가 들어 있습니다. `./start.sh simulate --edit ~/tb4-layout.yaml`로 지도 위에서 장애물을 옮길 수 있습니다. 실행 후 `./start.sh analyze --sim-latest`로 지도 정확도, 카메라의 고정 벽 관측, 상자 위치와 4면 확인 결과를 비교합니다. [집 시뮬레이션 가이드와 Codex 프롬프트](docs/HOME_SIMULATION.md)
 
+이 버전은 `sim/home-092909-handoff` 브랜치에 있습니다. 의자 다리 구간을 다시 주행하려면 `./start.sh simulate simulation/recorded/20261214-222018-970574`, 여러 상자 배치를 연속으로 시험하려면 `./start.sh simulate-batch`를 실행합니다.
+
 ## 처음 한 번 준비
 
 1. Ubuntu 24.04 노트북에서 공개 저장소를 내려받습니다.
 
 ```bash
-git clone https://github.com/JoonSimJoon/turtlebot4-osp-final-project.git
+git clone --branch sim/home-092909-handoff https://github.com/JoonSimJoon/turtlebot4-osp-final-project.git
 cd turtlebot4-osp-final-project
 ```
 
