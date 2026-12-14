@@ -298,6 +298,16 @@ def test_saved_world_starts_fresh_slam_and_routes_final_velocity(
         with pytest.raises(ValueError, match='path_only'):
             mission_launch.launch_setup(context)
         return
+    context.launch_configurations['wall_faces'] = 'true'
+    if marker_mode != 'slam-tour':
+        with pytest.raises(ValueError, match='wall_faces'):
+            mission_launch.launch_setup(context)
+    else:
+        mission_launch.launch_setup(context)
+        context.launch_configurations['compact_survey'] = 'true'
+        with pytest.raises(ValueError, match='wall_faces'):
+            mission_launch.launch_setup(context)
+    context.launch_configurations['wall_faces'] = 'false'
     context.launch_configurations['compact_survey'] = 'true'
     if marker_mode != 'slam-tour':
         with pytest.raises(ValueError, match='compact_survey'):

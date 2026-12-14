@@ -43,7 +43,7 @@ from .map_io import save_map, save_wall_coverage_map, write_json
 from .launch_config import NAV_GOAL_XY_TOLERANCE
 from .marker_geometry import rotate_vector, scale_camera_intrinsics, transform_point
 from .straight_wall import StraightWallFollower
-from .right_wall import follows_survey_axis
+from .right_wall import follows_survey_axis, side_sweep
 from .right_wall import (CornerCameraView, LegGuideMemory, RecessInspection, RightWallFollower,
                          WallLine, WallSettings, observe_walls)
 from .wall_perimeter import PerimeterBand
@@ -69,7 +69,7 @@ class Explorer(Node):
             'right_wall': False, 'straight_wall': False, 'resume_boxes': '', 'restart_boxes': False,
             'box_evidence': False, 'box_wall_fallback': False,
             'slam_tour': False, 'route_look': False, 'marker_cost': False, 'marker_keep_near': False, 'diagonal_tour': False,
-            'simulation_clock': False, 'survey_wall_on_lap': False, 'compact_survey': False, 'path_only': False, 'survey_min_deg': 45,
+            'simulation_clock': False, 'survey_wall_on_lap': False, 'compact_survey': False, 'wall_faces': False, 'path_only': False, 'survey_min_deg': 45,
             'inspect_boxes_beside_wall': False, 'box_require_four_faces': False, 'box_wall_clearance_m': .55, 'box_wall_range_m': 8.,
             **{f'wall_{name}': value for name, value in wall_defaults.items()},
             'mapping_linear_speed': 0.20, 'mapping_angular_speed': 0.60,
@@ -283,6 +283,7 @@ class Explorer(Node):
         self.wall_camera_view = None
         self.side_camera_view = None
         self.next_side_view_distance = 0.
+        self.side_view_spacing = 1.7
         self.wall_view_checked_at = -math.inf
         self.wall_view_spent = 0.
         self.wall_camera_seconds = 0.
@@ -1582,17 +1583,24 @@ class Explorer(Node):
             if self.p.get('path_only') and (self.wall_start_odom is None or
                                             not follows_survey_axis(yaw, self.wall_start_odom[2])):
                 return False
-            # Reserve most of the lap for motion. The budget accrues during the
-            # run, so a long initial straight cannot consume all later views.
             compact = self.p.get('compact_survey', False)
             budget = .13 if compact else .25
-            if (self.wall_camera_seconds > budget*(now-self.started)
-                    or self.wall_follower.state != 'following' or self.wall_travel < self.next_side_view_distance
-                    or not observation.rotation_clear or observation.front_distance < 1.2):
+            if self.wall_travel < self.next_side_view_distance:
                 return False
-            self.next_side_view_distance = self.wall_travel+.25
-            angle = self.visual_coverage.side_view_angle(
-                self.grid, pose, minimum_deg=self.p.get('survey_min_deg', 45))
+            if self.p.get('wall_faces'):
+                sweep = side_sweep(observation, self.wall_follower.state)
+                if sweep is None:
+                    return False
+                angle, self.side_view_spacing = sweep
+                self.next_side_view_distance = self.wall_travel+.10
+            else:
+                if (self.wall_camera_seconds > budget*(now-self.started)
+                        or self.wall_follower.state != 'following'
+                        or not observation.rotation_clear or observation.front_distance < 1.2):
+                    return False
+                self.next_side_view_distance = self.wall_travel+.25
+                angle = self.visual_coverage.side_view_angle(
+                    self.grid, pose, minimum_deg=self.p.get('survey_min_deg', 45))
             if angle is None or not surface_path_clear(self.grid, [pose], self.p['robot_radius']):
                 return False
             view = CornerCameraView(yaw, angle, self.p['mapping_angular_speed'], now,
@@ -1609,7 +1617,7 @@ class Explorer(Node):
         self.reason = 'right_wall_camera_'+view.phase
         if view.phase in ('complete', 'blocked'):
             self.side_camera_view = None
-            self.next_side_view_distance = self.wall_travel+1.7
+            self.next_side_view_distance = self.wall_travel+self.side_view_spacing
             self.wall_camera_seconds += now-view.started
             if view.phase == 'blocked':
                 self.wall_follower.start_route_search('survey_return_obstructed')

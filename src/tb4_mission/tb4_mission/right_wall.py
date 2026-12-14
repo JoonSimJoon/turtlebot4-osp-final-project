@@ -99,6 +99,30 @@ def follows_survey_axis(heading, start_heading):
     return abs(math.cos(heading-start_heading)) >= math.cos(math.radians(25.))
 
 
+def side_sweep(observation, state):
+    """Choose rightward sweep and spacing from the current base-frame scan.
+
+    A close foreground post can hide a whole marker from one station. Use
+    overlapping views on both sides of it and include the receding wall.
+    """
+    if (state not in ('following', 'passing_straight') or not observation.rotation_clear
+            or observation.virtual_blocked or observation.front_distance < .65):
+        return None
+    points = observation.passing_points
+    if points is None or not len(points):
+        return None
+    x, y = points.T
+    side = -y[(abs(x) < .65) & (y < -.15) & (y > -2.)]
+    if len(side) < 3:
+        return None
+    gap = float(np.median(side))
+    clutter = state == 'passing_straight' or np.min(side) < gap-.20
+    # The camera sits 8 cm forward of the pivot. Shorten station spacing
+    # when close to a wall, where adjacent paper-sized targets span more pixels.
+    spacing = float(np.clip(1.25*(gap-.08), .70, 1.15))
+    return (math.radians(125 if clutter else 115), min(.75, spacing) if clutter else spacing)
+
+
 @dataclass
 class CornerCameraView:
     """Look right from a standstill and restore the odometry heading."""

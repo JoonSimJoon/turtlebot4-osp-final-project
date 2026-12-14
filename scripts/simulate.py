@@ -79,6 +79,7 @@ def main():
     parser.add_argument('--box-evidence', action='store_true', help='SLAM 두 변의 점유 길이와 라이다 모서리 반복 관측 검증')
     parser.add_argument('--box-wall-fallback', action='store_true', help='벽 주행 표본이 빠진 다중 모서리 후보의 SLAM 벽 거리 사용')
     parser.add_argument('--box-planner', choices=('greedy', 'diagonal', 'marker', 'marker-paired', 'marker-look', 'slam-tour'), help='경로 전용 상자 방문 순서')
+    parser.add_argument('--wall-faces', action='store_true', help='양쪽 벽과 상자 네 면 관측 우선 (경로 전용 SLAM 투어)')
     parser.add_argument('--compact-survey', action='store_true', help='SLAM 투어에서 벽 관측 회전 시간을 절약하는 실험')
     parser.add_argument('--survey-min-deg', type=int, choices=(45, 65, 85, 105),
                         help=f'경로 전용 실험의 최소 측면 회전각 (기본 {DEFAULT_PATH_SWEEP_DEG}도)')
@@ -98,6 +99,8 @@ def main():
     bundled = args.world in ('092909', None) and not args.latest
     if args.fast and bundled:
         args.path_only = True
+    if args.wall_faces and (args.box_planner != 'slam-tour' or args.compact_survey):
+        parser.error('--wall-faces requires --box-planner slam-tour without --compact-survey')
     if args.compact_survey and args.box_planner != 'slam-tour':
         parser.error('--compact-survey requires --box-planner slam-tour')
     if args.box_evidence and not args.path_only:
@@ -196,6 +199,8 @@ def main():
         profile['marker_cost'] = str(args.box_planner in ('marker', 'marker-paired', 'marker-look', 'slam-tour')).lower()
         if args.box_planner == 'slam-tour':
             profile['slam_tour'] = 'true'
+            if args.wall_faces:
+                profile['wall_faces'] = 'true'
             if args.compact_survey:
                 profile['compact_survey'] = 'true'
         if args.box_planner == 'marker-look':
@@ -211,6 +216,7 @@ def main():
             or (args.box_planner in ('marker', 'marker-paired', 'marker-look', 'slam-tour') and 'marker_keep_near' not in launch_source)
             or (args.box_planner == 'marker-look' and 'route_look' not in launch_source)
             or (args.box_planner == 'slam-tour' and 'slam_tour' not in launch_source)
+            or (args.wall_faces and 'wall_faces' not in launch_source)
             or (args.compact_survey and 'compact_survey' not in launch_source)
             or (args.box_evidence and 'box_evidence' not in launch_source)
             or (args.box_wall_fallback and 'box_wall_fallback' not in launch_source)

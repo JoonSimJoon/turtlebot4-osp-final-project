@@ -21,7 +21,10 @@ def positions():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--compact-survey', action='store_true')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--wall-faces', action='store_true')
+    modes.add_argument('--compact-survey', action='store_true')
+    parser.add_argument('--duration', type=int)
     parser.add_argument('destination',type=Path)
     parser.add_argument('names',nargs='*')
     args=parser.parse_args()
@@ -31,4 +34,5 @@ if __name__ == '__main__':
         check(COORDS,start=pose)
         print(name,label,pose,flush=True)
         run(args.destination/name/LAYOUT,COORDS,'slam-tour',True,True,start=pose,
-            compact_survey=args.compact_survey)
+            compact_survey=args.compact_survey,wall_faces=args.wall_faces,
+            duration=args.duration if args.duration is not None else (1200 if args.wall_faces else 680))
