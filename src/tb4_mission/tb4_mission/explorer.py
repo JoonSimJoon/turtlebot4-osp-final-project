@@ -49,6 +49,7 @@ from .right_wall import (CornerCameraView, LegGuideMemory, RecessInspection, Rig
 from .wall_perimeter import PerimeterBand
 from .perimeter_entry import PerimeterEntry, supported_side, prefer_later_handoff
 from .surface_navigation import SurfaceNavigation, surface_path_clear
+from .wall_revisit import next_view as next_wall_view
 from .visual_coverage import VisualCoverage, return_arc_poses, straight_poses
 from .mission_logic import (GoalBlacklist, GoalFailureCounts, confirmed_target_ids,
                             exploration_exhaustion_reason, terminal_reason, exploration_utility)
@@ -265,6 +266,11 @@ class Explorer(Node):
         self.wall_start = None
         self.wall_start_odom = None
         self.wall_start_travel = 0.
+        self.wall_history = []
+        self.wall_attempts = []
+        self.revisit_goal = None
+        self.revisit_arrival = None
+        self.revisit_stage = 0
         self.wall_odom = None
         self.wall_odom_received = -math.inf
         self.wall_last_position = None
@@ -852,6 +858,12 @@ class Explorer(Node):
         if not ready:
             self._begin_sensor_recovery(now, detail)
             return
+        if self.p.get('wall_faces'):
+            try:
+                self.wall_history.append(self._robot_pose())
+            except (TransformException, ValueError):
+                self._begin_sensor_recovery(now, 'wall_view_pose_unavailable')
+                return
         if self.probe_phase is not None:
             self._probe_tick(now)
             return
@@ -2118,6 +2130,57 @@ class Explorer(Node):
         self.box_queue = ordered + [v for v in self.box_queue if not v.suggested_views]
         return True
 
+    def _revisit_tick(self, now):
+        """Called only after box inspection and after any Nav2 action has released the base."""
+        pose = self.wall_history[-1]
+        goal = self.revisit_goal
+        if goal is None:
+            self._stop_wall_motion()
+            if len(self.wall_attempts) >= 10 or not self.nav.server_is_ready():
+                self.get_logger().info('Wall revisit: no further dispatch.')
+                return False
+            camera = self.visual_coverage
+            goal, stats = next_wall_view(self.grid, pose, self.wall_history, camera.camera_mount,
+                                         camera.camera_angles, self.p['robot_radius'], self.wall_attempts)
+            stats.update(elapsed=round(now-self.started, 2), goal=[goal.x, goal.y, goal.yaw] if goal else None)
+            self.get_logger().info('Wall revisit: '+json.dumps(stats))
+            if goal is None:
+                return False
+            self.wall_attempts.append((goal.x, goal.y))
+            self.revisit_goal = goal
+            self.revisit_stage = 0
+            self.revisit_arrival = None
+            if math.dist(pose[:2], (goal.x, goal.y)) > .15:
+                self._send_navigation(goal)
+            return True
+        if self.revisit_arrival is None:
+            self.revisit_arrival = now
+            self._stop_wall_motion()
+            return True
+        # A failed navigation never credits a target. Replan against actual TF poses.
+        reached = math.dist(pose[:2], (goal.x, goal.y)) <= .32
+        observation = self._wall_observation(record_corners=False) if reached else None
+        if (not reached or now-self.revisit_arrival > 20. or observation is None or
+                not observation.rotation_clear or not surface_path_clear(self.grid, [pose], self.p['robot_radius'])):
+            self.get_logger().info('Wall revisit: skipped unsafe or unreached view.')
+            self._stop_wall_motion()
+            self.revisit_goal = None
+            self.box_handoff_at = now
+            return True
+        self.reason = 'wall_revisit_sweep'
+        offsets = (-.72, .72)
+        error = math.remainder(goal.yaw+offsets[self.revisit_stage]-pose[2], math.tau)
+        if abs(error) > .06:
+            self._publish_wall_velocity(0., max(-.42, min(.42, 1.8*error)))
+        else:
+            self._stop_wall_motion()
+            self.revisit_stage += 1
+            if self.revisit_stage == len(offsets):
+                self.get_logger().info('Wall revisit: sweep complete.')
+                self.revisit_goal = None
+                self.box_handoff_at = now
+        return True
+
     def _box_tick(self, now):
         if self.box_handoff_at is not None:
             self._stop_wall_motion()
@@ -2129,6 +2192,8 @@ class Explorer(Node):
         if self.box_inspection is None and not self.box_queue:
             if not self.deferred_boxes or not self.retry_wall_mission:
                 incomplete = self.deferred_boxes or any(v.phase == 'incomplete' for v in self.box_visits)
+                if not incomplete and self.p.get('wall_faces') and self._revisit_tick(now):
+                    return
                 self._finish('post_lap_boxes_incomplete' if incomplete else 'right_wall_loop_complete')
                 return
             self._stop_wall_motion()
