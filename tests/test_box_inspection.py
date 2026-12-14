@@ -146,6 +146,16 @@ def test_adjacent_blocked_corners_still_start_and_inspect_every_face(source):
     assert i == 1  # A shifted pose safely restores the two-stop tour.
 
 
+def test_interrupted_without_a_view_returns_to_planning():
+    grid, box, run = inspection()
+    run.phase = 'approaching'
+    run.interrupt(retry_goal=True)
+    run.navigation_result(False)
+    assert run.phase == 'entry' and run.interrupted_view is None
+    assert run.entry_goal(grid, grid.cell_to_world(25, 40), 1.)
+    assert box.faces == ['pending']*4
+
+
 @pytest.mark.parametrize('blocked', [False, True])
 def test_sensor_recovery_rechecks_interrupted_view(blocked):
     grid, box, run = inspection()

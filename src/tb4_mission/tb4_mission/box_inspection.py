@@ -709,7 +709,8 @@ class BoxInspection:
                 self.interrupt()
 
     def interrupt(self, *, retry_goal=False):
-        if retry_goal and self.phase == 'approaching' and self.view.look_sec is None:
+        if (retry_goal and self.phase == 'approaching' and self.view is not None
+                and self.view.look_sec is None):
             self.interrupted_view = self.view
         self.arrived = self.started_view = self.no_view_since = None
         self.best_view_error, self.view_progress_time = math.inf, None
