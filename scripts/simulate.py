@@ -56,10 +56,14 @@ def main():
     parser.add_argument('--start', nargs=3, type=float, metavar=('X','Y','YAW'), help='원본 지도 좌표 기준 출발 자세')
     parser.add_argument('--no-rviz', action='store_true', help='그래픽 창 없이 실행')
     parser.add_argument('--duration', type=float, help='지정한 초 뒤에 실험 종료 (시작 준비 시간 포함)')
+    parser.add_argument('--stop-at-monotonic', type=float, help=argparse.SUPPRESS)
+    parser.add_argument('--defer-render', action='store_true', help='종료 후 지도·경로 그림은 analyze에서 생성')
     parser.add_argument('--output-root', type=Path, default=Path.home()/'tb4-sim-runs')
     args = parser.parse_args()
     if args.duration is not None and not (math.isfinite(args.duration) and args.duration > 0):
         parser.error('--duration must be positive and finite')
+    if args.stop_at_monotonic is not None and (args.duration is not None or not math.isfinite(args.stop_at_monotonic)):
+        parser.error('Specify one finite time limit')
     bundled = args.world in ('092909', None) and not args.latest
     if (args.latest and args.world) or (not bundled and (args.layout or args.preview or args.edit)):
         parser.error('--layout/--preview/--edit use the bundled 092909 world; --latest takes no world argument')
@@ -140,7 +144,8 @@ def main():
                       camera='rectified synthetic ArUco image' if bundled else 'blank calibrated image', parameters=profile)
     (out/'simulation.json').write_text(json.dumps(simulation, indent=2)+'\n')
     started = time.monotonic()
-    stop_args = ['--stop-at', str(started+args.duration)] if args.duration else []
+    deadline = started + args.duration if args.duration else args.stop_at_monotonic
+    stop_args = ['--stop-at', str(deadline)] if deadline is not None else []
     simulator = ExecuteProcess(cmd=[sys.executable, str(Path(__file__).with_name('sim_world.py')), *stop_args, '--',
                                     str(world), str(out), *map(str,start)], output='screen')
     mission = IncludeLaunchDescription(PythonLaunchDescriptionSource(str(installed)), launch_arguments=profile.items())
@@ -152,7 +157,7 @@ def main():
             return []
         if (out/'summary.json').is_file():
             return stop('Simulation mission finished')
-        if args.duration and time.monotonic()-started >= args.duration+15:
+        if deadline is not None and time.monotonic() >= deadline+15:
             failure.append('Mission failed to export after the simulation time limit')
             return stop(failure[-1])
         return [TimerAction(period=.5, actions=[OpaqueFunction(function=check)])]
@@ -177,7 +182,7 @@ def main():
     if summary_path.is_file():
         summary = json.loads(summary_path.read_text())
         print(f"결과 {summary['state']} ({summary['reason']}) · {out}", flush=True)
-        if (out/'map.yaml').is_file():
+        if not args.defer_render and (out/'map.yaml').is_file():
             from analyze_run import render_simulation
             print(render_simulation(out))
         if summary['state'] == 'error':

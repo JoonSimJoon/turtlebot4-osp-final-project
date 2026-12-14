@@ -13,6 +13,7 @@ TurtleBot4 OSP 프로젝트 (Ubuntu 24.04 / ROS 2 Jazzy)
   ./start.sh explore --right-wall     우수법 주행 + 별도 ArUco 영상 창 + 직각 코너 기록
   ./start.sh explore --right-wall-1m  긴 벽에서 약 95 cm 직진 + 돌출부 끝 C 확인
   ./start.sh simulate [092909|실행폴더]  기본 제공 지도로 새 SLAM → 우수법 → 상자 4면 조사
+  ./start.sh simulate-batch              3시간 동안 최대 3개 병렬, 각 실행 20분 제한
   ./start.sh simulate --edit ~/tb4-layout.yaml  지도 위에서 장애물 이동·회전
   ./start.sh simulate --layout 배치.yaml --preview 배치.png
   ./start.sh analyze --sim-latest      최근 시뮬레이션의 지도·벽 관측·마커·상자 평가
@@ -47,6 +48,13 @@ case "$1" in
   -h|--help|help) usage;;
   setup|build|stop) task_action="$1"; shift; [[ $# -eq 0 ]] || { usage; exit 2; }; exec "$TB4_ENTRY_ROOT/scripts/$task_action.sh";;
   explore|slam|navigate) exec "$TB4_ENTRY_ROOT/scripts/run.sh" "$@";;
+  simulate-batch)
+    shift
+    source "$TB4_ENTRY_ROOT/scripts/common.sh"
+    source_workspace
+    export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENCV_FOR_THREADS_NUM=1
+    exec /usr/bin/python3 "$TB4_ENTRY_ROOT/scripts/sim_campaign.py" "$@"
+    ;;
   simulate)
     shift
     source "$TB4_ENTRY_ROOT/scripts/common.sh"
