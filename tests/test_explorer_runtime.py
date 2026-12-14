@@ -1810,3 +1810,41 @@ def test_chair_scan_accepts_nearby_tf_only_with_subcell_motion(tf_delay, odom_de
                            tf=SimpleNamespace(lookup_transform=lookup), grid=SimpleNamespace(resolution=.05))
     pose = Explorer._wall_scan_pose(node, scan, allow)
     assert pose == ((1., 0., 0.) if accepted else None)
+
+
+@pytest.mark.parametrize('outcome', ['arrived', 'unreached', 'blocked'])
+def test_wall_revisit_checks_actual_pose_and_clearance_after_nav(runtime, monkeypatch, outcome):
+    from types import SimpleNamespace
+    from tb4_mission.frontier import FrontierGoal
+    from test_wall_revisit import room
+
+    e, _, _, _ = runtime(right_wall=True, straight_wall=True, inspect_boxes=True)
+    e.p['wall_faces'] = True
+    e.grid, e.started, e.wall_loop_completed = room(), 0., True
+    e.wall_history = [(-1., 7., 0.)]
+    goal = FrontierGoal(1., 7., 0., 2., 0, 1.)
+    sent, turns, finished = [], [], []
+    monkeypatch.setattr(e.nav, 'server_is_ready', lambda: True)
+    monkeypatch.setattr('tb4_mission.explorer.next_wall_view', lambda *args: (goal, {}))
+    monkeypatch.setattr(e, '_send_navigation', sent.append)
+    monkeypatch.setattr(e, '_finish', finished.append)
+    monkeypatch.setattr(e, '_wall_observation', lambda **kw: SimpleNamespace(rotation_clear=outcome!='blocked'))
+    monkeypatch.setattr(e, '_publish_wall_velocity', lambda linear, angular: turns.append((linear,angular)))
+    e._box_tick(1.)
+    assert sent == [goal] and not finished
+    if outcome != 'unreached':
+        e.wall_history.append((goal.x,goal.y,0.))
+    e._box_tick(2.)
+    e._box_tick(2.4)
+    if outcome == 'arrived':
+        assert turns[-1][0] == 0 and turns[-1][1] < 0
+        for yaw, now in [(-.72, 5.), (.72, 9.)]:
+            e.wall_history.append((goal.x,goal.y,yaw))
+            e._box_tick(now)
+        assert turns[-1] == (0.,0.)
+    else:
+        assert all(t == (0.,0.) for t in turns)
+    assert e.revisit_goal is None and len(e.wall_attempts) == 1
+    monkeypatch.setattr('tb4_mission.explorer.next_wall_view', lambda *args: (None, {}))
+    e._box_tick(10.)
+    assert len(sent) == 1 and finished == ['right_wall_loop_complete']
