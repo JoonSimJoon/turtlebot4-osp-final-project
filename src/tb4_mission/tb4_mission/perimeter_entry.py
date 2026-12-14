@@ -59,6 +59,29 @@ class PerimeterEntry:
         self.started = None
         self.done = False
         self.extents = np.zeros((2, 2))
+        self.next_axis_check = 0.
+        self.cross_axis = False
+
+    def survey_heading(self, grid, travel, map_heading, odom_heading):
+        """Check whether the *first* wall is a short end of a longer room.
+
+        Project only currently observed free space onto the wall frame. A
+        partial map can look almost square, so retry with more travel until
+        there is strong evidence for the perpendicular axis. Never change
+        the closure poses or assume a world compass direction.
+        """
+        if not self.cross_axis and travel >= self.next_axis_check:
+            self.next_axis_check = travel+1.5
+            cells = np.asarray(grid.data).reshape(grid.height, grid.width)
+            y, x = np.nonzero((cells >= 0) & (cells <= 25))
+            if len(x) >= 100:
+                angle = map_heading-grid.origin_yaw
+                c, s = math.cos(angle), math.sin(angle)
+                xy = np.column_stack((x, y)) @ np.array([[c, -s], [s, c]])
+                # Ignore isolated SLAM outliers at the edges of the scan.
+                along, across = np.ptp(np.percentile(xy, (1,99), axis=0), axis=0)*grid.resolution
+                self.cross_axis = bool(along >= 4. and across > 1.32*along and across-along > 2.)
+        return odom_heading + (math.pi/2 if self.cross_axis else 0.)
 
     def steer(self, obs, xy, yaw, now, radius, settings):
         """Only rotate here. Leave translation and all obstacle checks to the follower."""

@@ -95,7 +95,7 @@ class WallObservation:
 
 
 def follows_survey_axis(heading, start_heading):
-    """The first followed wall in 092909 and its opposite are the survey sides."""
+    """Survey both directions parallel to the selected wall axis."""
     return abs(math.cos(heading-start_heading)) >= math.cos(math.radians(25.))
 
 

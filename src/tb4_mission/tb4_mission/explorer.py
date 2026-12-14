@@ -1580,9 +1580,18 @@ class Explorer(Node):
     def _survey_side(self, pose, yaw, observation, now):
         view = self.side_camera_view
         if view is None:
-            if self.p.get('path_only') and (self.wall_start_odom is None or
-                                            not follows_survey_axis(yaw, self.wall_start_odom[2])):
-                return False
+            if self.p.get('path_only'):
+                if self.wall_start_odom is None:
+                    return False
+                axis = self.wall_start_odom[2]
+                if self.p.get('wall_faces'):
+                    entry = self.perimeter_entry
+                    was_cross = entry.cross_axis
+                    axis = entry.survey_heading(self.grid, self.wall_travel, self.wall_start[2], axis)
+                    if entry.cross_axis and not was_cross:
+                        self.get_logger().info('Right-wall survey axis: SLAM indicates a longer perpendicular wall.')
+                if not follows_survey_axis(yaw, axis):
+                    return False
             compact = self.p.get('compact_survey', False)
             budget = .13 if compact else .25
             if self.wall_travel < self.next_side_view_distance:
