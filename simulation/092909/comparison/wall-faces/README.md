@@ -62,7 +62,7 @@ W=simulation/092909/comparison/wall-faces
 .venv/bin/python "$W/compare.py" --axis
 ```
 
-현재 코드로 새 주행을 측정할 때는 비어 있는 새 경로를 사용한다. 첫 명령은 8회, 두 번째는 추가 2회를 실행한다. 각각 `./start.sh simulate --fast` 이후 `./start.sh analyze`와 `./start.sh score --native`를 호출한다. 첫 명령 끝에 `post` 등을 붙여 한 조건을 실행할 수도 있다. 현재 코드에는 방향 보완이 적용되어 있다. 기존 8회와 동일한 버전이 필요하면 별도 작업 트리에서 `2b75104`의 trials.py로 8회를 실행한다.
+재방문 도입 전 버전 `81b47d1`에서 새 주행을 측정할 때는 비어 있는 새 경로를 사용한다. 첫 명령은 8회, 두 번째는 추가 2회를 실행한다. 각각 `./start.sh simulate --fast` 이후 `./start.sh analyze`와 `./start.sh score --native`를 호출한다. 첫 명령 끝에 `post` 등을 붙여 한 조건을 실행할 수도 있다. 이 버전에는 방향 보완이 적용되어 있다. [이후 벽 재방문 버전](../wall-revisit/README.md)은 별도로 재현한다. 기존 8회와 동일한 버전이 필요하면 별도 작업 트리에서 `2b75104`의 trials.py로 8회를 실행한다.
 
 ```bash
 W=simulation/092909/comparison/wall-faces

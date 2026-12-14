@@ -103,10 +103,12 @@ cd turtlebot4-osp-final-project
 `--wall-faces`는 영상 없는 `slam-tour`에서 SLAM으로 긴 벽 방향을 판단하고 라이다로 잰 측면 거리와 돌출물에 맞춰 관측 간격과 회전각을 정한다. `--compact-survey`와 함께 사용할 수 없다. 한 번의 시뮬레이션은 아래와 같이 실행한다.
 
 ```bash
-./start.sh simulate --fast --duration 1200 --box-planner slam-tour --box-evidence --box-wall-fallback --wall-faces
+./start.sh simulate --fast --duration 1800 --box-planner slam-tour --box-evidence --box-wall-fallback --wall-faces
 ```
 
-[고정 배치 random03의 출발 조건별 경로와 재현 명령](../simulation/092909/comparison/wall-faces/README.md)에서 첫 600초, 종료 시점, 긴 벽 방향 재선택 실험을 구분해 비교한다. 마커 노출은 카메라 기하로 추정하고 네 면 확인은 상자별 주행 로그로 집계한다.
+상자 조사가 완료되면 주행 중의 TF 자세와 현재 SLAM 지도에서 관측이 부족한 긴 벽 구간을 찾는다. 관측 가능한 구간 수와 충돌 여유를 둔 격자 경로 거리를 비교해 최대 10곳으로 이동을 시도한다. 관측 가능성이 있는 곳이 남지 않으면 일찍 종료한다. [재방문 전후 지도와 8조건 측정표](../simulation/092909/comparison/wall-revisit/README.md)와 [시점별 재생](../simulation/092909/comparison/wall-revisit/viewer.html)에서 상자 조사 종료 이후 새로 본 위치를 확인할 수 있다.
+
+[재방문 도입 전 고정 배치 random03의 출발 조건별 경로와 재현 명령](../simulation/092909/comparison/wall-faces/README.md)에서 첫 600초, 종료 시점, 긴 벽 방향 재선택 실험을 구분해 비교한다. 마커 노출은 카메라 기하로 추정하고 네 면 확인은 상자별 주행 로그로 집계한다.
 
 ### 우수법 완료 후 SLAM 경로 비용으로 순서 선택
 

@@ -1,0 +1,56 @@
+[INFO] [1797212716.305084084] [explorer]: Mission started; driving straight to a wall.
+[INFO] [1797212720.921624507] [explorer]: Right-wall lap reference: odom (0.532857252244947, -4.193314633413828), yaw -0.067.
+[INFO] [1797212720.948206907] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212722.919998569] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212724.769384103] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212726.583979094] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212730.243240659] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212732.198986823] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212734.052348262] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212735.992432535] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212737.926466374] [explorer]: Right-wall camera survey: turn 125 degrees.
+[INFO] [1797212739.731051213] [explorer]: Right-wall camera survey: turn 125 degrees.
+[INFO] [1797212749.723069015] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212751.511613628] [explorer]: Right-wall camera survey: turn 125 degrees.
+[INFO] [1797212755.852196987] [explorer]: Right-wall camera survey: turn 125 degrees.
+[INFO] [1797212757.631081116] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212759.489057032] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212761.339353911] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212763.172627606] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212765.035716946] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212766.997208538] [explorer]: Right-wall camera survey: turn 125 degrees.
+[INFO] [1797212771.251480895] [explorer]: Right-wall camera survey: turn 125 degrees.
+[INFO] [1797212773.011974074] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212774.843435560] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212776.703695096] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212778.866008628] [explorer]: Right-wall camera survey: turn 125 degrees.
+[INFO] [1797212791.125938280] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212792.900839507] [explorer]: Right-wall camera survey: turn 115 degrees.
+[INFO] [1797212794.552022078] [explorer]: Right-wall lap complete. Queued 2 boxes.
+[INFO] [1797212795.265663144] [explorer]: Box route: {"event": "diagonal_tour", "action_token": 0, "cost_sec": 225.82, "stops": 4, "estimated_face_quality": 0.968, "model": "slam_tour", "poses": 25, "estimated_motion_sec": 202.77, "combinations": 104960, "order": [{"queue_index": 1, "corners": [2, 4], "views": [[6.64320599449517, -2.005241895541041, 1.4601387371745713], [6.977488591422859, 1.2532844512984846, -1.6814539164152218]]}, {"queue_index": 0, "corners": [4, 2], "views": [[10.494232126885153, 0.2633973613951305, -1.0636983372868638], [12.000897402291478, -2.408605375977967, 2.0778943163029298]]}], "local_only": []}
+[INFO] [1797212795.468266727] [explorer]: After lap: box 1, 2 planned stops.
+[INFO] [1797212795.468470028] [explorer]: Box route: {"event": "selected_view", "action_token": 0, "box": [6.8103472929590145, -0.37597872212127825], "faces": [1, 2], "section": null, "missing_full_views": []}
+[INFO] [1797212804.686768186] [explorer]: Box route: {"event": "selected_view", "action_token": 1, "box": [6.8103472929590145, -0.37597872212127825], "faces": [3, 4], "section": null, "missing_full_views": []}
+[INFO] [1797212815.995689548] [explorer]: After lap: box 2, 2 planned stops.
+[INFO] [1797212815.995876179] [explorer]: Box route: {"event": "selected_view", "action_token": 2, "box": [11.211141578506663, -1.0070421928285676], "faces": [3, 4], "section": null, "missing_full_views": []}
+[WARN] [1797212827.348214529] [explorer]: No odom translation progress; cancelling the goal and replanning.
+[INFO] [1797212827.747339770] [explorer]: Box route: {"event": "selected_view", "action_token": 3, "box": [11.211141578506663, -1.0070421928285676], "faces": [1, 2], "section": null, "missing_full_views": []}
+[INFO] [1797212829.396088592] [explorer]: Box route: {"event": "selected_view", "action_token": 4, "box": [11.211141578506663, -1.0070421928285676], "faces": [1, 2], "section": null, "missing_full_views": []}
+[INFO] [1797212829.697870084] [explorer]: Box route: {"event": "selected_view", "action_token": 5, "box": [11.211141578506663, -1.0070421928285676], "faces": [1, 2], "section": null, "missing_full_views": []}
+[INFO] [1797212840.092620765] [explorer]: Wall revisit: {"sites": 189, "missing": 53, "gain": 4, "elapsed": 789.2, "goal": [12.820103089298463, -3.613334272817509, -1.5626664460412385]}
+[INFO] [1797212845.232678216] [explorer]: Wall revisit: sweep complete.
+[INFO] [1797212845.405265363] [explorer]: Wall revisit: {"sites": 189, "missing": 49, "gain": 2, "elapsed": 810.2, "goal": [12.820103089298463, 3.5866658344708515, 1.5789262075485546]}
+[INFO] [1797212857.140443663] [explorer]: Wall revisit: sweep complete.
+[INFO] [1797212857.317558017] [explorer]: Wall revisit: {"sites": 189, "missing": 47, "gain": 2, "elapsed": 857.6, "goal": [5.620102982010102, 4.036665841176374, 1.5789262075485546]}
+[WARN] [1797212868.701075315] [explorer]: No odom translation progress; cancelling the goal and replanning.
+[INFO] [1797212870.353607585] [explorer]: Wall revisit: sweep complete.
+[INFO] [1797212870.535131205] [explorer]: Wall revisit: {"sites": 190, "missing": 48, "gain": 1, "elapsed": 910.2, "goal": [8.320103022243238, 4.486665847881897, 1.576216322025358]}
+[INFO] [1797212877.121802707] [explorer]: Wall revisit: sweep complete.
+[INFO] [1797212877.306785362] [explorer]: Wall revisit: {"sites": 190, "missing": 48, "gain": 1, "elapsed": 937.0, "goal": [9.070103033419109, 4.486665847881897, 1.576216322025358]}
+[INFO] [1797212881.892387485] [explorer]: Wall revisit: sweep complete.
+[INFO] [1797212882.075750758] [explorer]: Wall revisit: {"sites": 190, "missing": 47, "gain": 2, "elapsed": 955.8, "goal": [-1.8798971297486071, -3.7633342750526833, -1.5653763315644351]}
+[INFO] [1797212900.853473052] [explorer]: Wall revisit: sweep complete.
+[INFO] [1797212901.035768936] [explorer]: Wall revisit: {"sites": 190, "missing": 45, "gain": 1, "elapsed": 1031.0, "goal": [5.020102973069405, -4.063334279523032, -1.5653763315644351]}
+[INFO] [1797212911.335885964] [explorer]: Wall revisit: sweep complete.
+[INFO] [1797212911.477043829] [explorer]: Wall revisit: {"sites": 190, "missing": 44, "gain": 0, "elapsed": 1072.4, "goal": null}
+[INFO] [1797212911.598564557] [explorer]: Mission finished: right_wall_loop_complete; output /tmp/tb4-sim.zlxy0Hb5Jh/output/20261214-104511-436485
