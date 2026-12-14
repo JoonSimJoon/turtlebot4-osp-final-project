@@ -112,6 +112,27 @@ class WallLapTrace:
             return 'island'
         if area > .20 and self.turn > 1.5*math.pi:
             return 'outer'
+        # Searching for a broken row can add whole rotations in place. The
+        # explorer still checks return position and heading in both frames.
+        # Accept an inconsistent yaw sum only for a substantial, closed loop
+        # winding once around an interior point well away from the trace.
+        if abs(area) < 1. or math.dist(self.points[0], self.points[-1]) > .45:
+            return None
+        polygon = np.asarray(self.points, dtype=np.float32)
+        extent = np.ptp(polygon, axis=0)
+        if abs(area) < .45 * np.prod(extent):
+            return None
+        centre = polygon.min(axis=0) + .5 * extent
+        if cv2.pointPolygonTest(polygon, tuple(map(float, centre)), True) < .45:
+            return None
+        dx, dy = (polygon - centre).T
+        bearings = np.arctan2(dy, dx)
+        steps = np.roll(bearings, -1) - bearings
+        winding = round(float(np.arctan2(np.sin(steps), np.cos(steps)).sum()) / math.tau)
+        if winding == 1 and area > 0:
+            return 'outer'
+        if winding == -1 and area < 0:
+            return 'island'
         return None
 
 

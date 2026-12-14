@@ -69,6 +69,33 @@ def test_lap_orientation_is_independent_of_start_pose():
     assert trace.boundary() is None
 
 
+@pytest.mark.parametrize('direction, boundary', [(1, 'outer'), (-1, 'island')])
+def test_lap_after_repeated_search_turns(direction, boundary):
+    trace = WallLapTrace()
+    room = [(10., -3.), (14., -3.), (14., 0.), (10., 0.), (10., -3.)]
+    for i, point in enumerate(room[::direction]):
+        heading = direction * i * math.pi / 2
+        trace.add(point, heading)
+        if i == 2:
+            for step in range(1, 17):
+                trace.add(point, heading - direction * step * math.pi / 4)
+    assert trace.turn == pytest.approx(-direction * math.tau)
+    assert trace.boundary() == boundary
+
+
+@pytest.mark.parametrize('points', [
+    [(0., 0.), (5., 0.), (5., 4.), (0., 4.), (0., 1.)],  # not back yet
+    [(0., 0.), (8., 0.), (8., .2), (0., .2), (0., 0.)],  # out and back
+    [(0., 0.), (4., 0.), (4., 3.), (2., 1.), (0., 3.), (0., 0.)],  # centre outside
+    [(0., 0.), (4., 0.), (4., 4.), (0., 4.)] * 2 + [(0., 0.)],  # ambiguous winding
+])
+def test_uncertain_heading_requires_one_unambiguous_closed_loop(points):
+    trace = WallLapTrace()
+    for point in points:
+        trace.add(point, 0.)
+    assert trace.boundary() is None
+
+
 def test_depart_clockwise_island_and_acquire_separate_wall():
     trace = WallLapTrace()
     for i in range(49):
