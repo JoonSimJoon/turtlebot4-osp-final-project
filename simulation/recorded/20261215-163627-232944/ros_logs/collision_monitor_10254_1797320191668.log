@@ -1,0 +1,26 @@
+[INFO] [1797320191.813043717] [collision_monitor]: 
+	collision_monitor lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1797320200.539176288] [collision_monitor]: Configuring
+[INFO] [1797320200.550310827] [collision_monitor]: [scan]: Creating Scan
+[INFO] [1797320200.553735278] [collision_monitor]: [FootprintApproach]: Creating Polygon
+[INFO] [1797320200.553990565] [collision_monitor]: [FootprintApproach]: Polygon points are not defined. Using dynamic subscription instead.
+[INFO] [1797320200.555949986] [collision_monitor]: [FootprintApproach]: Making footprint subscriber on local_costmap/published_footprint topic
+[INFO] [1797320205.911232785] [collision_monitor]: Activating
+[INFO] [1797320205.911325245] [collision_monitor]: Creating bond (collision_monitor) to lifecycle manager.
+[ERROR] [1797320637.828582553] [getTransform]: Failed to get "rplidar_link"->"base_link" frame transform: Lookup would require extrapolation into the future.  Requested time 1797320637.625780 but the latest data is at time 1797320637.582512, when looking up transform from frame [odom] to frame [base_link]
+[WARN] [1797320637.828660204] [collision_monitor]: Robot to stop due to invalid source. Either due to data not published yet, or to lack of new data received within the sensor timeout, or if impossible to transform data to base frame
+[INFO] [1797320637.970667362] [collision_monitor]: Robot to continue normal operation
+[WARN] [1797320638.550276822] [collision_monitor]: [scan]: Latest source and current collision monitor node timestamps differ on 1.060021 seconds. Ignoring the source.
+[WARN] [1797320638.550355114] [collision_monitor]: Robot to stop due to invalid source. Either due to data not published yet, or to lack of new data received within the sensor timeout, or if impossible to transform data to base frame
+[INFO] [1797320638.653447423] [collision_monitor]: Robot to continue normal operation
+[INFO] [1797320640.372602499] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [1797320640.372724228] [collision_monitor]: Running Nav2 LifecycleNode rcl preshutdown (collision_monitor)
+[INFO] [1797320640.372797555] [collision_monitor]: Deactivating
+[INFO] [1797320640.372825315] [collision_monitor]: Destroying bond (collision_monitor) to lifecycle manager.
+[WARN] [1797320640.451018298] [LifecyclePublisher]: Trying to publish message on the topic '/cmd_vel', but the publisher is not activated
+[INFO] [1797320640.453086204] [collision_monitor]: Cleaning up
+[INFO] [1797320640.453120298] [collision_monitor]: [FootprintApproach]: Destroying Polygon
+[INFO] [1797320640.453132578] [collision_monitor]: [scan]: Destroying Scan
+[INFO] [1797320640.454940250] [collision_monitor]: Destroying bond (collision_monitor) to lifecycle manager.

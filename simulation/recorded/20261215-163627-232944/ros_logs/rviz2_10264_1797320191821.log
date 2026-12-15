@@ -1,0 +1,32 @@
+[INFO] [1797320192.521151938] [rviz2]: Stereo is NOT SUPPORTED
+[INFO] [1797320192.521288623] [rviz2]: OpenGl version: 4.5 (GLSL 4.5)
+[INFO] [1797320192.564892829] [rviz2]: Stereo is NOT SUPPORTED
+[INFO] [1797320201.133860692] [mission_rviz]: Message Filter dropping message: frame 'rplidar_link' at time 1797320199.284 for reason 'discarding message because the queue is full'
+[INFO] [1797320203.634172404] [mission_rviz]: Message Filter dropping message: frame 'rplidar_link' at time 1797320202.336 for reason 'discarding message because the queue is full'
+[INFO] [1797320203.938622569] [rviz2]: Trying to create a map of size 318 x 390 using 1 swatches
+[ERROR] [1797320204.034565079] [rviz2]: rviz/glsl120/indexed_8bit_image.vert
+rviz/glsl120/indexed_8bit_image.frag
+ GLSL link result : 
+active samplers with a different type refer to the same texture image unit
+[ERROR] [1797320204.073172041] [rviz2]: Lookup would require extrapolation into the future.  Requested time 1797320204.123780 but the latest data is at time 1797320204.041759, when looking up transform from frame [rplidar_link] to frame [map]
+[INFO] [1797320207.939750078] [rviz2]: Trying to create a map of size 322 x 450 using 1 swatches
+[INFO] [1797320208.939555395] [rviz2]: Trying to create a map of size 326 x 452 using 1 swatches
+[INFO] [1797320211.939687906] [rviz2]: Trying to create a map of size 335 x 453 using 1 swatches
+[INFO] [1797320213.939587841] [rviz2]: Trying to create a map of size 335 x 454 using 1 swatches
+[INFO] [1797320214.939974960] [rviz2]: Trying to create a map of size 336 x 454 using 1 swatches
+[INFO] [1797320218.940523746] [rviz2]: Trying to create a map of size 337 x 454 using 1 swatches
+[INFO] [1797320220.943041048] [rviz2]: Trying to create a map of size 357 x 454 using 1 swatches
+[INFO] [1797320221.942209916] [rviz2]: Trying to create a map of size 361 x 454 using 1 swatches
+[INFO] [1797320236.941069687] [rviz2]: Trying to create a map of size 361 x 457 using 1 swatches
+[INFO] [1797320237.941757553] [rviz2]: Trying to create a map of size 361 x 467 using 1 swatches
+[INFO] [1797320238.941438754] [rviz2]: Trying to create a map of size 361 x 468 using 1 swatches
+[INFO] [1797320239.941595410] [rviz2]: Trying to create a map of size 361 x 469 using 1 swatches
+[INFO] [1797320279.940612539] [rviz2]: Trying to create a map of size 362 x 469 using 1 swatches
+[INFO] [1797320280.940230092] [rviz2]: Trying to create a map of size 365 x 469 using 1 swatches
+[INFO] [1797320281.941744075] [rviz2]: Trying to create a map of size 368 x 469 using 1 swatches
+[INFO] [1797320282.942895701] [rviz2]: Trying to create a map of size 369 x 469 using 1 swatches
+[INFO] [1797320321.942055145] [rviz2]: Trying to create a map of size 371 x 469 using 1 swatches
+[INFO] [1797320440.941943079] [rviz2]: Trying to create a map of size 371 x 482 using 1 swatches
+[INFO] [1797320448.941896942] [rviz2]: Trying to create a map of size 371 x 484 using 1 swatches
+[INFO] [1797320579.945242001] [rviz2]: Trying to create a map of size 372 x 484 using 1 swatches
+[INFO] [1797320640.372593720] [rclcpp]: signal_handler(SIGINT/SIGTERM)

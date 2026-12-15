@@ -1,0 +1,53 @@
+[INFO] [1797319891.096099790] [planner_server]: 
+	planner_server lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1797319891.097031345] [planner_server]: Creating
+[INFO] [1797319891.746947932] [global_costmap.global_costmap]: 
+	global_costmap lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1797319891.747603646] [global_costmap.global_costmap]: Creating Costmap
+[INFO] [1797319898.231620598] [planner_server]: Configuring
+[INFO] [1797319898.231686022] [global_costmap.global_costmap]: Configuring
+[INFO] [1797319898.370127460] [global_costmap.global_costmap]: Using plugin "static_layer"
+[INFO] [1797319898.373330333] [global_costmap.global_costmap]: Subscribing to the map topic (/map) with transient local durability
+[INFO] [1797319898.381489814] [global_costmap.global_costmap]: Initialized plugin "static_layer"
+[INFO] [1797319898.381553897] [global_costmap.global_costmap]: Using plugin "obstacle_layer"
+[INFO] [1797319898.382753312] [global_costmap.global_costmap]: Subscribed to Topics: scan
+[INFO] [1797319898.389540456] [global_costmap.global_costmap]: Initialized plugin "obstacle_layer"
+[INFO] [1797319898.389581575] [global_costmap.global_costmap]: Using plugin "inflation_layer"
+[INFO] [1797319898.390341141] [global_costmap.global_costmap]: Initialized plugin "inflation_layer"
+[INFO] [1797319898.459446992] [planner_server]: Created global planner plugin GridBased of type nav2_navfn_planner::NavfnPlanner
+[INFO] [1797319898.459501470] [planner_server]: Configuring plugin GridBased of type NavfnPlanner
+[INFO] [1797319898.460093823] [planner_server]: Planner Server has GridBased  planners available.
+[INFO] [1797319901.276207317] [planner_server]: Activating
+[INFO] [1797319901.276273818] [global_costmap.global_costmap]: Activating
+[INFO] [1797319901.276303621] [global_costmap.global_costmap]: Checking transform
+[INFO] [1797319901.276359561] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist
+[INFO] [1797319901.776552970] [global_costmap.global_costmap]: start
+[INFO] [1797319901.848918375] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 273 X 407 at 0.050000 m/pix
+[INFO] [1797319902.778353117] [planner_server]: Activating plugin GridBased of type NavfnPlanner
+[INFO] [1797319902.781425173] [planner_server]: Creating bond (planner_server) to lifecycle manager.
+[INFO] [1797319906.776761443] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 273 X 410 at 0.050000 m/pix
+[INFO] [1797319907.776738843] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 273 X 412 at 0.050000 m/pix
+[INFO] [1797319908.776799120] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 274 X 413 at 0.050000 m/pix
+[INFO] [1797319910.776758802] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 278 X 454 at 0.050000 m/pix
+[INFO] [1797319911.776762875] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 278 X 455 at 0.050000 m/pix
+[INFO] [1797319913.776740808] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 279 X 458 at 0.050000 m/pix
+[INFO] [1797319915.776769561] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 284 X 458 at 0.050000 m/pix
+[INFO] [1797319919.776774293] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 284 X 460 at 0.050000 m/pix
+[INFO] [1797319922.776768880] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 287 X 460 at 0.050000 m/pix
+[INFO] [1797320085.776761737] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 287 X 460 at 0.050000 m/pix
+[INFO] [1797320171.776742668] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 287 X 460 at 0.050000 m/pix
+[INFO] [1797320183.219326392] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [1797320183.219404659] [planner_server]: Running Nav2 LifecycleNode rcl preshutdown (planner_server)
+[INFO] [1797320183.219481536] [planner_server]: Deactivating
+[INFO] [1797320183.219524083] [global_costmap.global_costmap]: Deactivating
+[INFO] [1797320183.776796115] [planner_server]: Deactivating plugin GridBased of type NavfnPlanner
+[INFO] [1797320183.776854358] [planner_server]: Destroying bond (planner_server) to lifecycle manager.
+[INFO] [1797320183.787045352] [planner_server]: Cleaning up
+[INFO] [1797320184.112326598] [global_costmap.global_costmap]: Cleaning up
+[INFO] [1797320184.149358661] [planner_server]: Cleaning up plugin GridBased of type NavfnPlanner
+[INFO] [1797320184.149679516] [planner_server]: Destroying plugin GridBased of type NavfnPlanner
+[INFO] [1797320184.305803968] [planner_server]: Destroying bond (planner_server) to lifecycle manager.

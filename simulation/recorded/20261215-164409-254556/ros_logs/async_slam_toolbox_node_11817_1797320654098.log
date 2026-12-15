@@ -1,0 +1,9 @@
+[INFO] [1797320654.302824203] [slam_toolbox]: Node using stack size 40000000
+[INFO] [1797320654.412670331] [slam_toolbox]: Configuring
+[INFO] [1797320654.442970592] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[INFO] [1797320654.445965590] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+[INFO] [1797320654.838198826] [slam_toolbox]: Activating
+[INFO] [1797320660.439096470] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1797320660.324 for reason 'discarding message because the queue is full'
+[INFO] [1797320662.990988637] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1797320662.871 for reason 'discarding message because the queue is full'
+[INFO] [1797320755.068779453] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1797320754.943 for reason 'discarding message because the queue is full'
+[INFO] [1797320759.736807271] [rclcpp]: signal_handler(SIGINT/SIGTERM)

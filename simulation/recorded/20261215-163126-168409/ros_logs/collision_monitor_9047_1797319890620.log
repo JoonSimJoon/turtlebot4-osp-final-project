@@ -1,0 +1,24 @@
+[INFO] [1797319890.854007467] [collision_monitor]: 
+	collision_monitor lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1797319898.798378909] [collision_monitor]: Configuring
+[INFO] [1797319898.823906103] [collision_monitor]: [scan]: Creating Scan
+[INFO] [1797319898.835974146] [collision_monitor]: [FootprintApproach]: Creating Polygon
+[INFO] [1797319898.837451744] [collision_monitor]: [FootprintApproach]: Polygon points are not defined. Using dynamic subscription instead.
+[INFO] [1797319898.845477908] [collision_monitor]: [FootprintApproach]: Making footprint subscriber on local_costmap/published_footprint topic
+[INFO] [1797319903.218427637] [collision_monitor]: Activating
+[INFO] [1797319903.218508131] [collision_monitor]: Creating bond (collision_monitor) to lifecycle manager.
+[ERROR] [1797320180.152423340] [getTransform]: Failed to get "rplidar_link"->"base_link" frame transform: Lookup would require extrapolation into the future.  Requested time 1797320179.950338 but the latest data is at time 1797320179.882584, when looking up transform from frame [odom] to frame [base_link]
+[WARN] [1797320180.152513062] [collision_monitor]: Robot to stop due to invalid source. Either due to data not published yet, or to lack of new data received within the sensor timeout, or if impossible to transform data to base frame
+[ERROR] [1797320180.355116559] [getTransform]: Failed to get "rplidar_link"->"base_link" frame transform: Lookup would require extrapolation into the future.  Requested time 1797320180.152990 but the latest data is at time 1797320180.091338, when looking up transform from frame [odom] to frame [base_link]
+[INFO] [1797320180.438506778] [collision_monitor]: Robot to continue normal operation
+[INFO] [1797320183.218269210] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [1797320183.218475641] [collision_monitor]: Running Nav2 LifecycleNode rcl preshutdown (collision_monitor)
+[INFO] [1797320183.218606832] [collision_monitor]: Deactivating
+[INFO] [1797320183.218817547] [collision_monitor]: Destroying bond (collision_monitor) to lifecycle manager.
+[WARN] [1797320183.231260156] [LifecyclePublisher]: Trying to publish message on the topic '/cmd_vel', but the publisher is not activated
+[INFO] [1797320183.240789082] [collision_monitor]: Cleaning up
+[INFO] [1797320183.240841742] [collision_monitor]: [FootprintApproach]: Destroying Polygon
+[INFO] [1797320183.240857057] [collision_monitor]: [scan]: Destroying Scan
+[INFO] [1797320183.243133009] [collision_monitor]: Destroying bond (collision_monitor) to lifecycle manager.

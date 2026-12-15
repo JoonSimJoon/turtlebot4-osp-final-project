@@ -1,0 +1,560 @@
+[INFO] [1797320654.129955487] [controller_server]: 
+	controller_server lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1797320654.133201792] [controller_server]: Creating controller server
+[INFO] [1797320654.490366404] [local_costmap.local_costmap]: 
+	local_costmap lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1797320654.490880760] [local_costmap.local_costmap]: Creating Costmap
+[INFO] [1797320658.798410957] [controller_server]: Configuring controller interface
+[INFO] [1797320658.801318261] [controller_server]: getting progress checker plugins..
+[INFO] [1797320658.801622036] [controller_server]: getting goal checker plugins..
+[INFO] [1797320658.801663703] [controller_server]: Controller frequency set to 20.0000Hz
+[INFO] [1797320658.801958477] [local_costmap.local_costmap]: Configuring
+[INFO] [1797320658.945560811] [local_costmap.local_costmap]: Using plugin "static_layer"
+[INFO] [1797320658.954003118] [local_costmap.local_costmap]: Subscribing to the map topic (/map) with transient local durability
+[INFO] [1797320659.014289979] [local_costmap.local_costmap]: Initialized plugin "static_layer"
+[INFO] [1797320659.040026212] [local_costmap.local_costmap]: Using plugin "voxel_layer"
+[INFO] [1797320659.107971409] [local_costmap.local_costmap]: Subscribed to Topics: scan
+[INFO] [1797320659.371027404] [local_costmap.local_costmap]: Initialized plugin "voxel_layer"
+[INFO] [1797320659.371171508] [local_costmap.local_costmap]: Using plugin "inflation_layer"
+[INFO] [1797320659.372043049] [local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[INFO] [1797320661.519712567] [controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+[INFO] [1797320661.550711027] [controller_server]: Controller Server has progress_checker  progress checkers available.
+[INFO] [1797320661.572452439] [controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[INFO] [1797320661.574377013] [controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[INFO] [1797320661.576541832] [controller_server]: Created controller : FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[INFO] [1797320661.584329288] [controller_server]: Created internal controller for rotation shimming: FollowPath of type nav2_mppi_controller::MPPIController
+[INFO] [1797320661.609164267] [controller_server]: Controller period is equal to model dt. Control sequence shifting is ON
+[INFO] [1797320661.614612196] [controller_server]: ConstraintCritic instantiated with 1 power and 4.000000 weight.
+[INFO] [1797320661.614768236] [controller_server]: Critic loaded : mppi::critics::ConstraintCritic
+[INFO] [1797320661.636558933] [controller_server]: InflationCostCritic instantiated with 1 power and 300.000000 / 0.015000 weights. Critic will collision check based on footprint cost.
+[INFO] [1797320661.636663032] [controller_server]: Critic loaded : mppi::critics::CostCritic
+[INFO] [1797320661.637934016] [controller_server]: GoalCritic instantiated with 1 power and 5.000000 weight.
+[INFO] [1797320661.637988095] [controller_server]: Critic loaded : mppi::critics::GoalCritic
+[INFO] [1797320661.639476713] [controller_server]: GoalAngleCritic instantiated with 1 power, 3.000000 weight, 0.500000 angular threshold and symmetric_yaw_tolerance disabled
+[INFO] [1797320661.639532882] [controller_server]: Critic loaded : mppi::critics::GoalAngleCritic
+[INFO] [1797320661.650335225] [controller_server]: ReferenceTrajectoryCritic instantiated with 1 power and 14.000000 weight
+[INFO] [1797320661.650410502] [controller_server]: Critic loaded : mppi::critics::PathAlignCritic
+[INFO] [1797320661.651322937] [controller_server]: Critic loaded : mppi::critics::PathFollowCritic
+[INFO] [1797320661.652600832] [controller_server]: PathAngleCritic instantiated with 1 power and 2.000000 weight. Mode set to: Forward Preference
+[INFO] [1797320661.652639280] [controller_server]: Critic loaded : mppi::critics::PathAngleCritic
+[INFO] [1797320661.660588357] [controller_server]: PreferForwardCritic instantiated with 1 power and 5.000000 weight.
+[INFO] [1797320661.660792913] [controller_server]: Critic loaded : mppi::critics::PreferForwardCritic
+[INFO] [1797320661.667041679] [controller_server]: Optimizer reset
+[INFO] [1797320661.680939100] [MPPIController]: Configured MPPI Controller: FollowPath
+[INFO] [1797320661.686598289] [controller_server]: Created controller : BoxRoute of type nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController
+[INFO] [1797320661.811778471] [controller_server]: Controller Server has FollowPath BoxRoute  controllers available.
+[INFO] [1797320662.896343021] [controller_server]: Activating
+[INFO] [1797320662.896422602] [local_costmap.local_costmap]: Activating
+[INFO] [1797320662.896446374] [local_costmap.local_costmap]: Checking transform
+[INFO] [1797320662.896508044] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[INFO] [1797320663.396583289] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Could not find a connection between 'odom' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+[INFO] [1797320663.896555319] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Could not find a connection between 'odom' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+[INFO] [1797320664.396561265] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Could not find a connection between 'odom' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+[INFO] [1797320664.437477327] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 409 X 271 at 0.050000 m/pix
+[INFO] [1797320664.896655995] [local_costmap.local_costmap]: start
+[WARN] [1797320665.097272736] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.51 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[INFO] [1797320665.098040168] [controller_server]: Activating controller: BoxRoute of type regulated_pure_pursuit_controller::RegulatedPurePursuitController
+[INFO] [1797320665.098098863] [controller_server]: Activating controller: FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[WARN] [1797320665.098165962] [controller_server]: Parameter controller_server.verbose not found
+[INFO] [1797320665.102496376] [controller_server]: Optimizer reset
+[INFO] [1797320665.102839682] [MPPIController]: Activated MPPI Controller: FollowPath
+[INFO] [1797320665.102867360] [controller_server]: Creating bond (controller_server) to lifecycle manager.
+[WARN] [1797320665.296933535] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.51 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320665.497165480] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.51 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320665.696959024] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.51 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320665.896948931] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.51 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320666.096970739] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.51 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320666.296983801] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.51 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320666.497125132] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.51 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320666.696938217] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.51 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320666.896940891] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.51 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320667.096935257] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.51 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320667.296944240] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.51 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320667.497154752] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.51 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320667.696944431] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.51 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320667.896969833] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.51 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320668.096945142] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.51 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320668.296933524] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.51 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320668.497144300] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.50 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320668.696970317] [local_costmap.local_costmap]: Sensor origin at (4.35, -0.49 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320668.896937998] [local_costmap.local_costmap]: Sensor origin at (4.34, -0.47 1.49) is out of map bounds (2.82, -1.92, -0.10) to (5.79, 1.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320669.096939816] [local_costmap.local_costmap]: Sensor origin at (4.33, -0.42 1.49) is out of map bounds (2.82, -1.86, -0.10) to (5.79, 1.11, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320669.296930083] [local_costmap.local_costmap]: Sensor origin at (4.33, -0.39 1.49) is out of map bounds (2.82, -1.80, -0.10) to (5.79, 1.17, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320669.497189016] [local_costmap.local_costmap]: Sensor origin at (4.31, -0.33 1.50) is out of map bounds (2.82, -1.80, -0.10) to (5.79, 1.17, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320669.696925389] [local_costmap.local_costmap]: Sensor origin at (4.31, -0.30 1.50) is out of map bounds (2.82, -1.74, -0.10) to (5.79, 1.23, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320669.896927687] [local_costmap.local_costmap]: Sensor origin at (4.29, -0.24 1.50) is out of map bounds (2.82, -1.68, -0.10) to (5.79, 1.29, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320670.096931150] [local_costmap.local_costmap]: Sensor origin at (4.29, -0.20 1.50) is out of map bounds (2.82, -1.62, -0.10) to (5.79, 1.35, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320670.296922793] [local_costmap.local_costmap]: Sensor origin at (4.28, -0.15 1.50) is out of map bounds (2.82, -1.62, -0.10) to (5.79, 1.35, 0.78). The costmap cannot raytrace for it.
+[INFO] [1797320670.496930828] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 409 X 276 at 0.050000 m/pix
+[WARN] [1797320670.497381615] [local_costmap.local_costmap]: Sensor origin at (4.27, -0.09 1.50) is out of map bounds (2.82, -1.56, -0.10) to (5.79, 1.41, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320670.696939543] [local_costmap.local_costmap]: Sensor origin at (4.26, -0.06 1.50) is out of map bounds (2.82, -1.50, -0.10) to (5.79, 1.47, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320670.896941227] [local_costmap.local_costmap]: Sensor origin at (4.25, -0.00 1.50) is out of map bounds (2.76, -1.44, -0.10) to (5.73, 1.53, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320671.096937703] [local_costmap.local_costmap]: Sensor origin at (4.24, 0.03 1.50) is out of map bounds (2.76, -1.44, -0.10) to (5.73, 1.53, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320671.296935337] [local_costmap.local_costmap]: Sensor origin at (4.23, 0.08 1.50) is out of map bounds (2.76, -1.38, -0.10) to (5.73, 1.59, 0.78). The costmap cannot raytrace for it.
+[INFO] [1797320671.496921065] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 409 X 277 at 0.050000 m/pix
+[WARN] [1797320671.497408033] [local_costmap.local_costmap]: Sensor origin at (4.22, 0.14 1.50) is out of map bounds (2.76, -1.32, -0.10) to (5.73, 1.65, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320671.696942237] [local_costmap.local_costmap]: Sensor origin at (4.21, 0.17 1.50) is out of map bounds (2.76, -1.26, -0.10) to (5.73, 1.71, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320671.896939588] [local_costmap.local_costmap]: Sensor origin at (4.20, 0.23 1.50) is out of map bounds (2.76, -1.26, -0.10) to (5.73, 1.71, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320672.096941583] [local_costmap.local_costmap]: Sensor origin at (4.19, 0.26 1.50) is out of map bounds (2.70, -1.20, -0.10) to (5.67, 1.77, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320672.296937954] [local_costmap.local_costmap]: Sensor origin at (4.18, 0.32 1.50) is out of map bounds (2.70, -1.14, -0.10) to (5.67, 1.83, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320672.497400660] [local_costmap.local_costmap]: Sensor origin at (4.18, 0.35 1.50) is out of map bounds (2.70, -1.08, -0.10) to (5.67, 1.89, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320672.696922306] [local_costmap.local_costmap]: Sensor origin at (4.16, 0.40 1.50) is out of map bounds (2.70, -1.08, -0.10) to (5.67, 1.89, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320672.896943401] [local_costmap.local_costmap]: Sensor origin at (4.16, 0.43 1.49) is out of map bounds (2.70, -1.02, -0.10) to (5.67, 1.95, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320673.096987534] [local_costmap.local_costmap]: Sensor origin at (4.15, 0.49 1.49) is out of map bounds (2.70, -0.96, -0.10) to (5.67, 2.01, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320673.296942018] [local_costmap.local_costmap]: Sensor origin at (4.13, 0.55 1.49) is out of map bounds (2.70, -0.90, -0.10) to (5.67, 2.07, 0.78). The costmap cannot raytrace for it.
+[INFO] [1797320673.496913597] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 414 X 278 at 0.050000 m/pix
+[WARN] [1797320673.497364976] [local_costmap.local_costmap]: Sensor origin at (4.13, 0.58 1.49) is out of map bounds (2.64, -0.84, -0.10) to (5.61, 2.13, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320673.696948112] [local_costmap.local_costmap]: Sensor origin at (4.12, 0.64 1.49) is out of map bounds (2.64, -0.84, -0.10) to (5.61, 2.13, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320673.896928446] [local_costmap.local_costmap]: Sensor origin at (4.11, 0.66 1.49) is out of map bounds (2.64, -0.78, -0.10) to (5.61, 2.19, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320674.096941089] [local_costmap.local_costmap]: Sensor origin at (4.10, 0.72 1.49) is out of map bounds (2.64, -0.72, -0.10) to (5.61, 2.25, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320674.296948480] [local_costmap.local_costmap]: Sensor origin at (4.09, 0.78 1.49) is out of map bounds (2.64, -0.66, -0.10) to (5.61, 2.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320674.497273347] [local_costmap.local_costmap]: Sensor origin at (4.08, 0.81 1.49) is out of map bounds (2.64, -0.66, -0.10) to (5.61, 2.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320674.696943558] [local_costmap.local_costmap]: Sensor origin at (4.07, 0.86 1.49) is out of map bounds (2.58, -0.60, -0.10) to (5.55, 2.37, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320674.896946850] [local_costmap.local_costmap]: Sensor origin at (4.06, 0.89 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320675.096933535] [local_costmap.local_costmap]: Sensor origin at (4.06, 0.93 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320675.296942455] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.94 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320675.497260723] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320675.696938684] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320675.896948957] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320676.096943888] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320676.296937592] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320676.497255218] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320676.696943577] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320676.896944476] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320677.096971280] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320677.296942395] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320677.497257264] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320677.696944692] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320677.896943838] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320678.096952951] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320678.296948000] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320678.497253562] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320678.696932699] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320678.896970832] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320679.096957287] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320679.296937742] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320679.497238714] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320679.696934849] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320679.896943921] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320680.096948450] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320680.296956448] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.95 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320680.497230952] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.96 1.49) is out of map bounds (2.58, -0.54, -0.10) to (5.55, 2.43, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320680.696909275] [local_costmap.local_costmap]: Sensor origin at (4.05, 0.98 1.49) is out of map bounds (2.58, -0.48, -0.10) to (5.55, 2.49, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320680.896932234] [local_costmap.local_costmap]: Sensor origin at (4.04, 1.00 1.49) is out of map bounds (2.58, -0.48, -0.10) to (5.55, 2.49, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320681.096923131] [local_costmap.local_costmap]: Sensor origin at (4.04, 1.02 1.49) is out of map bounds (2.58, -0.42, -0.10) to (5.55, 2.55, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320681.296931245] [local_costmap.local_costmap]: Sensor origin at (4.03, 1.04 1.49) is out of map bounds (2.58, -0.42, -0.10) to (5.55, 2.55, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320681.497362794] [local_costmap.local_costmap]: Sensor origin at (4.03, 1.07 1.49) is out of map bounds (2.58, -0.42, -0.10) to (5.55, 2.55, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320681.696948616] [local_costmap.local_costmap]: Sensor origin at (4.02, 1.10 1.49) is out of map bounds (2.58, -0.36, -0.10) to (5.55, 2.61, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320681.896943625] [local_costmap.local_costmap]: Sensor origin at (4.02, 1.11 1.49) is out of map bounds (2.58, -0.36, -0.10) to (5.55, 2.61, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320682.096995159] [local_costmap.local_costmap]: Sensor origin at (4.01, 1.14 1.48) is out of map bounds (2.52, -0.30, -0.10) to (5.49, 2.67, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320682.296953051] [local_costmap.local_costmap]: Sensor origin at (4.01, 1.15 1.48) is out of map bounds (2.52, -0.30, -0.10) to (5.49, 2.67, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320682.497288432] [local_costmap.local_costmap]: Sensor origin at (4.00, 1.18 1.48) is out of map bounds (2.52, -0.30, -0.10) to (5.49, 2.67, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320682.696941442] [local_costmap.local_costmap]: Sensor origin at (4.00, 1.20 1.48) is out of map bounds (2.52, -0.24, -0.10) to (5.49, 2.73, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320682.896941254] [local_costmap.local_costmap]: Sensor origin at (4.00, 1.23 1.48) is out of map bounds (2.52, -0.24, -0.10) to (5.49, 2.73, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320683.096956158] [local_costmap.local_costmap]: Sensor origin at (3.99, 1.26 1.48) is out of map bounds (2.52, -0.24, -0.10) to (5.49, 2.73, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320683.296949157] [local_costmap.local_costmap]: Sensor origin at (3.99, 1.27 1.48) is out of map bounds (2.52, -0.18, -0.10) to (5.49, 2.79, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320683.497285548] [local_costmap.local_costmap]: Sensor origin at (3.98, 1.30 1.48) is out of map bounds (2.52, -0.18, -0.10) to (5.49, 2.79, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320683.696940117] [local_costmap.local_costmap]: Sensor origin at (3.98, 1.31 1.48) is out of map bounds (2.52, -0.12, -0.10) to (5.49, 2.85, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320683.896938564] [local_costmap.local_costmap]: Sensor origin at (3.97, 1.34 1.48) is out of map bounds (2.52, -0.12, -0.10) to (5.49, 2.85, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320684.096939783] [local_costmap.local_costmap]: Sensor origin at (3.97, 1.36 1.48) is out of map bounds (2.52, -0.12, -0.10) to (5.49, 2.85, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320684.296943611] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.39 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320684.497283947] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.39 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320684.696946759] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320684.896960245] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320685.096949180] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320685.296944549] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320685.497307257] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320685.696932519] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320685.896951839] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320686.096949294] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320686.296939104] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320686.497320887] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320686.696933321] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320686.896943873] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320687.096963226] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320687.296947629] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320687.497309541] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320687.696941133] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320687.896932671] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320688.096936431] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320688.296947784] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320688.497268703] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320688.696946202] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320688.896948746] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320689.096941970] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320689.296942002] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320689.497310032] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320689.696933296] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320689.896945889] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320690.096937322] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.40 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320690.296950293] [local_costmap.local_costmap]: Sensor origin at (3.96, 1.41 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320690.497309169] [local_costmap.local_costmap]: Sensor origin at (3.97, 1.41 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320690.696940360] [local_costmap.local_costmap]: Sensor origin at (3.97, 1.41 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320690.896939646] [local_costmap.local_costmap]: Sensor origin at (3.97, 1.41 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320691.096944839] [local_costmap.local_costmap]: Sensor origin at (3.97, 1.41 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320691.296937760] [local_costmap.local_costmap]: Sensor origin at (3.97, 1.41 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320691.497325150] [local_costmap.local_costmap]: Sensor origin at (3.97, 1.41 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320691.696952205] [local_costmap.local_costmap]: Sensor origin at (3.98, 1.42 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320691.896931534] [local_costmap.local_costmap]: Sensor origin at (3.98, 1.42 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320692.096942161] [local_costmap.local_costmap]: Sensor origin at (3.98, 1.42 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320692.296935601] [local_costmap.local_costmap]: Sensor origin at (3.98, 1.42 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320692.497265496] [local_costmap.local_costmap]: Sensor origin at (3.98, 1.42 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320692.696937006] [local_costmap.local_costmap]: Sensor origin at (3.98, 1.43 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320692.896949450] [local_costmap.local_costmap]: Sensor origin at (3.98, 1.43 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320693.096964142] [local_costmap.local_costmap]: Sensor origin at (3.98, 1.43 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320693.296948067] [local_costmap.local_costmap]: Sensor origin at (3.98, 1.43 1.48) is out of map bounds (2.52, -0.06, -0.10) to (5.49, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320693.497250664] [local_costmap.local_costmap]: Sensor origin at (3.98, 1.43 1.48) is out of map bounds (2.46, -0.06, -0.10) to (5.43, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320693.696938191] [local_costmap.local_costmap]: Sensor origin at (3.97, 1.44 1.48) is out of map bounds (2.46, -0.06, -0.10) to (5.43, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320693.896937978] [local_costmap.local_costmap]: Sensor origin at (3.95, 1.44 1.48) is out of map bounds (2.46, -0.06, -0.10) to (5.43, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320694.096970832] [local_costmap.local_costmap]: Sensor origin at (3.92, 1.45 1.48) is out of map bounds (2.40, -0.06, -0.10) to (5.37, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320694.296947615] [local_costmap.local_costmap]: Sensor origin at (3.89, 1.46 1.49) is out of map bounds (2.40, -0.06, -0.10) to (5.37, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320694.497251564] [local_costmap.local_costmap]: Sensor origin at (3.87, 1.46 1.49) is out of map bounds (2.34, -0.06, -0.10) to (5.31, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320694.696942515] [local_costmap.local_costmap]: Sensor origin at (3.86, 1.47 1.49) is out of map bounds (2.34, -0.06, -0.10) to (5.31, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320694.896937653] [local_costmap.local_costmap]: Sensor origin at (3.86, 1.47 1.49) is out of map bounds (2.34, -0.06, -0.10) to (5.31, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320695.096935825] [local_costmap.local_costmap]: Sensor origin at (3.86, 1.47 1.49) is out of map bounds (2.34, -0.06, -0.10) to (5.31, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320695.296920703] [local_costmap.local_costmap]: Sensor origin at (3.86, 1.47 1.49) is out of map bounds (2.34, -0.06, -0.10) to (5.31, 2.91, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320695.497259110] [local_costmap.local_costmap]: Sensor origin at (3.84, 1.47 1.49) is out of map bounds (2.34, 0.00, -0.10) to (5.31, 2.97, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320695.696933363] [local_costmap.local_costmap]: Sensor origin at (3.82, 1.48 1.49) is out of map bounds (2.28, 0.00, -0.10) to (5.25, 2.97, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320695.896937524] [local_costmap.local_costmap]: Sensor origin at (3.80, 1.48 1.49) is out of map bounds (2.28, 0.00, -0.10) to (5.25, 2.97, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320696.096959497] [local_costmap.local_costmap]: Sensor origin at (3.77, 1.49 1.49) is out of map bounds (2.28, 0.00, -0.10) to (5.25, 2.97, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320696.296934452] [local_costmap.local_costmap]: Sensor origin at (3.76, 1.49 1.49) is out of map bounds (2.22, 0.00, -0.10) to (5.19, 2.97, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320696.497359159] [local_costmap.local_costmap]: Sensor origin at (3.73, 1.50 1.49) is out of map bounds (2.22, 0.00, -0.10) to (5.19, 2.97, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320696.696944387] [local_costmap.local_costmap]: Sensor origin at (3.71, 1.51 1.49) is out of map bounds (2.22, 0.00, -0.10) to (5.19, 2.97, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320696.896905116] [local_costmap.local_costmap]: Sensor origin at (3.68, 1.51 1.49) is out of map bounds (2.16, 0.00, -0.10) to (5.13, 2.97, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320697.096924519] [local_costmap.local_costmap]: Sensor origin at (3.65, 1.52 1.49) is out of map bounds (2.16, 0.00, -0.10) to (5.13, 2.97, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320697.296925484] [local_costmap.local_costmap]: Sensor origin at (3.63, 1.53 1.49) is out of map bounds (2.10, 0.00, -0.10) to (5.07, 2.97, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320697.497151108] [local_costmap.local_costmap]: Sensor origin at (3.61, 1.53 1.49) is out of map bounds (2.10, 0.06, -0.10) to (5.07, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320697.696959403] [local_costmap.local_costmap]: Sensor origin at (3.59, 1.54 1.49) is out of map bounds (2.10, 0.06, -0.10) to (5.07, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320697.896945906] [local_costmap.local_costmap]: Sensor origin at (3.56, 1.54 1.49) is out of map bounds (2.04, 0.06, -0.10) to (5.01, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320698.096944283] [local_costmap.local_costmap]: Sensor origin at (3.55, 1.55 1.49) is out of map bounds (2.04, 0.06, -0.10) to (5.01, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320698.296924995] [local_costmap.local_costmap]: Sensor origin at (3.52, 1.56 1.49) is out of map bounds (2.04, 0.06, -0.10) to (5.01, 3.03, 0.78). The costmap cannot raytrace for it.
+[INFO] [1797320698.496933939] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 446 X 278 at 0.050000 m/pix
+[WARN] [1797320698.497397051] [local_costmap.local_costmap]: Sensor origin at (3.49, 1.56 1.49) is out of map bounds (1.98, 0.06, -0.10) to (4.95, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320698.696931120] [local_costmap.local_costmap]: Sensor origin at (3.48, 1.57 1.49) is out of map bounds (1.98, 0.06, -0.10) to (4.95, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320698.896938030] [local_costmap.local_costmap]: Sensor origin at (3.45, 1.57 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320699.096942206] [local_costmap.local_costmap]: Sensor origin at (3.43, 1.58 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320699.296934646] [local_costmap.local_costmap]: Sensor origin at (3.42, 1.58 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320699.497277774] [local_costmap.local_costmap]: Sensor origin at (3.41, 1.58 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320699.696935170] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320699.896942983] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320700.096938030] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320700.296954567] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320700.497311211] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320700.696945505] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320700.896949246] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320701.096952976] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320701.296954340] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320701.497315303] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320701.696960206] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320701.896941951] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320702.096953888] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320702.296961925] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320702.497330157] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320702.696936537] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320702.896934690] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320703.096938862] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320703.296928879] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320703.497273229] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320703.696966047] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320703.896939680] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320704.096954701] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320704.296930704] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320704.497330527] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320704.696943593] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320704.896937379] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320705.096948536] [local_costmap.local_costmap]: Sensor origin at (3.40, 1.59 1.49) is out of map bounds (1.92, 0.06, -0.10) to (4.89, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320705.296938230] [local_costmap.local_costmap]: Sensor origin at (3.39, 1.59 1.49) is out of map bounds (1.86, 0.06, -0.10) to (4.83, 3.03, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320705.497270727] [local_costmap.local_costmap]: Sensor origin at (3.38, 1.59 1.49) is out of map bounds (1.86, 0.12, -0.10) to (4.83, 3.09, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320705.696946409] [local_costmap.local_costmap]: Sensor origin at (3.35, 1.60 1.49) is out of map bounds (1.86, 0.12, -0.10) to (4.83, 3.09, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320705.896925681] [local_costmap.local_costmap]: Sensor origin at (3.31, 1.61 1.50) is out of map bounds (1.80, 0.12, -0.10) to (4.77, 3.09, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320706.096926338] [local_costmap.local_costmap]: Sensor origin at (3.30, 1.61 1.50) is out of map bounds (1.80, 0.12, -0.10) to (4.77, 3.09, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320706.296938931] [local_costmap.local_costmap]: Sensor origin at (3.27, 1.62 1.50) is out of map bounds (1.74, 0.12, -0.10) to (4.71, 3.09, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320706.497300416] [local_costmap.local_costmap]: Sensor origin at (3.26, 1.62 1.50) is out of map bounds (1.74, 0.12, -0.10) to (4.71, 3.09, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320706.696938774] [local_costmap.local_costmap]: Sensor origin at (3.23, 1.63 1.50) is out of map bounds (1.74, 0.12, -0.10) to (4.71, 3.09, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320706.896951755] [local_costmap.local_costmap]: Sensor origin at (3.21, 1.63 1.50) is out of map bounds (1.68, 0.12, -0.10) to (4.65, 3.09, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320707.096958355] [local_costmap.local_costmap]: Sensor origin at (3.18, 1.64 1.50) is out of map bounds (1.68, 0.12, -0.10) to (4.65, 3.09, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320707.296950326] [local_costmap.local_costmap]: Sensor origin at (3.16, 1.64 1.50) is out of map bounds (1.68, 0.12, -0.10) to (4.65, 3.09, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320707.497277887] [local_costmap.local_costmap]: Sensor origin at (3.14, 1.65 1.50) is out of map bounds (1.62, 0.12, -0.10) to (4.59, 3.09, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320707.696962043] [local_costmap.local_costmap]: Sensor origin at (3.11, 1.65 1.50) is out of map bounds (1.62, 0.18, -0.10) to (4.59, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320707.896927051] [local_costmap.local_costmap]: Sensor origin at (3.10, 1.66 1.50) is out of map bounds (1.56, 0.18, -0.10) to (4.53, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320708.096941550] [local_costmap.local_costmap]: Sensor origin at (3.07, 1.67 1.50) is out of map bounds (1.56, 0.18, -0.10) to (4.53, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320708.296945916] [local_costmap.local_costmap]: Sensor origin at (3.06, 1.67 1.50) is out of map bounds (1.56, 0.18, -0.10) to (4.53, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320708.497301553] [local_costmap.local_costmap]: Sensor origin at (3.03, 1.68 1.50) is out of map bounds (1.50, 0.18, -0.10) to (4.47, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320708.696942956] [local_costmap.local_costmap]: Sensor origin at (3.02, 1.68 1.50) is out of map bounds (1.50, 0.18, -0.10) to (4.47, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320708.896923362] [local_costmap.local_costmap]: Sensor origin at (2.99, 1.69 1.50) is out of map bounds (1.50, 0.18, -0.10) to (4.47, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320709.096921339] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320709.296940935] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320709.497285897] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320709.696943076] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320709.896932091] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320710.096952525] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320710.296944135] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320710.497306311] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320710.696944994] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320710.896990493] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320711.096957761] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320711.296941824] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320711.497277843] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320711.696939819] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320711.896923146] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320712.096946266] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320712.296937629] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320712.497265784] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320712.696935917] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320712.896961094] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320713.096929165] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320713.296945520] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320713.497272739] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320713.696922116] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320713.896947798] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320714.096948545] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320714.296943484] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320714.497284366] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320714.696933759] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320714.896971382] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320715.096940917] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320715.296943380] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320715.497282949] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.69 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320715.696944019] [local_costmap.local_costmap]: Sensor origin at (2.95, 1.68 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320715.896956326] [local_costmap.local_costmap]: Sensor origin at (2.95, 1.68 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320716.096933159] [local_costmap.local_costmap]: Sensor origin at (2.95, 1.68 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320716.296939324] [local_costmap.local_costmap]: Sensor origin at (2.95, 1.67 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320716.497275686] [local_costmap.local_costmap]: Sensor origin at (2.94, 1.67 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320716.696950628] [local_costmap.local_costmap]: Sensor origin at (2.94, 1.67 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320716.896978848] [local_costmap.local_costmap]: Sensor origin at (2.94, 1.67 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320717.096942223] [local_costmap.local_costmap]: Sensor origin at (2.94, 1.67 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320717.296954361] [local_costmap.local_costmap]: Sensor origin at (2.93, 1.66 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320717.497267691] [local_costmap.local_costmap]: Sensor origin at (2.93, 1.66 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320717.696949308] [local_costmap.local_costmap]: Sensor origin at (2.93, 1.66 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320717.896938419] [local_costmap.local_costmap]: Sensor origin at (2.92, 1.66 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320718.096942405] [local_costmap.local_costmap]: Sensor origin at (2.92, 1.66 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320718.296965526] [local_costmap.local_costmap]: Sensor origin at (2.92, 1.66 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320718.497319170] [local_costmap.local_costmap]: Sensor origin at (2.91, 1.66 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320718.696938463] [local_costmap.local_costmap]: Sensor origin at (2.91, 1.66 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320718.896954635] [local_costmap.local_costmap]: Sensor origin at (2.91, 1.66 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320719.096938935] [local_costmap.local_costmap]: Sensor origin at (2.90, 1.66 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320719.296947168] [local_costmap.local_costmap]: Sensor origin at (2.90, 1.66 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320719.497278415] [local_costmap.local_costmap]: Sensor origin at (2.90, 1.66 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320719.696946006] [local_costmap.local_costmap]: Sensor origin at (2.90, 1.66 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320719.896945295] [local_costmap.local_costmap]: Sensor origin at (2.89, 1.66 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320720.096951032] [local_costmap.local_costmap]: Sensor origin at (2.89, 1.67 1.50) is out of map bounds (1.44, 0.18, -0.10) to (4.41, 3.15, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320720.296944582] [local_costmap.local_costmap]: Sensor origin at (2.90, 1.68 1.50) is out of map bounds (1.44, 0.24, -0.10) to (4.41, 3.21, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320720.497282161] [local_costmap.local_costmap]: Sensor origin at (2.90, 1.69 1.50) is out of map bounds (1.44, 0.24, -0.10) to (4.41, 3.21, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320720.696941452] [local_costmap.local_costmap]: Sensor origin at (2.92, 1.72 1.50) is out of map bounds (1.44, 0.24, -0.10) to (4.41, 3.21, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320720.896934753] [local_costmap.local_costmap]: Sensor origin at (2.92, 1.74 1.50) is out of map bounds (1.44, 0.30, -0.10) to (4.41, 3.27, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320721.096939492] [local_costmap.local_costmap]: Sensor origin at (2.93, 1.77 1.50) is out of map bounds (1.44, 0.30, -0.10) to (4.41, 3.27, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320721.296942565] [local_costmap.local_costmap]: Sensor origin at (2.94, 1.80 1.50) is out of map bounds (1.44, 0.30, -0.10) to (4.41, 3.27, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320721.497289588] [local_costmap.local_costmap]: Sensor origin at (2.95, 1.81 1.50) is out of map bounds (1.44, 0.36, -0.10) to (4.41, 3.33, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320721.696943086] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.84 1.50) is out of map bounds (1.44, 0.36, -0.10) to (4.41, 3.33, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320721.896937967] [local_costmap.local_costmap]: Sensor origin at (2.96, 1.85 1.50) is out of map bounds (1.44, 0.42, -0.10) to (4.41, 3.39, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320722.096922724] [local_costmap.local_costmap]: Sensor origin at (2.97, 1.88 1.50) is out of map bounds (1.50, 0.42, -0.10) to (4.47, 3.39, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320722.296927124] [local_costmap.local_costmap]: Sensor origin at (2.98, 1.90 1.50) is out of map bounds (1.50, 0.42, -0.10) to (4.47, 3.39, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320722.497165642] [local_costmap.local_costmap]: Sensor origin at (2.99, 1.92 1.50) is out of map bounds (1.50, 0.48, -0.10) to (4.47, 3.45, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320722.696994692] [local_costmap.local_costmap]: Sensor origin at (3.00, 1.94 1.50) is out of map bounds (1.50, 0.48, -0.10) to (4.47, 3.45, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320722.897004946] [local_costmap.local_costmap]: Sensor origin at (3.01, 1.96 1.50) is out of map bounds (1.50, 0.48, -0.10) to (4.47, 3.45, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320723.096979116] [local_costmap.local_costmap]: Sensor origin at (3.01, 1.96 1.50) is out of map bounds (1.50, 0.48, -0.10) to (4.47, 3.45, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320723.296996230] [local_costmap.local_costmap]: Sensor origin at (3.01, 1.96 1.50) is out of map bounds (1.50, 0.48, -0.10) to (4.47, 3.45, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320723.497651737] [local_costmap.local_costmap]: Sensor origin at (3.01, 1.96 1.50) is out of map bounds (1.50, 0.48, -0.10) to (4.47, 3.45, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320723.696993206] [local_costmap.local_costmap]: Sensor origin at (3.01, 1.97 1.50) is out of map bounds (1.50, 0.54, -0.10) to (4.47, 3.51, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320723.897007737] [local_costmap.local_costmap]: Sensor origin at (3.02, 2.00 1.50) is out of map bounds (1.50, 0.54, -0.10) to (4.47, 3.51, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320724.096942788] [local_costmap.local_costmap]: Sensor origin at (3.03, 2.02 1.50) is out of map bounds (1.50, 0.54, -0.10) to (4.47, 3.51, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320724.296950118] [local_costmap.local_costmap]: Sensor origin at (3.03, 2.04 1.50) is out of map bounds (1.50, 0.60, -0.10) to (4.47, 3.57, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320724.497316680] [local_costmap.local_costmap]: Sensor origin at (3.04, 2.07 1.50) is out of map bounds (1.56, 0.60, -0.10) to (4.53, 3.57, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320724.696924984] [local_costmap.local_costmap]: Sensor origin at (3.04, 2.09 1.50) is out of map bounds (1.56, 0.60, -0.10) to (4.53, 3.57, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320724.896942298] [local_costmap.local_costmap]: Sensor origin at (3.04, 2.10 1.50) is out of map bounds (1.56, 0.60, -0.10) to (4.53, 3.57, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320725.096933992] [local_costmap.local_costmap]: Sensor origin at (3.04, 2.10 1.50) is out of map bounds (1.56, 0.66, -0.10) to (4.53, 3.63, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320725.296942472] [local_costmap.local_costmap]: Sensor origin at (3.04, 2.11 1.50) is out of map bounds (1.56, 0.66, -0.10) to (4.53, 3.63, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320725.497307708] [local_costmap.local_costmap]: Sensor origin at (3.05, 2.12 1.50) is out of map bounds (1.56, 0.66, -0.10) to (4.53, 3.63, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320725.696942214] [local_costmap.local_costmap]: Sensor origin at (3.05, 2.14 1.50) is out of map bounds (1.56, 0.72, -0.10) to (4.53, 3.69, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320725.896931765] [local_costmap.local_costmap]: Sensor origin at (3.07, 2.19 1.51) is out of map bounds (1.56, 0.72, -0.10) to (4.53, 3.69, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320726.096941244] [local_costmap.local_costmap]: Sensor origin at (3.07, 2.22 1.51) is out of map bounds (1.56, 0.78, -0.10) to (4.53, 3.75, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320726.296939891] [local_costmap.local_costmap]: Sensor origin at (3.09, 2.28 1.51) is out of map bounds (1.56, 0.84, -0.10) to (4.53, 3.81, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320726.497292792] [local_costmap.local_costmap]: Sensor origin at (3.09, 2.31 1.51) is out of map bounds (1.62, 0.90, -0.10) to (4.59, 3.87, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320726.696938735] [local_costmap.local_costmap]: Sensor origin at (3.11, 2.36 1.51) is out of map bounds (1.62, 0.90, -0.10) to (4.59, 3.87, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320726.896948978] [local_costmap.local_costmap]: Sensor origin at (3.12, 2.42 1.52) is out of map bounds (1.62, 0.96, -0.10) to (4.59, 3.93, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320727.096942534] [local_costmap.local_costmap]: Sensor origin at (3.13, 2.46 1.52) is out of map bounds (1.62, 1.02, -0.10) to (4.59, 3.99, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320727.296943366] [local_costmap.local_costmap]: Sensor origin at (3.14, 2.52 1.52) is out of map bounds (1.62, 1.08, -0.10) to (4.59, 4.05, 0.78). The costmap cannot raytrace for it.
+[INFO] [1797320727.496935701] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 458 X 278 at 0.050000 m/pix
+[WARN] [1797320727.497441221] [local_costmap.local_costmap]: Sensor origin at (3.15, 2.55 1.52) is out of map bounds (1.62, 1.08, -0.10) to (4.59, 4.05, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320727.696949987] [local_costmap.local_costmap]: Sensor origin at (3.16, 2.60 1.52) is out of map bounds (1.68, 1.14, -0.10) to (4.65, 4.11, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320727.896947900] [local_costmap.local_costmap]: Sensor origin at (3.17, 2.63 1.52) is out of map bounds (1.68, 1.20, -0.10) to (4.65, 4.17, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320728.096929383] [local_costmap.local_costmap]: Sensor origin at (3.18, 2.69 1.52) is out of map bounds (1.68, 1.26, -0.10) to (4.65, 4.23, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320728.296953169] [local_costmap.local_costmap]: Sensor origin at (3.19, 2.72 1.52) is out of map bounds (1.68, 1.26, -0.10) to (4.65, 4.23, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320728.497281564] [local_costmap.local_costmap]: Sensor origin at (3.20, 2.78 1.52) is out of map bounds (1.68, 1.32, -0.10) to (4.65, 4.29, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320728.696961567] [local_costmap.local_costmap]: Sensor origin at (3.21, 2.83 1.52) is out of map bounds (1.74, 1.38, -0.10) to (4.71, 4.35, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320728.896942739] [local_costmap.local_costmap]: Sensor origin at (3.22, 2.86 1.52) is out of map bounds (1.74, 1.44, -0.10) to (4.71, 4.41, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320729.096943880] [local_costmap.local_costmap]: Sensor origin at (3.23, 2.92 1.52) is out of map bounds (1.74, 1.44, -0.10) to (4.71, 4.41, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320729.296925225] [local_costmap.local_costmap]: Sensor origin at (3.24, 2.95 1.52) is out of map bounds (1.74, 1.50, -0.10) to (4.71, 4.47, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320729.497293882] [local_costmap.local_costmap]: Sensor origin at (3.25, 3.01 1.52) is out of map bounds (1.74, 1.56, -0.10) to (4.71, 4.53, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320729.696943633] [local_costmap.local_costmap]: Sensor origin at (3.27, 3.06 1.52) is out of map bounds (1.74, 1.62, -0.10) to (4.71, 4.59, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320729.896927577] [local_costmap.local_costmap]: Sensor origin at (3.27, 3.09 1.52) is out of map bounds (1.80, 1.62, -0.10) to (4.77, 4.59, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320730.096946186] [local_costmap.local_costmap]: Sensor origin at (3.28, 3.15 1.52) is out of map bounds (1.80, 1.68, -0.10) to (4.77, 4.65, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320730.296945288] [local_costmap.local_costmap]: Sensor origin at (3.29, 3.18 1.52) is out of map bounds (1.80, 1.74, -0.10) to (4.77, 4.71, 0.78). The costmap cannot raytrace for it.
+[INFO] [1797320730.496906888] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 458 X 278 at 0.050000 m/pix
+[WARN] [1797320730.497385108] [local_costmap.local_costmap]: Sensor origin at (3.30, 3.24 1.52) is out of map bounds (1.80, 1.80, -0.10) to (4.77, 4.77, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320730.696945160] [local_costmap.local_costmap]: Sensor origin at (3.31, 3.27 1.52) is out of map bounds (1.80, 1.80, -0.10) to (4.77, 4.77, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320730.896950591] [local_costmap.local_costmap]: Sensor origin at (3.32, 3.32 1.52) is out of map bounds (1.80, 1.86, -0.10) to (4.77, 4.83, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320731.096943481] [local_costmap.local_costmap]: Sensor origin at (3.34, 3.38 1.52) is out of map bounds (1.86, 1.92, -0.10) to (4.83, 4.89, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320731.296944521] [local_costmap.local_costmap]: Sensor origin at (3.34, 3.41 1.52) is out of map bounds (1.86, 1.98, -0.10) to (4.83, 4.95, 0.78). The costmap cannot raytrace for it.
+[INFO] [1797320731.496934964] [local_costmap.local_costmap]: StaticLayer: Resizing static layer to 458 X 280 at 0.050000 m/pix
+[WARN] [1797320731.497425012] [local_costmap.local_costmap]: Sensor origin at (3.36, 3.47 1.52) is out of map bounds (1.86, 1.98, -0.10) to (4.83, 4.95, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320731.696941760] [local_costmap.local_costmap]: Sensor origin at (3.36, 3.50 1.52) is out of map bounds (1.86, 2.04, -0.10) to (4.83, 5.01, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320731.896932812] [local_costmap.local_costmap]: Sensor origin at (3.38, 3.55 1.52) is out of map bounds (1.86, 2.10, -0.10) to (4.83, 5.07, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320732.096941842] [local_costmap.local_costmap]: Sensor origin at (3.38, 3.58 1.52) is out of map bounds (1.86, 2.16, -0.10) to (4.83, 5.13, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320732.296942674] [local_costmap.local_costmap]: Sensor origin at (3.40, 3.64 1.52) is out of map bounds (1.92, 2.16, -0.10) to (4.89, 5.13, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320732.497323908] [local_costmap.local_costmap]: Sensor origin at (3.41, 3.69 1.52) is out of map bounds (1.92, 2.22, -0.10) to (4.89, 5.19, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320732.696926796] [local_costmap.local_costmap]: Sensor origin at (3.41, 3.72 1.52) is out of map bounds (1.92, 2.28, -0.10) to (4.89, 5.25, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320732.896968975] [local_costmap.local_costmap]: Sensor origin at (3.42, 3.74 1.52) is out of map bounds (1.92, 2.28, -0.10) to (4.89, 5.25, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320733.096934735] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.78 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320733.296932365] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320733.497289567] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320733.696955763] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320733.896939438] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320734.096923384] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320734.296921373] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320734.497337935] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320734.696927452] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320734.896949001] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320735.096939250] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320735.296936137] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320735.497199806] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320735.696944695] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320735.896922045] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320736.096927857] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320736.296947294] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320736.497337352] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320736.696943018] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320736.896943662] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320737.096944325] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320737.296944662] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320737.497328349] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320737.696949290] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320737.896937089] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320738.096943969] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320738.296944626] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320738.497358568] [local_costmap.local_costmap]: Sensor origin at (3.44, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320738.696950650] [local_costmap.local_costmap]: Sensor origin at (3.44, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320738.896936356] [local_costmap.local_costmap]: Sensor origin at (3.44, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320739.096926718] [local_costmap.local_costmap]: Sensor origin at (3.44, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320739.296945793] [local_costmap.local_costmap]: Sensor origin at (3.45, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320739.497303866] [local_costmap.local_costmap]: Sensor origin at (3.45, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320739.696943617] [local_costmap.local_costmap]: Sensor origin at (3.45, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320739.896946958] [local_costmap.local_costmap]: Sensor origin at (3.46, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320740.096934552] [local_costmap.local_costmap]: Sensor origin at (3.46, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320740.296951642] [local_costmap.local_costmap]: Sensor origin at (3.46, 3.79 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320740.497287199] [local_costmap.local_costmap]: Sensor origin at (3.46, 3.80 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320740.696942178] [local_costmap.local_costmap]: Sensor origin at (3.47, 3.80 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320740.896941613] [local_costmap.local_costmap]: Sensor origin at (3.47, 3.80 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320741.096966789] [local_costmap.local_costmap]: Sensor origin at (3.47, 3.80 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320741.296951842] [local_costmap.local_costmap]: Sensor origin at (3.47, 3.80 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320741.497282700] [local_costmap.local_costmap]: Sensor origin at (3.47, 3.81 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320741.696943525] [local_costmap.local_costmap]: Sensor origin at (3.47, 3.81 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320741.896926002] [local_costmap.local_costmap]: Sensor origin at (3.47, 3.81 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320742.096988797] [local_costmap.local_costmap]: Sensor origin at (3.48, 3.81 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320742.296936440] [local_costmap.local_costmap]: Sensor origin at (3.48, 3.81 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320742.497285219] [local_costmap.local_costmap]: Sensor origin at (3.48, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320742.696946991] [local_costmap.local_costmap]: Sensor origin at (3.48, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320742.896939717] [local_costmap.local_costmap]: Sensor origin at (3.48, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320743.096940122] [local_costmap.local_costmap]: Sensor origin at (3.48, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320743.296943012] [local_costmap.local_costmap]: Sensor origin at (3.48, 3.83 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320743.497292777] [local_costmap.local_costmap]: Sensor origin at (3.48, 3.83 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320743.696931973] [local_costmap.local_costmap]: Sensor origin at (3.48, 3.83 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320743.896952054] [local_costmap.local_costmap]: Sensor origin at (3.48, 3.84 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320744.096923227] [local_costmap.local_costmap]: Sensor origin at (3.48, 3.84 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320744.296936766] [local_costmap.local_costmap]: Sensor origin at (3.48, 3.84 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320744.497286463] [local_costmap.local_costmap]: Sensor origin at (3.47, 3.84 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320744.696945030] [local_costmap.local_costmap]: Sensor origin at (3.47, 3.85 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320744.896923770] [local_costmap.local_costmap]: Sensor origin at (3.47, 3.85 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320745.096985494] [local_costmap.local_costmap]: Sensor origin at (3.47, 3.85 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320745.296937500] [local_costmap.local_costmap]: Sensor origin at (3.47, 3.85 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320745.497286215] [local_costmap.local_costmap]: Sensor origin at (3.47, 3.86 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320745.696934886] [local_costmap.local_costmap]: Sensor origin at (3.47, 3.86 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320745.896936213] [local_costmap.local_costmap]: Sensor origin at (3.46, 3.84 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320746.096941620] [local_costmap.local_costmap]: Sensor origin at (3.45, 3.83 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320746.296970070] [local_costmap.local_costmap]: Sensor origin at (3.44, 3.83 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320746.497279008] [local_costmap.local_costmap]: Sensor origin at (3.44, 3.83 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320746.696966480] [local_costmap.local_costmap]: Sensor origin at (3.46, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320746.896953716] [local_costmap.local_costmap]: Sensor origin at (3.47, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320747.096943434] [local_costmap.local_costmap]: Sensor origin at (3.46, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320747.296919095] [local_costmap.local_costmap]: Sensor origin at (3.44, 3.84 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320747.497316706] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.84 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320747.696931681] [local_costmap.local_costmap]: Sensor origin at (3.42, 3.86 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320747.896945365] [local_costmap.local_costmap]: Sensor origin at (3.41, 3.86 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320748.096930715] [local_costmap.local_costmap]: Sensor origin at (3.39, 3.86 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320748.296936050] [local_costmap.local_costmap]: Sensor origin at (3.40, 3.83 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320748.497147288] [local_costmap.local_costmap]: Sensor origin at (3.40, 3.84 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320748.696929124] [local_costmap.local_costmap]: Sensor origin at (3.41, 3.85 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320748.896928627] [local_costmap.local_costmap]: Sensor origin at (3.40, 3.84 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320749.096932215] [local_costmap.local_costmap]: Sensor origin at (3.39, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320749.296936684] [local_costmap.local_costmap]: Sensor origin at (3.39, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320749.497278094] [local_costmap.local_costmap]: Sensor origin at (3.39, 3.83 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320749.696942795] [local_costmap.local_costmap]: Sensor origin at (3.37, 3.83 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320749.896925958] [local_costmap.local_costmap]: Sensor origin at (3.37, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320750.096934231] [local_costmap.local_costmap]: Sensor origin at (3.39, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320750.296936807] [local_costmap.local_costmap]: Sensor origin at (3.39, 3.81 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320750.497165523] [local_costmap.local_costmap]: Sensor origin at (3.38, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320750.696924360] [local_costmap.local_costmap]: Sensor origin at (3.38, 3.81 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320750.896926363] [local_costmap.local_costmap]: Sensor origin at (3.38, 3.81 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320751.096927731] [local_costmap.local_costmap]: Sensor origin at (3.37, 3.81 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320751.296948193] [local_costmap.local_costmap]: Sensor origin at (3.37, 3.81 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320751.497183476] [local_costmap.local_costmap]: Sensor origin at (3.37, 3.80 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320751.696936801] [local_costmap.local_costmap]: Sensor origin at (3.37, 3.80 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320751.896926476] [local_costmap.local_costmap]: Sensor origin at (3.37, 3.81 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320752.096937574] [local_costmap.local_costmap]: Sensor origin at (3.37, 3.81 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320752.296935817] [local_costmap.local_costmap]: Sensor origin at (3.37, 3.80 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320752.497362348] [local_costmap.local_costmap]: Sensor origin at (3.37, 3.80 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320752.696948810] [local_costmap.local_costmap]: Sensor origin at (3.37, 3.81 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320752.896929909] [local_costmap.local_costmap]: Sensor origin at (3.37, 3.80 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320753.096922845] [local_costmap.local_costmap]: Sensor origin at (3.38, 3.80 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320753.296930167] [local_costmap.local_costmap]: Sensor origin at (3.37, 3.80 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[INFO] [1797320753.460069877] [local_costmap.local_costmap]: Message Filter dropping message: frame 'rplidar_link' at time 1797320753.150 for reason 'the timestamp on the message is earlier than all the data in the transform cache'
+[WARN] [1797320753.497454830] [local_costmap.local_costmap]: Sensor origin at (3.37, 3.80 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320753.696947922] [local_costmap.local_costmap]: Sensor origin at (3.36, 3.81 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320753.896964336] [local_costmap.local_costmap]: Sensor origin at (3.36, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320754.096863359] [local_costmap.local_costmap]: Sensor origin at (3.36, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320754.296933550] [local_costmap.local_costmap]: Sensor origin at (3.36, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320754.497320382] [local_costmap.local_costmap]: Sensor origin at (3.40, 3.80 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320754.696959778] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320754.896928828] [local_costmap.local_costmap]: Sensor origin at (3.44, 3.84 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320755.096959107] [local_costmap.local_costmap]: Sensor origin at (3.44, 3.85 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320755.296950124] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.87 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320755.497327321] [local_costmap.local_costmap]: Sensor origin at (3.42, 3.86 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320755.696946511] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.84 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320755.896940309] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.84 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320756.096939869] [local_costmap.local_costmap]: Sensor origin at (3.43, 3.84 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320756.296939507] [local_costmap.local_costmap]: Sensor origin at (3.44, 3.84 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320756.497302624] [local_costmap.local_costmap]: Sensor origin at (3.42, 3.83 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320756.696941411] [local_costmap.local_costmap]: Sensor origin at (3.41, 3.83 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320756.896946688] [local_costmap.local_costmap]: Sensor origin at (3.40, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320757.096950697] [local_costmap.local_costmap]: Sensor origin at (3.40, 3.81 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320757.296993247] [local_costmap.local_costmap]: Sensor origin at (3.40, 3.81 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320757.497288389] [local_costmap.local_costmap]: Sensor origin at (3.40, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320757.696935257] [local_costmap.local_costmap]: Sensor origin at (3.40, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320757.896941690] [local_costmap.local_costmap]: Sensor origin at (3.38, 3.81 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320758.096940226] [local_costmap.local_costmap]: Sensor origin at (3.38, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320758.296938106] [local_costmap.local_costmap]: Sensor origin at (3.39, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320758.497324855] [local_costmap.local_costmap]: Sensor origin at (3.39, 3.83 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320758.696938305] [local_costmap.local_costmap]: Sensor origin at (3.38, 3.83 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320758.896942138] [local_costmap.local_costmap]: Sensor origin at (3.38, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320759.096933263] [local_costmap.local_costmap]: Sensor origin at (3.38, 3.82 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320759.296953849] [local_costmap.local_costmap]: Sensor origin at (3.38, 3.83 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320759.497283407] [local_costmap.local_costmap]: Sensor origin at (3.39, 3.83 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[WARN] [1797320759.696945962] [local_costmap.local_costmap]: Sensor origin at (3.38, 3.83 1.52) is out of map bounds (1.92, 2.34, -0.10) to (4.89, 5.31, 0.78). The costmap cannot raytrace for it.
+[INFO] [1797320759.740618567] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [1797320759.740716872] [controller_server]: Running Nav2 LifecycleNode rcl preshutdown (controller_server)
+[INFO] [1797320759.740833970] [controller_server]: Deactivating
+[INFO] [1797320759.740862480] [controller_server]: Deactivating controller: BoxRoute of type regulated_pure_pursuit_controller::RegulatedPurePursuitController
+[INFO] [1797320759.740876358] [controller_server]: Deactivating controller: FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[INFO] [1797320759.740906453] [MPPIController]: Deactivated MPPI Controller: FollowPath
+[INFO] [1797320759.740935796] [local_costmap.local_costmap]: Deactivating
+[INFO] [1797320759.954398099] [controller_server]: Destroying bond (controller_server) to lifecycle manager.
+[INFO] [1797320759.964739366] [controller_server]: Cleaning up
+[INFO] [1797320759.964776715] [controller_server]: Cleaning up controller: BoxRoute of type regulated_pure_pursuit_controller::RegulatedPurePursuitController
+[INFO] [1797320759.964797314] [controller_server]: Cleaning up controller: FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[INFO] [1797320759.964887738] [MPPIController]: Cleaned up MPPI Controller: FollowPath
+[INFO] [1797320759.965153866] [local_costmap.local_costmap]: Cleaning up
+[INFO] [1797320760.959565175] [controller_server]: Destroying bond (controller_server) to lifecycle manager.

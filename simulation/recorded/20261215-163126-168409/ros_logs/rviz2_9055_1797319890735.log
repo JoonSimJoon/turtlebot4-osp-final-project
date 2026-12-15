@@ -1,0 +1,22 @@
+[INFO] [1797319891.375195327] [rviz2]: Stereo is NOT SUPPORTED
+[INFO] [1797319891.375313402] [rviz2]: OpenGl version: 4.5 (GLSL 4.5)
+[INFO] [1797319891.410538878] [rviz2]: Stereo is NOT SUPPORTED
+[INFO] [1797319898.833698971] [mission_rviz]: Message Filter dropping message: frame 'rplidar_link' at time 1797319897.223 for reason 'discarding message because the queue is full'
+[INFO] [1797319901.533964957] [mission_rviz]: Message Filter dropping message: frame 'rplidar_link' at time 1797319900.036 for reason 'discarding message because the queue is full'
+[ERROR] [1797319901.771462403] [rviz2]: Lookup would require extrapolation into the future.  Requested time 1797319901.804368 but the latest data is at time 1797319901.738977, when looking up transform from frame [rplidar_link] to frame [map]
+[INFO] [1797319901.938532465] [rviz2]: Trying to create a map of size 273 x 407 using 1 swatches
+[ERROR] [1797319902.041187085] [rviz2]: rviz/glsl120/indexed_8bit_image.vert
+rviz/glsl120/indexed_8bit_image.frag
+ GLSL link result : 
+active samplers with a different type refer to the same texture image unit
+[INFO] [1797319905.940388600] [rviz2]: Trying to create a map of size 273 x 410 using 1 swatches
+[INFO] [1797319906.940394700] [rviz2]: Trying to create a map of size 273 x 412 using 1 swatches
+[INFO] [1797319907.940001383] [rviz2]: Trying to create a map of size 274 x 413 using 1 swatches
+[INFO] [1797319909.868737987] [mission_rviz]: Message Filter dropping message: frame 'rplidar_link' at time 1797319909.701 for reason 'unknown'
+[INFO] [1797319909.939227564] [rviz2]: Trying to create a map of size 278 x 454 using 1 swatches
+[INFO] [1797319910.945070551] [rviz2]: Trying to create a map of size 278 x 455 using 1 swatches
+[INFO] [1797319912.939288061] [rviz2]: Trying to create a map of size 279 x 458 using 1 swatches
+[INFO] [1797319914.939851389] [rviz2]: Trying to create a map of size 284 x 458 using 1 swatches
+[INFO] [1797319918.940652217] [rviz2]: Trying to create a map of size 284 x 460 using 1 swatches
+[INFO] [1797319921.939024973] [rviz2]: Trying to create a map of size 287 x 460 using 1 swatches
+[INFO] [1797320183.218143863] [rclcpp]: signal_handler(SIGINT/SIGTERM)

@@ -1,0 +1,24 @@
+[INFO] [1797320654.466793313] [route_server]: 
+	route_server lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1797320662.190345829] [route_server]: Configuring
+[INFO] [1797320662.244323476] [route_server]: Created GraphFileLoader GeoJsonGraphFileLoader of type nav2_route::GeoJsonGraphFileLoader
+[INFO] [1797320662.244388513] [route_server]: Configuring geojson graph file loader
+[INFO] [1797320662.244407236] [route_server]: No graph file provided to load yet.
+[INFO] [1797320662.247604505] [route_server]: Created edge cost function plugin DistanceScorer of type nav2_route::DistanceScorer
+[INFO] [1797320662.247653137] [route_server]: Configuring distance scorer.
+[INFO] [1797320662.247927434] [route_server]: Created edge cost function plugin DynamicEdgesScorer of type nav2_route::DynamicEdgesScorer
+[INFO] [1797320662.247952103] [route_server]: Configuring adjust edges scorer.
+[INFO] [1797320662.255098471] [route_server]: Created route operation AdjustSpeedLimit of type nav2_route::AdjustSpeedLimit
+[INFO] [1797320662.255154013] [route_server]: Configuring Adjust speed limit operation.
+[INFO] [1797320662.256830262] [route_server]: Created route operation ReroutingService of type nav2_route::ReroutingService
+[INFO] [1797320662.256873827] [route_server]: Configuring Rerouting service operation.
+[INFO] [1797320666.935870945] [route_server]: Activating
+[INFO] [1797320666.936143189] [route_server]: Creating bond (route_server) to lifecycle manager.
+[INFO] [1797320759.741327857] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [1797320759.741453533] [route_server]: Running Nav2 LifecycleNode rcl preshutdown (route_server)
+[INFO] [1797320759.741561323] [route_server]: Deactivating
+[INFO] [1797320759.741584553] [route_server]: Destroying bond (route_server) to lifecycle manager.
+[INFO] [1797320759.751912056] [route_server]: Cleaning up
+[INFO] [1797320759.995587108] [route_server]: Destroying bond (route_server) to lifecycle manager.

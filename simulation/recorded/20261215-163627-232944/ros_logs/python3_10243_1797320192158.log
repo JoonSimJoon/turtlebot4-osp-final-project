@@ -1,0 +1,3 @@
+[WARN] [1797320192.351441310] [velocity_logger]: Create3 hazard/wheel telemetry unavailable: install ros-jazzy-irobot-create-msgs; ROS warnings will still be recorded
+[INFO] [1797320192.449452576] [velocity_logger]: Velocity trace: /home/os_hw/tb4-runs/20261215-163627-232944/velocity.csv
+[INFO] [1797320192.451347786] [velocity_logger]: Sensor and TF trace (1 Hz): /home/os_hw/tb4-runs/20261215-163627-232944/sensor_tf.csv

@@ -1,0 +1,2 @@
+[INFO] [1797319891.474047748] [marker_detector]: ArUco ORIGINAL + LiDAR surface localization ready; waiting for camera, scan and TF
+[WARN] [1797319899.622066547] [marker_detector]: Retaining camera observations for capture-time TF: "odom" passed to lookupTransform argument target_frame does not exist. 

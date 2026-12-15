@@ -1,0 +1,8 @@
+image_stamp_sec,id,status,distance_m,odom_x,odom_y
+1797320025.9795294,341,id_rejected_border,,,
+1797320034.6217601,341,id_rejected_border,,,
+1797320068.02275,84,id_rejected_geometry,,,
+1797320074.6294146,682,id_rejected_border,,,
+1797320100.1557088,341,id_rejected_geometry,,,
+1797320159.2158186,341,id_rejected_geometry,,,
+1797320177.0340333,1021,id_rejected_border,,,

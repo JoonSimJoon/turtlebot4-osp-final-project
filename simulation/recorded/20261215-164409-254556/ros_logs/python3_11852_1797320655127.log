@@ -1,0 +1,59 @@
+[INFO] [1797320656.370467809] [explorer]: Mission waiting. Use mission/start, or enable autostart.
+[INFO] [1797320656.555973437] [explorer]: Mission readiness: map_missing_or_stale
+[INFO] [1797320664.552588971] [explorer]: Mission readiness: nav2_lifecycle_not_active
+[INFO] [1797320667.752982700] [explorer]: Mission readiness: ready
+[INFO] [1797320667.757904737] [explorer]: Mission started; driving straight to a wall.
+[INFO] [1797320668.959096793] [explorer]: Right-angle corner observed at (3.85, 4.59) in map (lidar).
+[INFO] [1797320668.959399903] [explorer]: Right-angle corner observed at (7.54, 1.96) in map (lidar).
+[INFO] [1797320669.963868315] [explorer]: Right-angle corner observed at (3.97, 4.61) in map (lidar).
+[INFO] [1797320673.165573536] [explorer]: Right-angle corner observed at (4.57, 4.45) in map (lidar).
+[INFO] [1797320675.556875534] [explorer]: Right-angle corner observed at (4.94, 4.39) in map (lidar).
+[INFO] [1797320675.557162569] [explorer]: Right-angle corner observed at (1.32, 4.99) in map (lidar).
+[INFO] [1797320676.356949780] [explorer]: Right-angle corner observed at (7.05, 1.38) in map (lidar).
+[INFO] [1797320679.758178069] [explorer]: Right-wall scan control: straight -> searching_clear_route.
+[INFO] [1797320679.758826895] [explorer]: Rechecking nearby routes after obstacle_without_clear_wall.
+[INFO] [1797320682.157974610] [explorer]: Right-angle corner observed at (1.21, 4.61) in map (lidar).
+[INFO] [1797320682.770058146] [explorer]: Right-angle corner observed at (-0.12, -5.16) in map (lidar).
+[INFO] [1797320684.168384436] [explorer]: Right-wall scan control: searching_clear_route -> straight.
+[INFO] [1797320684.359255922] [explorer]: Right-angle corner observed at (5.31, 4.38) in map (lidar).
+[INFO] [1797320689.361525372] [explorer]: Right-wall scan control: straight -> searching_clear_route.
+[INFO] [1797320689.362292157] [explorer]: Rechecking nearby routes after obstacle_without_clear_wall.
+[INFO] [1797320690.984589352] [explorer]: Right-angle corner observed at (5.06, -1.21) in map (lidar).
+[INFO] [1797320690.985262826] [explorer]: Right-angle corner observed at (3.59, 4.67) in map (lidar).
+[INFO] [1797320690.985778162] [explorer]: Right-angle corner observed at (1.08, 4.94) in map (lidar).
+[INFO] [1797320692.959963075] [explorer]: Right-angle corner observed at (1.07, 4.58) in map (lidar).
+[INFO] [1797320699.161444010] [explorer]: Right-wall scan control: searching_clear_route -> straight.
+[INFO] [1797320702.562842194] [explorer]: Right-angle corner observed at (7.47, 1.60) in map (lidar).
+[INFO] [1797320704.362000510] [explorer]: Right-wall scan control: straight -> searching_clear_route.
+[INFO] [1797320704.362946632] [explorer]: Rechecking nearby routes after obstacle_without_clear_wall.
+[INFO] [1797320708.960721103] [explorer]: Right-wall scan control: searching_clear_route -> straight.
+[INFO] [1797320714.359284375] [explorer]: Right-wall scan control: straight -> searching_clear_route.
+[INFO] [1797320714.360279132] [explorer]: Rechecking nearby routes after obstacle_without_clear_wall.
+[INFO] [1797320715.158011940] [explorer]: Right-angle corner observed at (1.47, 5.01) in map (lidar).
+[INFO] [1797320715.158493715] [explorer]: Right-angle corner observed at (-2.02, -5.43) in map (lidar).
+[INFO] [1797320715.973940099] [explorer]: Right-angle corner observed at (7.18, 1.27) in map (lidar).
+[INFO] [1797320715.974626806] [explorer]: Right-angle corner observed at (1.43, 4.64) in map (lidar).
+[INFO] [1797320717.761351256] [explorer]: Right-angle corner observed at (1.61, 5.05) in map (lidar).
+[INFO] [1797320718.560850579] [explorer]: Right-angle corner observed at (5.60, 4.17) in map (lidar).
+[INFO] [1797320719.158841932] [explorer]: Right-angle corner observed at (6.17, 4.03) in map (lidar).
+[INFO] [1797320724.562498437] [explorer]: Right-wall scan control: searching_clear_route -> straight.
+[INFO] [1797320729.960672890] [explorer]: Right-angle corner observed at (7.81, 3.95) in map (lidar).
+[INFO] [1797320734.562464540] [explorer]: Right-angle corner observed at (-0.01, -5.54) in map (lidar).
+[INFO] [1797320737.557505076] [explorer]: Right-wall scan control: straight -> aligning.
+[INFO] [1797320738.560037966] [explorer]: Right-angle corner observed at (1.02, 4.77) in map (lidar).
+[INFO] [1797320739.558456983] [explorer]: Right-angle corner observed at (6.85, 4.22) in map (lidar).
+[INFO] [1797320741.956380216] [explorer]: Right-wall scan control: aligning -> aligning_corner.
+[INFO] [1797320745.967624658] [explorer]: Right-angle corner observed at (4.32, -1.36) in map (lidar).
+[INFO] [1797320748.163986086] [explorer]: Right-angle corner observed at (4.82, -1.25) in map (lidar).
+[INFO] [1797320748.164634432] [explorer]: Right-wall scan control: aligning_corner -> searching_clear_route.
+[INFO] [1797320748.165205729] [explorer]: Rechecking nearby routes after wall_footprint_obstructed.
+[INFO] [1797320748.557713327] [explorer]: Right-angle corner observed at (1.61, 5.26) in map (lidar).
+[INFO] [1797320748.558231695] [explorer]: Right-angle corner observed at (1.53, 4.91) in map (lidar).
+[INFO] [1797320750.158108408] [explorer]: Right-angle corner observed at (1.18, 4.85) in map (lidar).
+[INFO] [1797320750.158605960] [explorer]: Right-angle corner observed at (1.11, 4.46) in map (lidar).
+[INFO] [1797320752.757543787] [explorer]: Right-angle corner observed at (5.51, -6.44) in map (lidar).
+[INFO] [1797320754.557263001] [explorer]: Right-angle corner observed at (0.19, 3.77) in map (lidar).
+[INFO] [1797320754.557775925] [explorer]: Right-angle corner observed at (7.06, -3.02) in map (lidar).
+[INFO] [1797320755.558020648] [explorer]: Right-angle corner observed at (0.37, -5.95) in map (lidar).
+[INFO] [1797320759.623823058] [explorer]: Mission finished: operator_stop; output /home/os_hw/tb4-runs/20261215-164409-254556
+[WARN] [1797320759.743719152] [explorer]: Interrupted. Requesting Nav2 cancellation before exit.
